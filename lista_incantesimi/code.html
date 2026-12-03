@@ -1,0 +1,654 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista Incantesimi — Kaelen Albalunga | Grimorio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97706',
+        'on-accent': '#2A2A2A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#4D5B94',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B0BEFE',
+        'light-on-secondary-container': '#3D4C83',
+        'light-tertiary': '#6B3700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4B00',
+        'light-on-tertiary-container': '#FFCBA3',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#1D2C63',
+        'dark-secondary-container': '#35437B',
+        'dark-on-secondary-container': '#A4B2F1',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#8D4B00',
+        'dark-on-tertiary-container': '#FFCBA3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'card-pad': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Cormorant Garamond"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation Rail (Shell Parity) -->
+    <aside class="w-full lg:w-60 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant/40 flex flex-col justify-between p-gutter-lg gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between lg:justify-start gap-gutter-md px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-light-on-surface leading-none">Grimorio</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant">Campagna 5e</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigazione principale" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../scheda-personaggio/SchedaPersonaggio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">person</span>
+            <span>Scheda</span>
+          </a>
+          <a href="#incantesimi" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shrink-0">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+            <span>Incantesimi</span>
+          </a>
+          <a href="../scheda-personaggio/SchedaPersonaggio.html#equipaggiamento" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">backpack</span>
+            <span>Equipaggiamento</span>
+          </a>
+          <a href="#diario" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">history_edu</span>
+            <span>Diario Sessione</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Active Character & Campaign Footer -->
+      <div class="hidden lg:flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant/40">
+        <div class="px-gutter-sm">
+          <div class="font-label text-label-sm text-light-on-surface-variant mb-gutter-xs">CAMPAGNA ATTIVA</div>
+          <div class="font-title text-title-md text-light-on-surface">La Corona d&#39;Inverno</div>
+          <div class="font-body text-body-sm text-light-on-surface-variant">Sessione 14 • Valle di Ghiaccio</div>
+        </div>
+        <button type="button" onclick="rollDice(&#39;d20 Generico&#39;, 0)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">casino</span>
+          <span data-design-text-token="label-lg">Lancia d20</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-gutter-xl pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Row 1: Character Identity Header (Shell Parity) -->
+        <header class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+          <div class="flex items-center gap-gutter-lg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCcMvrxgC4-tx-I3oWhoFV8lK6LYdltiJNxB4DU4hqpmueJpzjmCbHz3qsdLtj_hilDkd-kK7YiJFQBHo-vK5VwEZxqR3FVwRO5aZGE2GQac9K_N1CeGXep2Yhsj7azYq-2YaksHjgZ7BXSQX4lQv88EIXIgRvj9KXrbgXodpDT-LB5ONczUjmXniZM8_XVwsu9Fbx5rPiV5IELY3juVrPo2jiEhMAwSLkRE_tAUZi7bYmVIPQrHRpHVw" alt="Ritratto di Kaelen Albalunga, paladino mezzelfo" class="w-16 h-16 rounded-md object-cover shrink-0 bg-light-surface-container">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface leading-none">
+                  Lista Incantesimi
+                </h1>
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                  Kaelen Albalunga • Liv. 7
+                </span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Paladino (Giuramento degli Antichi) • Incantesimi preparati e di Giuramento
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="triggerRest(&#39;Riposo Breve&#39;)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">wb_sunny</span>
+              <span data-design-text-token="label-lg">Riposo Breve</span>
+            </button>
+            <button type="button" onclick="triggerRest(&#39;Riposo Lungo&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bedtime</span>
+              <span data-design-text-token="label-lg">Riposo Lungo</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Spellcasting Metrics & Slots -->
+        <section aria-label="Statistiche incantatore e slot" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">CARATTERISTICA</span>
+            <span class="font-title text-title-lg text-light-on-surface">Carisma</span>
+            <span class="font-mono text-mono-sm tabular-nums text-light-primary">Modificatore +4</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">CD TIRI SALVEZZA</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-primary">15</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">8 + Comp (+3) + CAR (+4)</span>
+          </article>
+
+          <article role="button" tabindex="0" onclick="rollDice(&#39;Attacco con Incantesimo&#39;, 7)" class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs cursor-pointer hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change">
+            <span class="font-label text-label-sm text-light-on-surface-variant">ATTACCO INCANTESIMI</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-primary">+7</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Clicca per tirare d20 + 7</span>
+          </article>
+
+          <!-- Interactive Spell Slots Card -->
+          <article class="sm:col-span-2 bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant">SLOT INCANTESIMO DISPONIBILI</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Preparati: <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">7 / 7</strong></span>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-md text-light-on-surface">1° Livello <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">(3/4)</span></span>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="true" aria-label="Slot 1° livello 1" class="slot-pip w-6 h-6 rounded-sm bg-light-primary transition-colors"></button>
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="true" aria-label="Slot 1° livello 2" class="slot-pip w-6 h-6 rounded-sm bg-light-primary transition-colors"></button>
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="true" aria-label="Slot 1° livello 3" class="slot-pip w-6 h-6 rounded-sm bg-light-primary transition-colors"></button>
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="false" aria-label="Slot 1° livello 4" class="slot-pip w-6 h-6 rounded-sm bg-light-surface-container transition-colors"></button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-md text-light-on-surface">2° Livello <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">(3/3)</span></span>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="true" aria-label="Slot 2° livello 1" class="slot-pip w-6 h-6 rounded-sm bg-light-primary transition-colors"></button>
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="true" aria-label="Slot 2° livello 2" class="slot-pip w-6 h-6 rounded-sm bg-light-primary transition-colors"></button>
+                  <button type="button" onclick="toggleSlot(this)" aria-pressed="true" aria-label="Slot 2° livello 3" class="slot-pip w-6 h-6 rounded-sm bg-light-primary transition-colors"></button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 3: Search & Filter Bar -->
+        <section aria-label="Filtri incantesimi" class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="relative flex-1 max-w-md">
+            <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input id="spell-search" type="text" oninput="filterSpells()" placeholder="Cerca incantesimo per nome o scuola..." class="w-full pl-10 pr-gutter-lg py-gutter-sm rounded bg-light-surface-container-low border-0 text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-md focus:ring-2 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtra per livello o stato">
+            <button type="button" onclick="setSpellFilter(&#39;tutti&#39;, this)" aria-pressed="true" class="spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">Tutti</button>
+            <button type="button" onclick="setSpellFilter(&#39;1&#39;, this)" aria-pressed="false" class="spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">1° Livello</button>
+            <button type="button" onclick="setSpellFilter(&#39;2&#39;, this)" aria-pressed="false" class="spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">2° Livello</button>
+            <button type="button" onclick="setSpellFilter(&#39;giuramento&#39;, this)" aria-pressed="false" class="spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">Giuramento</button>
+            <button type="button" onclick="setSpellFilter(&#39;conc&#39;, this)" aria-pressed="false" class="spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">Concentrazione</button>
+          </div>
+        </section>
+
+        <!-- Row 4: Spell List + Sticky Detail Inspector -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left (7 cols): Spell List -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md" id="spells-list">
+
+            <!-- Spell 1: Benedizione (Selected) -->
+            <article role="button" tabindex="0" data-spell-id="benedizione" data-level="1" data-oath="false" data-conc="true" data-search="benedizione ammaliamento" onclick="selectSpell(&#39;benedizione&#39;, this)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer ring-2 ring-light-primary shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">1° Liv</span>
+                  <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Benedizione</h2>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Conc.</span>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione • 9 m</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant">Ammaliamento • Fino a 3 creature aggiungono 1d4 ai tiri per colpire e ai tiri salvezza.</p>
+            </article>
+
+            <!-- Spell 2: Scudo della Fede -->
+            <article role="button" tabindex="0" data-spell-id="scudo-fede" data-level="1" data-oath="false" data-conc="true" data-search="scudo della fede abiurazione" onclick="selectSpell(&#39;scudo-fede&#39;, this)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">1° Liv</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Scudo della Fede</h2>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Conc.</span>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione Bonus • 18 m</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant">Abiurazione • Concede +2 alla Classe Armatura a una creatura entro gittata per 10 minuti.</p>
+            </article>
+
+            <!-- Spell 3: Punizione Tonante -->
+            <article role="button" tabindex="0" data-spell-id="punizione-tonante" data-level="1" data-oath="false" data-conc="true" data-search="punizione tonante invocazione" onclick="selectSpell(&#39;punizione-tonante&#39;, this)" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">1° Liv</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Punizione Tonante</h2>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Conc.</span>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione Bonus • Incantatore</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Invocazione • Il prossimo colpo in mischia infligge 2d6 danni da tuono e spinge di 3 m.</p>
+            </article>
+
+            <!-- Spell 4: Parola Guaritrice / Cura Ferite -->
+            <article role="button" tabindex="0" data-spell-id="cura-ferite" data-level="1" data-oath="false" data-conc="false" data-search="cura ferite invocazione" onclick="selectSpell(&#39;cura-ferite&#39;, this)" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">1° Liv</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Cura Ferite</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione • Contatto</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant">Invocazione • La creatura toccata recupera 1d8 + 4 Punti Ferita.</p>
+            </article>
+
+            <!-- Spell 5: Passo Velato (Giuramento) -->
+            <article role="button" tabindex="0" data-spell-id="passo-velato" data-level="2" data-oath="true" data-conc="false" data-search="passo velato evocazione giuramento" onclick="selectSpell(&#39;passo-velato&#39;, this)" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">2° Liv</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Passo Velato</h2>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">Giuramento</span>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione Bonus • Incantatore</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant">Evocazione • Avvolto da una nebbia argentea, ti teletrasporti fino a 9 m in uno spazio libero visibile.</p>
+            </article>
+
+            <!-- Spell 6: Raggio Lunare (Giuramento) -->
+            <article role="button" tabindex="0" data-spell-id="raggio-lunare" data-level="2" data-oath="true" data-conc="true" data-search="raggio lunare invocazione giuramento" onclick="selectSpell(&#39;raggio-lunare&#39;, this)" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">2° Liv</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Raggio Lunare</h2>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">Giuramento</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Conc.</span>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione • 36 m</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant">Invocazione • Un fascio di luce argentea infligge 2d10 danni radiosi (TS Costituzione CD 15 per dimezzare).</p>
+            </article>
+
+            <!-- Spell 7: Ristorare Inferiore -->
+            <article role="button" tabindex="0" data-spell-id="ristorare-inferiore" data-level="2" data-oath="false" data-conc="false" data-search="ristorare inferiore abiurazione" onclick="selectSpell(&#39;ristorare-inferiore&#39;, this)" class="spell-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">2° Liv</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Ristorare Inferiore</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">1 Azione • Contatto</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant">Abiurazione • Termina una malattia o una condizione tra accecato, assordato, paralizzato o avvelenato.</p>
+            </article>
+
+          </div>
+
+          <!-- Right (5 cols): Sticky Spell Detail Inspector -->
+          <aside class="lg:col-span-5 lg:sticky lg:top-6 bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+            <header class="flex flex-col gap-gutter-xs border-b border-light-outline-variant/40 pb-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="detail-meta" class="font-label text-label-sm text-light-primary">1° LIVELLO • AMMALIAMENTO</span>
+                <span id="detail-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Concentrazione</span>
+              </div>
+              <h2 id="detail-title" class="font-headline text-headline-lg-mobile text-light-on-surface">Benedizione</h2>
+            </header>
+
+            <dl class="grid grid-cols-2 gap-gutter-md bg-light-surface-container-low rounded-md p-gutter-md">
+              <div>
+                <dt class="font-label text-label-sm text-light-on-surface-variant">TEMPO DI LANCIO</dt>
+                <dd id="detail-cast" class="font-body text-body-md text-light-on-surface mt-gutter-xs">1 Azione</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-sm text-light-on-surface-variant">GITTATA</dt>
+                <dd id="detail-range" class="font-body text-body-md text-light-on-surface mt-gutter-xs">9 metri</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-sm text-light-on-surface-variant">COMPONENTI</dt>
+                <dd id="detail-comp" class="font-body text-body-md text-light-on-surface mt-gutter-xs">V, S, M (acqua santa)</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-sm text-light-on-surface-variant">DURATA</dt>
+                <dd id="detail-duration" class="font-body text-body-md text-light-on-surface mt-gutter-xs">Fino a 1 minuto</dd>
+              </div>
+            </dl>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <p id="detail-desc" class="font-body text-body-md text-light-on-surface leading-relaxed text-pretty">
+                Benedici fino a tre creature a tua scelta entro gittata. Ogni volta che un bersaglio effettua un tiro per colpire o un tiro salvezza prima che l&#39;incantesimo termini, può tirare un d4 e aggiungere il risultato al tiro.
+              </p>
+              <div class="p-gutter-md rounded-md bg-light-surface-container-low">
+                <div class="font-label text-label-sm text-light-primary mb-gutter-xs">AI LIVELLI SUPERIORI</div>
+                <p id="detail-higher" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                  Quando lanci questo incantesimo usando uno slot di 2° livello o superiore, puoi bersagliare una creatura aggiuntiva per ogni livello dello slot superiore al 1°.
+                </p>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
+              <button type="button" onclick="castSelectedSpell()" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+                <span data-design-text-token="label-lg" id="cast-btn-label">Lancia Benedizione (Slot 1°)</span>
+              </button>
+            </footer>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Cast / Dice Toast -->
+  <div id="dice-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden bg-light-inverse-surface text-light-inverse-on-surface rounded-lg px-gutter-xl py-gutter-lg shadow-[0_8px_28px_rgba(11,28,48,0.22)] flex items-center gap-gutter-lg">
+    <span class="material-symbols-outlined text-headline-md text-accent" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+    <div>
+      <div id="dice-toast-label" class="font-label text-label-sm text-light-inverse-primary">INCANTESIMO LANCIATO</div>
+      <div id="dice-toast-result" class="font-mono text-mono-lg tabular-nums">Benedizione attivata</div>
+    </div>
+    <button type="button" onclick="document.getElementById(&#39;dice-toast&#39;).classList.add(&#39;hidden&#39;)" aria-label="Chiudi risultato" class="ml-gutter-sm opacity-75 hover:opacity-100">
+      <span class="material-symbols-outlined text-title-md">close</span>
+    </button>
+  </div>
+
+  <script>
+    const SPELLS = {
+      'benedizione': {
+        title: 'Benedizione',
+        meta: '1° LIVELLO • AMMALIAMENTO',
+        badge: 'Concentrazione',
+        cast: '1 Azione',
+        range: '9 metri',
+        comp: 'V, S, M (acqua santa)',
+        duration: 'Fino a 1 minuto',
+        desc: 'Benedici fino a tre creature a tua scelta entro gittata. Ogni volta che un bersaglio effettua un tiro per colpire o un tiro salvezza prima che l\'incantesimo termini, può tirare un d4 e aggiungere il risultato al tiro.',
+        higher: 'Quando lanci questo incantesimo usando uno slot di 2° livello o superiore, puoi bersagliare una creatura aggiuntiva per ogni livello dello slot superiore al 1°.',
+        slot: 'Slot 1°'
+      },
+      'scudo-fede': {
+        title: 'Scudo della Fede',
+        meta: '1° LIVELLO • ABIURAZIONE',
+        badge: 'Concentrazione',
+        cast: '1 Azione Bonus',
+        range: '18 metri',
+        comp: 'V, S, M (pergamena)',
+        duration: 'Fino a 10 minuti',
+        desc: 'Un campo luccicante appare e avvolge una creatura a tua scelta entro gittata, concedendole un bonus di +2 alla Classe Armatura per la durata dell\'incantesimo.',
+        higher: 'Nessun effetto aggiuntivo ai livelli superiori.',
+        slot: 'Slot 1°'
+      },
+      'punizione-tonante': {
+        title: 'Punizione Tonante',
+        meta: '1° LIVELLO • INVOCAZIONE',
+        badge: 'Concentrazione',
+        cast: '1 Azione Bonus',
+        range: 'Incantatore',
+        comp: 'V',
+        duration: 'Fino a 1 minuto',
+        desc: 'La prima volta che colpisci con un attacco con arma da mischia durante la durata, la tua arma risuona con un tuono udibile entro 90 metri e l\'attacco infligge 2d6 danni da tuono extra. Se il bersaglio è una creatura, deve superare un TS su Forza CD 15 o essere spinto di 3 metri e cadere prono.',
+        higher: 'Nessun effetto aggiuntivo ai livelli superiori.',
+        slot: 'Slot 1°'
+      },
+      'cura-ferite': {
+        title: 'Cura Ferite',
+        meta: '1° LIVELLO • INVOCAZIONE',
+        badge: 'Istantaneo',
+        cast: '1 Azione',
+        range: 'Contatto',
+        comp: 'V, S',
+        duration: 'Istantanea',
+        desc: 'Una creatura che tocchi recupera un ammontare di Punti Ferita pari a 1d8 + il tuo modificatore di Carisma (+4). Non ha effetto su non morti o costrutti.',
+        higher: 'La guarigione aumenta di 1d8 per ogni livello dello slot superiore al 1°.',
+        slot: 'Slot 1°'
+      },
+      'passo-velato': {
+        title: 'Passo Velato',
+        meta: '2° LIVELLO • EVOCAZIONE',
+        badge: 'Giuramento',
+        cast: '1 Azione Bonus',
+        range: 'Incantatore',
+        comp: 'V',
+        duration: 'Istantanea',
+        desc: 'Avvolto per un istante da una nebbia argentea, ti teletrasporti fino a 9 metri in uno spazio libero che puoi vedere.',
+        higher: 'Sempre preparato grazie al Giuramento degli Antichi.',
+        slot: 'Slot 2°'
+      },
+      'raggio-lunare': {
+        title: 'Raggio Lunare',
+        meta: '2° LIVELLO • INVOCAZIONE',
+        badge: 'Giuramento • Conc.',
+        cast: '1 Azione',
+        range: '36 metri',
+        comp: 'V, S, M (semi di lunaria)',
+        duration: 'Fino a 1 minuto',
+        desc: 'Un raggio argenteo di luce pallida illumina un cilindro del raggio di 1,5 m e alto 12 m. Quando una creatura entra nell\'area o vi inizia il turno, subisce 2d10 danni radiosi (TS Costituzione CD 15 per dimezzare). Puoi spostare il raggio di 18 m con un\'Azione.',
+        higher: 'I danni aumentano di 1d10 per ogni livello dello slot superiore al 2°.',
+        slot: 'Slot 2°'
+      },
+      'ristorare-inferiore': {
+        title: 'Ristorare Inferiore',
+        meta: '2° LIVELLO • ABIURAZIONE',
+        badge: 'Supporto',
+        cast: '1 Azione',
+        range: 'Contatto',
+        comp: 'V, S',
+        duration: 'Istantanea',
+        desc: 'Tocchi una creatura e puoi porre fine a una malattia o a una condizione che la affligge tra accecato, assordato, paralizzato o avvelenato.',
+        higher: 'Nessun effetto aggiuntivo ai livelli superiori.',
+        slot: 'Slot 2°'
+      }
+    };
+
+    let selectedSpellId = 'benedizione';
+    let currentFilter = 'tutti';
+
+    function selectSpell(id, el) {
+      selectedSpellId = id;
+      const s = SPELLS[id];
+      document.querySelectorAll('.spell-card').forEach(c => {
+        c.classList.remove('ring-2', 'ring-light-primary', 'shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]');
+      });
+      el.classList.add('ring-2', 'ring-light-primary', 'shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]');
+
+      document.getElementById('detail-meta').textContent = s.meta;
+      document.getElementById('detail-badge').textContent = s.badge;
+      document.getElementById('detail-title').textContent = s.title;
+      document.getElementById('detail-cast').textContent = s.cast;
+      document.getElementById('detail-range').textContent = s.range;
+      document.getElementById('detail-comp').textContent = s.comp;
+      document.getElementById('detail-duration').textContent = s.duration;
+      document.getElementById('detail-desc').textContent = s.desc;
+      document.getElementById('detail-higher').textContent = s.higher;
+      document.getElementById('cast-btn-label').textContent = `Lancia ${s.title} (${s.slot})`;
+    }
+
+    function setSpellFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.spell-filter-chip').forEach(c => {
+        c.setAttribute('aria-pressed', 'false');
+        c.className = 'spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change';
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.className = 'spell-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors duration-state-change';
+      filterSpells();
+    }
+
+    function filterSpells() {
+      const q = (document.getElementById('spell-search').value || '').toLowerCase();
+      document.querySelectorAll('.spell-card').forEach(card => {
+        const matchText = card.dataset.search.includes(q);
+        let matchFilter = true;
+        if (currentFilter === '1' || currentFilter === '2') matchFilter = card.dataset.level === currentFilter;
+        if (currentFilter === 'giuramento') matchFilter = card.dataset.oath === 'true';
+        if (currentFilter === 'conc') matchFilter = card.dataset.conc === 'true';
+        card.style.display = (matchText && matchFilter) ? '' : 'none';
+      });
+    }
+
+    function toggleSlot(btn) {
+      const active = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', active ? 'false' : 'true');
+      btn.classList.toggle('bg-light-primary', !active);
+      btn.classList.toggle('bg-light-surface-container', active);
+    }
+
+    function castSelectedSpell() {
+      const s = SPELLS[selectedSpellId];
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = 'INCANTESIMO LANCIATO';
+      document.getElementById('dice-toast-result').textContent = `${s.title} (${s.slot})`;
+      toast.classList.remove('hidden');
+    }
+
+    function rollDice(label, mod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const total = d20 + mod;
+      const sign = mod >= 0 ? '+' : '-';
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = mod === 0 ? `${d20}` : `${d20} ${sign} ${Math.abs(mod)} = ${total}`;
+      toast.classList.remove('hidden');
+    }
+
+    function triggerRest(kind) {
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = kind.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = kind === 'Riposo Lungo' ? 'Slot incantesimo ripristinati' : 'Riposo breve completato';
+      toast.classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,582 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracker di Combattimento — La Corona d&#39;Inverno | Grimorio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97706',
+        'on-accent': '#2A2A2A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#4D5B94',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B0BEFE',
+        'light-on-secondary-container': '#3D4C83',
+        'light-tertiary': '#6B3700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4B00',
+        'light-on-tertiary-container': '#FFCBA3',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#1D2C63',
+        'dark-secondary-container': '#35437B',
+        'dark-on-secondary-container': '#A4B2F1',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#8D4B00',
+        'dark-on-tertiary-container': '#FFCBA3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'card-pad': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Cormorant Garamond"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation Rail (Shell Parity) -->
+    <aside class="w-full lg:w-60 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant/40 flex flex-col justify-between p-gutter-lg gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between lg:justify-start gap-gutter-md px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-light-on-surface leading-none">Grimorio</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant">Campagna 5e</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigazione principale" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../scheda-personaggio/SchedaPersonaggio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">person</span>
+            <span>Scheda</span>
+          </a>
+          <a href="../lista-incantesimi/ListaIncantesimi.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">auto_awesome</span>
+            <span>Incantesimi</span>
+          </a>
+          <a href="../inventario-equipaggiamento/InventarioEquipaggiamento.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">backpack</span>
+            <span>Equipaggiamento</span>
+          </a>
+          <a href="../diario-sessione/DiarioSessione.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">history_edu</span>
+            <span>Diario Sessione</span>
+          </a>
+          <a href="../panoramica-party/PanoramicaParty.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">groups</span>
+            <span>Party</span>
+          </a>
+          <a href="#combattimento" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shrink-0">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">swords</span>
+            <span>Combattimento</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Active Character & Campaign Footer -->
+      <div class="hidden lg:flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant/40">
+        <div class="px-gutter-sm">
+          <div class="font-label text-label-sm text-light-on-surface-variant mb-gutter-xs">CAMPAGNA ATTIVA</div>
+          <div class="font-title text-title-md text-light-on-surface">La Corona d&#39;Inverno</div>
+          <div class="font-body text-body-sm text-light-on-surface-variant">Sessione 14 • Valle di Ghiaccio</div>
+        </div>
+        <button type="button" onclick="rollDice(&#39;d20 Generico&#39;, 0)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">casino</span>
+          <span data-design-text-token="label-lg">Lancia d20</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-gutter-xl pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Row 1: Header (Shell Parity) -->
+        <header class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+          <div class="flex items-center gap-gutter-lg">
+            <div class="w-16 h-16 rounded-md bg-light-surface-container text-light-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-display-lg" style="font-variation-settings: &#39;FILL&#39; 1;">swords</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface leading-none">
+                  Tracker di Combattimento
+                </h1>
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">
+                  Scontro Attivo
+                </span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Scontro al Cancello di Ghiaccio • Iniziativa, turni, Punti Ferita ed economia delle azioni
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="prevTurn()" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-lg">Turno Precedente</span>
+            </button>
+            <button type="button" onclick="nextTurn()" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Prossimo Turno</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Encounter & Turn Economy Strip -->
+        <section aria-label="Stato del combattimento" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">ROUND ATTUALE</span>
+            <span id="round-counter" class="font-mono text-mono-lg tabular-nums text-light-primary">Round 3</span>
+            <span id="active-turn-name" class="font-body text-body-sm text-light-on-surface-variant">Turno di: Kaelen Albalunga</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">PARTECIPANTI</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-on-surface">6 combattenti</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">4 Alleati • 2 Nemici attivi</span>
+          </article>
+
+          <!-- Action Economy for Kaelen -->
+          <article class="sm:col-span-2 bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant">ECONOMIA DEL TURNO (KAELEN)</span>
+              <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">Movimento: 9 m</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" onclick="toggleEconomy(this)" aria-pressed="true" class="px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors">Azione</button>
+              <button type="button" onclick="toggleEconomy(this)" aria-pressed="true" class="px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors">Azione Bonus</button>
+              <button type="button" onclick="toggleEconomy(this)" aria-pressed="true" class="px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors">Reazione</button>
+              <button type="button" onclick="toggleEconomy(this)" aria-pressed="false" class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm whitespace-nowrap transition-colors">Movimento Usato</button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 3: Initiative Order + Quick Combat Actions -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left (7 cols): Initiative Order List -->
+          <section aria-label="Ordine di iniziativa" class="lg:col-span-7 flex flex-col gap-gutter-md" id="initiative-list">
+
+            <!-- Combatant 0: Elara -->
+            <article data-turn-idx="0" class="combatant-card bg-light-surface-container-lowest rounded-lg p-card-pad flex items-center justify-between gap-gutter-md transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center font-mono text-mono-md tabular-nums text-light-on-surface shrink-0">21</div>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAOd8r2QzR67tTZ4Tr7wS51wqT1AImXxzzEJVGX6LwRg6GuNOId2R4RCVeKfjUMoMyVBsQxSPIZpq8yHFAllJJFxH80uiHtBLYctBVc5Ib5vbHpzYZn8bGmuNnJqzkFHIvGnwat6B6riuDYOg4a3r18n17VW2bY2JW-RZdc0Rg5IznzJVk1L-xiIg7XHxo8RUIATxuEHL3tyZYxIAS28CTQlX6HU4MLD7_x1VeawsCKd1_meKPdkRMY_g" alt="Elara Ventolesto" class="w-11 h-11 rounded-md object-cover shrink-0 bg-light-surface-container">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 class="font-title text-title-md text-light-on-surface">Elara Ventolesto</h2>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">Alleato</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">CA <strong class="font-mono tabular-nums text-light-on-surface">16</strong> • Marchio del Cacciatore</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" onclick="adjustCombatantHp(&#39;c0&#39;, -5)" aria-label="Riduci PF Elara" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">remove</span></button>
+                <span id="hp-c0" class="font-mono text-mono-md tabular-nums text-success w-16 text-center">42/52</span>
+                <button type="button" onclick="adjustCombatantHp(&#39;c0&#39;, 5)" aria-label="Aumenta PF Elara" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">add</span></button>
+              </div>
+            </article>
+
+            <!-- Combatant 1: Kaelen (Active Turn) -->
+            <article data-turn-idx="1" class="combatant-card bg-light-surface-container-lowest rounded-lg p-card-pad flex items-center justify-between gap-gutter-md ring-2 ring-light-primary shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-11 h-11 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center font-mono text-mono-md tabular-nums shrink-0">18</div>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCcMvrxgC4-tx-I3oWhoFV8lK6LYdltiJNxB4DU4hqpmueJpzjmCbHz3qsdLtj_hilDkd-kK7YiJFQBHo-vK5VwEZxqR3FVwRO5aZGE2GQac9K_N1CeGXep2Yhsj7azYq-2YaksHjgZ7BXSQX4lQv88EIXIgRvj9KXrbgXodpDT-LB5ONczUjmXniZM8_XVwsu9Fbx5rPiV5IELY3juVrPo2jiEhMAwSLkRE_tAUZi7bYmVIPQrHRpHVw" alt="Kaelen Albalunga" class="w-11 h-11 rounded-md object-cover shrink-0 bg-light-surface-container">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 class="font-title text-title-md text-light-on-surface">Kaelen Albalunga</h2>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap">Turno Attuale</span>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Benedizione</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">CA <strong class="font-mono tabular-nums text-light-on-surface">19</strong> • Aura +4 attiva</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" onclick="adjustCombatantHp(&#39;c1&#39;, -5)" aria-label="Riduci PF Kaelen" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">remove</span></button>
+                <span id="hp-c1" class="font-mono text-mono-md tabular-nums text-success w-16 text-center">46/58</span>
+                <button type="button" onclick="adjustCombatantHp(&#39;c1&#39;, 5)" aria-label="Aumenta PF Kaelen" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">add</span></button>
+              </div>
+            </article>
+
+            <!-- Combatant 2: Enemy 1 -->
+            <article data-turn-idx="2" class="combatant-card bg-light-surface-container-lowest rounded-lg p-card-pad flex items-center justify-between gap-gutter-md transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center font-mono text-mono-md tabular-nums text-light-on-surface shrink-0">15</div>
+                <div class="w-11 h-11 rounded-md bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-title-lg">skull</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 class="font-title text-title-md text-light-on-surface">Guerriero del Gelo #1</h2>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap">Nemico</span>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Intralciato</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">CA <strong class="font-mono tabular-nums text-light-on-surface">15</strong> • In mischia con Kaelen</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" onclick="adjustCombatantHp(&#39;c2&#39;, -5)" aria-label="Danno Guerriero del Gelo" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">remove</span></button>
+                <span id="hp-c2" class="font-mono text-mono-md tabular-nums text-light-tertiary w-16 text-center">34/45</span>
+                <button type="button" onclick="adjustCombatantHp(&#39;c2&#39;, 5)" aria-label="Cura Guerriero del Gelo" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">add</span></button>
+              </div>
+            </article>
+
+            <!-- Combatant 3: Torin -->
+            <article data-turn-idx="3" class="combatant-card bg-light-surface-container-lowest rounded-lg p-card-pad flex items-center justify-between gap-gutter-md transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center font-mono text-mono-md tabular-nums text-light-on-surface shrink-0">12</div>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBqDR4HWtW7M4wUGMRNV_h6uwpVcJ64gOrGIwkJyoM7zWBE7vie6X4rNaNLS2qQFKE69Bj-Fvnk3503KKn39mepfc-RyrTynO4AXno-Nk8WdvmxF3_aaZdbPIjbo2zQ3FGYKxPUgFuZVLYzJ6hmm6kUD1riDAo3EbSl9G1t4APPNOGWfI28uSlKlO2kMSx-OSoKcHOVT4z6N9Te9l-UwZjzTZBIX_zUjzW8A5ppklfGdJucItQlFeTl" alt="Torin Forgiaferro" class="w-11 h-11 rounded-md object-cover shrink-0 bg-light-surface-container">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 class="font-title text-title-md text-light-on-surface">Torin Forgiaferro</h2>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">Alleato</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">CA <strong class="font-mono tabular-nums text-light-on-surface">20</strong> • Spirito Guardiano (Conc.)</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" onclick="adjustCombatantHp(&#39;c3&#39;, -5)" aria-label="Riduci PF Torin" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">remove</span></button>
+                <span id="hp-c3" class="font-mono text-mono-md tabular-nums text-success w-16 text-center">48/56</span>
+                <button type="button" onclick="adjustCombatantHp(&#39;c3&#39;, 5)" aria-label="Aumenta PF Torin" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">add</span></button>
+              </div>
+            </article>
+
+            <!-- Combatant 4: Enemy 2 -->
+            <article data-turn-idx="4" class="combatant-card bg-light-surface-container-lowest rounded-lg p-card-pad flex items-center justify-between gap-gutter-md transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center font-mono text-mono-md tabular-nums text-light-on-surface shrink-0">9</div>
+                <div class="w-11 h-11 rounded-md bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-title-lg">auto_fix_high</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 class="font-title text-title-md text-light-on-surface">Sacerdote d&#39;Inverno</h2>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap">Nemico</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">CA <strong class="font-mono tabular-nums text-light-on-surface">14</strong> • A 18 m dietro il pilastro</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" onclick="adjustCombatantHp(&#39;c4&#39;, -5)" aria-label="Danno Sacerdote" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">remove</span></button>
+                <span id="hp-c4" class="font-mono text-mono-md tabular-nums text-success w-16 text-center">52/52</span>
+                <button type="button" onclick="adjustCombatantHp(&#39;c4&#39;, 5)" aria-label="Cura Sacerdote" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">add</span></button>
+              </div>
+            </article>
+
+            <!-- Combatant 5: Vespera -->
+            <article data-turn-idx="5" class="combatant-card bg-light-surface-container-lowest rounded-lg p-card-pad flex items-center justify-between gap-gutter-md transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center font-mono text-mono-md tabular-nums text-light-on-surface shrink-0">6</div>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC17DQG5kjsZDkQwsa9JvUOCGDV5AbTH1dlPxH5AWtY835hocqdfuzR3DMgb9u-vS4vmij8FesbtBB8jiy-cWCIYKFlXGyjn7eYjZPp0oKJ1PH2W3_Mn_1IJ3A8mXWU4FtPJvgEqGupetD9YQne0xeFU5YjcvPdEy4wDETQooZDagj7penv4lbuXSw4fXdLf0Cml2n73RwhjzADPRL-v0zdofF0qQJg49R7PjFjIkGEACkRsrmQN1OA0TQ" alt="Vespera Nottefonda" class="w-11 h-11 rounded-md object-cover shrink-0 bg-light-surface-container">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <h2 class="font-title text-title-md text-light-on-surface">Vespera Nottefonda</h2>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">Alleato</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">CA <strong class="font-mono tabular-nums text-light-on-surface">15</strong> • Controincantesimo pronto</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" onclick="adjustCombatantHp(&#39;c5&#39;, -5)" aria-label="Riduci PF Vespera" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">remove</span></button>
+                <span id="hp-c5" class="font-mono text-mono-md tabular-nums text-light-tertiary w-16 text-center">28/40</span>
+                <button type="button" onclick="adjustCombatantHp(&#39;c5&#39;, 5)" aria-label="Aumenta PF Vespera" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-body-md">add</span></button>
+              </div>
+            </article>
+
+          </section>
+
+          <!-- Right (5 cols): Quick Combat Actions & Log -->
+          <aside class="lg:col-span-5 lg:sticky lg:top-6 flex flex-col gap-gutter-lg">
+            <!-- Quick Attacks -->
+            <section class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+              <header class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-md text-light-on-surface">Azioni Rapide di Kaelen</h2>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary">+8 colpire</span>
+              </header>
+              <div class="flex flex-col gap-gutter-sm">
+                <button type="button" onclick="rollAttack(&#39;Spada Lunga +1&#39;, 8, 8, 5)" class="w-full p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-between transition-colors">
+                  <div class="text-left">
+                    <div class="font-title text-title-md text-light-on-surface">Attacco: Spada Lunga +1</div>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">1d8 + 5 taglienti (Attacco Extra: ×2)</div>
+                  </div>
+                  <span class="font-mono text-mono-md tabular-nums text-light-primary">+8</span>
+                </button>
+                <button type="button" onclick="rollDamage(&#39;Punizione Divina (1°)&#39;, 2, 8, 0)" class="w-full p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-between transition-colors">
+                  <div class="text-left">
+                    <div class="font-title text-title-md text-light-on-surface">Punizione Divina (Slot 1°)</div>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">+2d8 danni radiosi (+1d8 vs non morti)</div>
+                  </div>
+                  <span class="font-mono text-mono-md tabular-nums text-light-tertiary">3d8</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Live Combat Log -->
+            <section class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-md text-light-on-surface">Registro di Combattimento</h2>
+                <span class="font-label text-label-sm text-light-on-surface-variant">ROUND 3</span>
+              </header>
+              <ul id="combat-log" class="flex flex-col divide-y divide-light-outline-variant/40">
+                <li class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant"><strong class="text-light-on-surface">Elara</strong> ha inflitto <strong class="font-mono text-light-primary">14 danni</strong> a Guerriero del Gelo #1.</li>
+                <li class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant"><strong class="text-light-on-surface">Kaelen</strong> ha attivato <strong class="text-light-on-surface">Ira della Natura</strong> (Intralciato).</li>
+                <li class="pt-gutter-sm font-body text-body-sm text-light-on-surface-variant"><strong class="text-light-on-surface">Torin</strong> mantiene concentrazione su <strong class="text-light-on-surface">Spirito Guardiano</strong>.</li>
+              </ul>
+            </section>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Toast -->
+  <div id="dice-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden bg-light-inverse-surface text-light-inverse-on-surface rounded-lg px-gutter-xl py-gutter-lg shadow-[0_8px_28px_rgba(11,28,48,0.22)] flex items-center gap-gutter-lg">
+    <span class="material-symbols-outlined text-headline-md text-accent" style="font-variation-settings: &#39;FILL&#39; 1;">swords</span>
+    <div>
+      <div id="dice-toast-label" class="font-label text-label-sm text-light-inverse-primary">COMBATTIMENTO</div>
+      <div id="dice-toast-result" class="font-mono text-mono-lg tabular-nums">19 + 8 = 27</div>
+    </div>
+    <button type="button" onclick="document.getElementById(&#39;dice-toast&#39;).classList.add(&#39;hidden&#39;)" aria-label="Chiudi notifica" class="ml-gutter-sm opacity-75 hover:opacity-100">
+      <span class="material-symbols-outlined text-title-md">close</span>
+    </button>
+  </div>
+
+  <script>
+    const COMBATANTS = [
+      { id: 'c0', name: 'Elara Ventolesto', cur: 42, max: 52 },
+      { id: 'c1', name: 'Kaelen Albalunga', cur: 46, max: 58 },
+      { id: 'c2', name: 'Guerriero del Gelo #1', cur: 34, max: 45 },
+      { id: 'c3', name: 'Torin Forgiaferro', cur: 48, max: 56 },
+      { id: 'c4', name: 'Sacerdote d\'Inverno', cur: 52, max: 52 },
+      { id: 'c5', name: 'Vespera Nottefonda', cur: 28, max: 40 }
+    ];
+    let activeTurn = 1;
+    let currentRound = 3;
+
+    function updateTurnHighlight() {
+      document.querySelectorAll('.combatant-card').forEach(card => {
+        const idx = parseInt(card.dataset.turnIdx, 10);
+        if (idx === activeTurn) {
+          card.classList.add('ring-2', 'ring-light-primary', 'shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]');
+        } else {
+          card.classList.remove('ring-2', 'ring-light-primary', 'shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]');
+        }
+      });
+      document.getElementById('round-counter').textContent = `Round ${currentRound}`;
+      document.getElementById('active-turn-name').textContent = `Turno di: ${COMBATANTS[activeTurn].name}`;
+    }
+
+    function nextTurn() {
+      activeTurn++;
+      if (activeTurn >= COMBATANTS.length) {
+        activeTurn = 0;
+        currentRound++;
+      }
+      updateTurnHighlight();
+    }
+
+    function prevTurn() {
+      activeTurn--;
+      if (activeTurn < 0) {
+        activeTurn = COMBATANTS.length - 1;
+        currentRound = Math.max(1, currentRound - 1);
+      }
+      updateTurnHighlight();
+    }
+
+    function adjustCombatantHp(id, delta) {
+      const c = COMBATANTS.find(x => x.id === id);
+      c.cur = Math.max(0, Math.min(c.max, c.cur + delta));
+      document.getElementById('hp-' + id).textContent = `${c.cur}/${c.max}`;
+    }
+
+    function toggleEconomy(btn) {
+      const pressed = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+      if (!pressed) {
+        btn.className = 'px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors';
+      } else {
+        btn.className = 'px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm whitespace-nowrap transition-colors';
+      }
+    }
+
+    function rollAttack(label, atkMod, dieSides, dmgMod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const dmg = Math.floor(Math.random() * dieSides) + 1 + dmgMod;
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = `Tiro ${d20 + atkMod} • ${dmg} danni`;
+      toast.classList.remove('hidden');
+
+      const log = document.getElementById('combat-log');
+      const li = document.createElement('li');
+      li.className = 'py-gutter-sm font-body text-body-sm text-light-on-surface-variant';
+      li.innerHTML = `<strong class="text-light-on-surface">Kaelen</strong> attacca con <strong class="text-light-on-surface">${label}</strong>: <strong class="font-mono text-light-primary">${d20 + atkMod}</strong> (${dmg} danni).`;
+      log.prepend(li);
+    }
+
+    function rollDamage(label, count, sides, mod) {
+      let sum = mod;
+      for (let i = 0; i < count; i++) sum += Math.floor(Math.random() * sides) + 1;
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = `${sum} danni radiosi`;
+      toast.classList.remove('hidden');
+    }
+
+    function rollDice(label, mod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = mod === 0 ? `${d20}` : `${d20 + mod}`;
+      toast.classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

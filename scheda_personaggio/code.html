@@ -1,0 +1,851 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaelen Albalunga — Scheda Personaggio | Grimorio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97706',
+        'on-accent': '#2A2A2A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#4D5B94',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B0BEFE',
+        'light-on-secondary-container': '#3D4C83',
+        'light-tertiary': '#6B3700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4B00',
+        'light-on-tertiary-container': '#FFCBA3',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#1D2C63',
+        'dark-secondary-container': '#35437B',
+        'dark-on-secondary-container': '#A4B2F1',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#8D4B00',
+        'dark-on-tertiary-container': '#FFCBA3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'card-pad': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Cormorant Garamond"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation Rail -->
+    <aside class="w-full lg:w-60 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant/40 flex flex-col justify-between p-gutter-lg gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between lg:justify-start gap-gutter-md px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-light-on-surface leading-none">Grimorio</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant">Campagna 5e</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigazione principale" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="#scheda" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shrink-0">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">person</span>
+            <span>Scheda</span>
+          </a>
+          <a href="#incantesimi" onclick="switchTab(&#39;incantesimi&#39;); return false;" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">auto_awesome</span>
+            <span>Incantesimi</span>
+          </a>
+          <a href="#equipaggiamento" onclick="switchTab(&#39;zaino&#39;); return false;" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">backpack</span>
+            <span>Equipaggiamento</span>
+          </a>
+          <a href="#diario" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">history_edu</span>
+            <span>Diario Sessione</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Active Character & Campaign Footer -->
+      <div class="hidden lg:flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant/40">
+        <div class="px-gutter-sm">
+          <div class="font-label text-label-sm text-light-on-surface-variant mb-gutter-xs">CAMPAGNA ATTIVA</div>
+          <div class="font-title text-title-md text-light-on-surface">La Corona d&#39;Inverno</div>
+          <div class="font-body text-body-sm text-light-on-surface-variant">Sessione 14 • Valle di Ghiaccio</div>
+        </div>
+        <button type="button" onclick="rollDice(&#39;d20 Generico&#39;, 0)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">casino</span>
+          <span data-design-text-token="label-lg">Lancia d20</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Sheet Content -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-gutter-xl pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Row 1: Character Identity Header -->
+        <header class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+          <div class="flex items-center gap-gutter-lg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAE6NbJzDv4qK6ipCJviTsUHEh6uxZPhXDgPoklPbFf3I7Bk-cP63LNax0l6lqZdgG_50rTWHtn-YonXa0gIroZeKplyDkmjsk6oKT8PEp9SCHErqU1i3aI-tcNEtTxfDkev6XcYEtIKIEbkQtynJK9kzLsWEoBTHdk4FHxj7xJdwWZt_C3WEzhZ6acM7EzjYfdDOPRemrYkN8PLg1Y4ULvc8xkSluL_GYAcPTL8G4IRo58euQSQjHtEg" alt="Ritratto di Kaelen Albalunga, paladino mezzelfo" class="w-20 h-20 rounded-md object-cover shrink-0 bg-light-surface-container">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface leading-none">
+                  Kaelen Albalunga
+                </h1>
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-mono text-mono-sm tabular-nums">
+                  Livello 7
+                </span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Mezzelfo • Paladino (Giuramento degli Antichi) • Allineamento: Neutrale Buono
+              </p>
+              <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface-variant">PE: <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">26.400 / 34.000</strong></span>
+                <span class="text-light-outline-variant">•</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Dadi Vita: <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">7d10</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="triggerRest(&#39;Riposo Breve&#39;)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">wb_sunny</span>
+              <span data-design-text-token="label-lg">Riposo Breve</span>
+            </button>
+            <button type="button" onclick="triggerRest(&#39;Riposo Lungo&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bedtime</span>
+              <span data-design-text-token="label-lg">Riposo Lungo</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Combat Vitals Strip -->
+        <section aria-label="Parametri di combattimento" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-gutter-lg items-stretch">
+          <!-- Hit Points Card -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="sm:col-span-2 bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <div class="font-label text-label-sm text-light-on-surface-variant">PUNTI FERITA</div>
+                <div class="flex items-baseline gap-gutter-sm mt-gutter-xs">
+                  <span id="hp-current" class="font-mono text-mono-lg tabular-nums text-success">46</span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant">/ 58</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low font-mono text-mono-sm tabular-nums text-light-primary">+5 Temp</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" onclick="adjustHp(-1)" aria-label="Riduci Punti Ferita" class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-error-container text-light-on-error-container hover:opacity-90 transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-title-md">remove</span>
+                </button>
+                <button type="button" onclick="adjustHp(1)" aria-label="Aumenta Punti Ferita" class="inline-flex items-center justify-center w-8 h-8 rounded bg-success-container text-on-success-container hover:opacity-90 transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-title-md">add</span>
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+              <div id="hp-bar" class="h-full bg-success rounded-full transition-all duration-surface-enter" style="width: 79%;"></div>
+            </div>
+          </article>
+
+          <!-- Armor Class -->
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant">CLASSE ARMATURA</span>
+              <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;">shield</span>
+            </div>
+            <div class="font-mono text-mono-lg tabular-nums text-light-on-surface">19</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Piastre + Scudo</div>
+          </article>
+
+          <!-- Initiative & Speed -->
+          <article role="button" tabindex="0" onclick="rollDice(&#39;Iniziativa&#39;, 2)" class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant">INIZIATIVA &amp; VELOCITÀ</span>
+              <span class="material-symbols-outlined text-title-md text-light-primary">bolt</span>
+            </div>
+            <div class="flex items-baseline gap-gutter-md">
+              <span class="font-mono text-mono-lg tabular-nums text-light-primary">+2</span>
+              <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant">9 m</span>
+            </div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Tira Iniziativa</div>
+          </article>
+
+          <!-- Proficiency & Inspiration -->
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant">COMPETENZA</span>
+              <span class="font-mono text-mono-md tabular-nums text-light-primary">+3</span>
+            </div>
+            <button id="inspiration-btn" type="button" onclick="toggleInspiration()" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-accent text-on-accent font-label text-label-sm transition-colors duration-state-change ease-state-change w-fit">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+              <span data-design-text-token="label-sm" id="inspiration-label">Ispirazione Attiva</span>
+            </button>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Percezione Passiva: <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">14</strong></div>
+          </article>
+        </section>
+
+        <!-- Row 3: 3-Column Focused Sheet Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Column 1 (3 cols): Ability Scores, Saving Throws, Active Conditions -->
+          <div class="lg:col-span-3 flex flex-col gap-gutter-lg">
+            <!-- 6 Ability Scores -->
+            <section aria-label="Caratteristiche" class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-headline-md text-light-on-surface">Caratteristiche</h2>
+                <span class="font-body text-body-sm text-light-on-surface-variant shrink-0 whitespace-nowrap">Tira d20</span>
+              </header>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-gutter-sm">
+                <button type="button" onclick="rollDice(&#39;Prova di Forza&#39;, 4)" class="p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex flex-col items-center gap-gutter-xs transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">FORZA</span>
+                  <span class="font-mono text-mono-lg tabular-nums text-light-primary">+4</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums text-light-on-surface">18</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;Prova di Destrezza&#39;, 2)" class="p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex flex-col items-center gap-gutter-xs transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">DESTREZZA</span>
+                  <span class="font-mono text-mono-lg tabular-nums text-light-primary">+2</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums text-light-on-surface">14</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;Prova di Costituzione&#39;, 3)" class="p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex flex-col items-center gap-gutter-xs transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">COSTITUZIONE</span>
+                  <span class="font-mono text-mono-lg tabular-nums text-light-primary">+3</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums text-light-on-surface">16</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;Prova di Intelligenza&#39;, 0)" class="p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex flex-col items-center gap-gutter-xs transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">INTELLIGENZA</span>
+                  <span class="font-mono text-mono-lg tabular-nums text-light-on-surface">+0</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums text-light-on-surface">10</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;Prova di Saggezza&#39;, 1)" class="p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex flex-col items-center gap-gutter-xs transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">SAGGEZZA</span>
+                  <span class="font-mono text-mono-lg tabular-nums text-light-primary">+1</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums text-light-on-surface">12</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;Prova di Carisma&#39;, 4)" class="p-gutter-md rounded-md bg-light-surface-container-low hover:bg-light-surface-container flex flex-col items-center gap-gutter-xs transition-colors duration-state-change">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">CARISMA</span>
+                  <span class="font-mono text-mono-lg tabular-nums text-light-primary">+4</span>
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest font-mono text-mono-sm tabular-nums text-light-on-surface">18</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Saving Throws -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap">Tiri Salvezza</h3>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-primary whitespace-nowrap">Aura +4</span>
+              </header>
+              <div class="flex flex-col divide-y divide-light-outline-variant/40">
+                <button type="button" onclick="rollDice(&#39;TS Forza&#39;, 8)" class="py-gutter-sm flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                  <span class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface">
+                    <span class="w-2.5 h-2.5 rounded-full border border-light-outline"></span>
+                    <span>Forza</span>
+                  </span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-on-surface">+8</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;TS Destrezza&#39;, 6)" class="py-gutter-sm flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                  <span class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface">
+                    <span class="w-2.5 h-2.5 rounded-full border border-light-outline"></span>
+                    <span>Destrezza</span>
+                  </span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-on-surface">+6</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;TS Costituzione&#39;, 7)" class="py-gutter-sm flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                  <span class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface">
+                    <span class="w-2.5 h-2.5 rounded-full border border-light-outline"></span>
+                    <span>Costituzione</span>
+                  </span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-on-surface">+7</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;TS Intelligenza&#39;, 4)" class="py-gutter-sm flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                  <span class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface">
+                    <span class="w-2.5 h-2.5 rounded-full border border-light-outline"></span>
+                    <span>Intelligenza</span>
+                  </span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-on-surface">+4</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;TS Saggezza&#39;, 8)" class="py-gutter-sm flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                  <span class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface font-bold">
+                    <span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span>
+                    <span>Saggezza</span>
+                  </span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-primary">+8</span>
+                </button>
+                <button type="button" onclick="rollDice(&#39;TS Carisma&#39;, 11)" class="py-gutter-sm flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                  <span class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface font-bold">
+                    <span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span>
+                    <span>Carisma</span>
+                  </span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-primary">+11</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Active Conditions / Concentration -->
+            <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm">
+              <h3 class="font-title text-title-md text-light-on-surface">Stati Attivi</h3>
+              <div class="flex flex-wrap gap-gutter-xs" id="conditions-list">
+                <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">
+                  <span data-design-text-token="label-sm">Benedizione (Conc.)</span>
+                  <button type="button" onclick="this.parentElement.remove()" aria-label="Rimuovi Concentrazione" class="inline-flex items-center justify-center hover:opacity-75">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">close</span>
+                  </button>
+                </span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Column 2 (3 cols): 18 Skills -->
+          <section aria-label="Abilità" class="lg:col-span-3 bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Abilità</h2>
+              <span class="font-body text-body-sm text-light-on-surface-variant">18 Abilità</span>
+            </header>
+            <div class="flex flex-col divide-y divide-light-outline-variant/40">
+              <button type="button" onclick="rollDice(&#39;Acrobazia&#39;, 2)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Acrobazia</span><span class="font-label text-label-sm text-light-on-surface-variant">DES</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+2</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Addestrare Animali&#39;, 1)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Addestrare Animali</span><span class="font-label text-label-sm text-light-on-surface-variant">SAG</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+1</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Arcano&#39;, 0)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Arcano</span><span class="font-label text-label-sm text-light-on-surface-variant">INT</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+0</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Atletica&#39;, 7)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Atletica</span><span class="font-label text-label-sm text-light-on-surface-variant">FOR</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+7</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Furtività&#39;, 2)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Furtività</span><span class="font-label text-label-sm text-light-on-surface-variant">DES</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+2</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Indagare&#39;, 0)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Indagare</span><span class="font-label text-label-sm text-light-on-surface-variant">INT</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+0</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Inganno&#39;, 4)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Inganno</span><span class="font-label text-label-sm text-light-on-surface-variant">CAR</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+4</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Intimidire&#39;, 7)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Intimidire</span><span class="font-label text-label-sm text-light-on-surface-variant">CAR</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+7</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Intrattenere&#39;, 4)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Intrattenere</span><span class="font-label text-label-sm text-light-on-surface-variant">CAR</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+4</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Intuizione&#39;, 4)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Intuizione</span><span class="font-label text-label-sm text-light-on-surface-variant">SAG</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+4</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Medicina&#39;, 1)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Medicina</span><span class="font-label text-label-sm text-light-on-surface-variant">SAG</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+1</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Natura&#39;, 3)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Natura</span><span class="font-label text-label-sm text-light-on-surface-variant">INT</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+3</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Percezione&#39;, 4)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Percezione</span><span class="font-label text-label-sm text-light-on-surface-variant">SAG</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+4</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Persuasione&#39;, 7)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Persuasione</span><span class="font-label text-label-sm text-light-on-surface-variant">CAR</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+7</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Rapidità di Mano&#39;, 2)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Rapidità di Mano</span><span class="font-label text-label-sm text-light-on-surface-variant">DES</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+2</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Religione&#39;, 3)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full bg-light-primary"></span><span class="font-body text-body-md text-light-on-surface font-bold">Religione</span><span class="font-label text-label-sm text-light-on-surface-variant">INT</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary font-bold">+3</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Sopravvivenza&#39;, 1)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Sopravvivenza</span><span class="font-label text-label-sm text-light-on-surface-variant">SAG</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+1</span>
+              </button>
+              <button type="button" onclick="rollDice(&#39;Storia&#39;, 0)" class="py-gutter-xs flex items-center justify-between hover:bg-light-surface-container-low px-gutter-xs rounded transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm"><span class="w-2 h-2 rounded-full border border-light-outline"></span><span class="font-body text-body-md text-light-on-surface">Storia</span><span class="font-label text-label-sm text-light-on-surface-variant">INT</span></span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">+0</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Column 3 (6 cols): Tabbed Actions, Spells, Equipment, Features -->
+          <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+            <!-- COMPONENT: tabs-horizontal -->
+            <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+              <div role="tablist" aria-label="Sezioni scheda" class="inline-flex flex-wrap items-center gap-gutter-xs p-gutter-xs rounded-md bg-light-surface-container mb-gutter-lg">
+                <button role="tab" id="tab-azioni" onclick="switchTab(&#39;azioni&#39;)" aria-selected="true" aria-controls="panel-azioni" tabindex="0" class="px-gutter-lg py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-[0_2px_8px_rgba(11,28,48,0.06)] transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">Azioni</span>
+                </button>
+                <button role="tab" id="tab-incantesimi" onclick="switchTab(&#39;incantesimi&#39;)" aria-selected="false" aria-controls="panel-incantesimi" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">Incantesimi</span>
+                </button>
+                <button role="tab" id="tab-zaino" onclick="switchTab(&#39;zaino&#39;)" aria-selected="false" aria-controls="panel-zaino" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">Equipaggiamento</span>
+                </button>
+                <button role="tab" id="tab-privilegi" onclick="switchTab(&#39;privilegi&#39;)" aria-selected="false" aria-controls="panel-privilegi" tabindex="-1" class="px-gutter-lg py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">Privilegi</span>
+                </button>
+              </div>
+
+              <!-- Panel 1: Azioni (Filterable Action Bar) -->
+              <div role="tabpanel" id="panel-azioni" aria-labelledby="tab-azioni" tabindex="0" class="flex flex-col gap-gutter-lg">
+                <!-- Filterable Action Bar -->
+                <div class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+                  <div class="relative">
+                    <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                    <input id="action-search" type="text" oninput="filterActions()" placeholder="Cerca arma, incantesimo o capacità..." class="w-full pl-10 pr-gutter-lg py-gutter-sm rounded bg-light-surface-container-low border-0 text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-md focus:ring-2 focus:ring-light-primary">
+                  </div>
+                  <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtra per tipo di azione">
+                    <button type="button" onclick="setActionFilter(&#39;tutte&#39;, this)" aria-pressed="true" class="action-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change">Tutte</button>
+                    <button type="button" onclick="setActionFilter(&#39;azione&#39;, this)" aria-pressed="false" class="action-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">Azione</button>
+                    <button type="button" onclick="setActionFilter(&#39;bonus&#39;, this)" aria-pressed="false" class="action-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">Azione Bonus</button>
+                    <button type="button" onclick="setActionFilter(&#39;reazione&#39;, this)" aria-pressed="false" class="action-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">Reazione</button>
+                  </div>
+                </div>
+
+                <!-- Action Cards List -->
+                <div class="flex flex-col gap-gutter-md" id="actions-list">
+                  <!-- Card 1 -->
+                  <div role="button" tabindex="0" data-action-type="azione" data-action-name="spada lunga +1" onclick="rollDice(&#39;Spada Lunga +1 (Colpire)&#39;, 8)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="action-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] hover:bg-light-surface-bright hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change ease-state-change">
+                    <header class="flex items-center justify-between gap-gutter-sm">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-label text-label-sm text-light-primary">Azione</span>
+                        <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Spada Lunga +1</h3>
+                      </div>
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">+8 al colpire</span>
+                    </header>
+                    <div class="flex items-center justify-between gap-gutter-md">
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">1d8 + 5 taglienti • Attacco Extra: 2 attacchi per Azione</p>
+                      <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">1,5 m</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 2 -->
+                  <div role="button" tabindex="0" data-action-type="azione" data-action-name="giavellotto" onclick="rollDice(&#39;Giavellotto (Colpire)&#39;, 7)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="action-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] hover:bg-light-surface-bright hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change ease-state-change">
+                    <header class="flex items-center justify-between gap-gutter-sm">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-label text-label-sm text-light-primary">Azione</span>
+                        <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Giavellotto</h3>
+                      </div>
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">+7 al colpire</span>
+                    </header>
+                    <div class="flex items-center justify-between gap-gutter-md">
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">1d6 + 4 perforanti • Lancio (3 rimanenti)</p>
+                      <span class="font-mono text-mono-sm tabular-nums text-light-on-surface">9 / 36 m</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 3 -->
+                  <div role="button" tabindex="0" data-action-type="azione" data-action-name="imposizione delle mani" onclick="rollDice(&#39;Imposizione delle Mani (Cura)&#39;, 0)" class="action-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] hover:bg-light-surface-bright hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change ease-state-change">
+                    <header class="flex items-center justify-between gap-gutter-sm">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-label text-label-sm text-light-primary">Azione</span>
+                        <h3 class="font-title text-title-md text-light-on-surface">Imposizione delle Mani</h3>
+                      </div>
+                      <span class="font-mono text-mono-md tabular-nums text-success">35 / 35 PF</span>
+                    </header>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Tocca una creatura per curare fino a 35 PF dalla riserva o spendere 5 PF per curare una malattia o veleno.</p>
+                  </div>
+
+                  <!-- Card 4 -->
+                  <div role="button" tabindex="0" data-action-type="bonus" data-action-name="scudo della fede" onclick="rollDice(&#39;Lancio Scudo della Fede&#39;, 0)" class="action-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] hover:bg-light-surface-bright hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change ease-state-change">
+                    <header class="flex items-center justify-between gap-gutter-sm">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="px-gutter-sm py-gutter-xs rounded bg-warning-container font-label text-label-sm text-on-warning-container">Azione Bonus</span>
+                        <h3 class="font-title text-title-md text-light-on-surface">Scudo della Fede</h3>
+                      </div>
+                      <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">Slot 1°</span>
+                    </header>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Un campo luccicante avvolge il bersaglio entro 18 m, concedendo +2 alla CA (Concentrazione, 10 min).</p>
+                  </div>
+
+                  <!-- Card 5 -->
+                  <div role="button" tabindex="0" data-action-type="reazione" data-action-name="attacco di opportunità" onclick="rollDice(&#39;Attacco di Opportunità (Spada Lunga +1)&#39;, 8)" class="action-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] hover:bg-light-surface-bright hover:ring-1 hover:ring-light-primary/30 transition-colors duration-state-change ease-state-change">
+                    <header class="flex items-center justify-between gap-gutter-sm">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-high font-label text-label-sm text-light-on-surface">Reazione</span>
+                        <h3 class="font-title text-title-md text-light-on-surface">Attacco di Opportunità</h3>
+                      </div>
+                      <span class="font-mono text-mono-md tabular-nums text-light-primary">+8 al colpire</span>
+                    </header>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Quando una creatura ostile esce dalla tua portata (1,5 m), effettua un attacco in mischia con la Spada Lunga +1.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel 2: Incantesimi -->
+              <div role="tabpanel" id="panel-incantesimi" aria-labelledby="tab-incantesimi" tabindex="0" hidden class="flex flex-col gap-gutter-lg">
+                <div class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-wrap items-center justify-between gap-gutter-md">
+                  <div>
+                    <div class="font-label text-label-sm text-light-on-surface-variant">CARATTERISTICA DA INCANTATORE</div>
+                    <div class="font-title text-title-lg text-light-on-surface">Carisma</div>
+                  </div>
+                  <div class="flex items-center gap-gutter-xl">
+                    <div>
+                      <div class="font-label text-label-sm text-light-on-surface-variant">CD TIRI SALVEZZA</div>
+                      <div class="font-mono text-mono-lg tabular-nums text-light-primary">15</div>
+                    </div>
+                    <div>
+                      <div class="font-label text-label-sm text-light-on-surface-variant">ATTACCO INCANTESIMI</div>
+                      <div class="font-mono text-mono-lg tabular-nums text-light-primary">+7</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Spell Slots -->
+                <div class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+                  <h3 class="font-title text-title-md text-light-on-surface">Slot Incantesimo</h3>
+                  <div class="flex flex-col gap-gutter-sm">
+                    <div class="flex items-center justify-between py-gutter-xs">
+                      <span class="font-body text-body-md text-light-on-surface">1° Livello (4 slot)</span>
+                      <div class="flex items-center gap-gutter-sm">
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-primary transition-colors" aria-label="Slot 1° livello 1"></button>
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-primary transition-colors" aria-label="Slot 1° livello 2"></button>
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-primary transition-colors" aria-label="Slot 1° livello 3"></button>
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-surface-container transition-colors" aria-label="Slot 1° livello 4"></button>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between py-gutter-xs">
+                      <span class="font-body text-body-md text-light-on-surface">2° Livello (3 slot)</span>
+                      <div class="flex items-center gap-gutter-sm">
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-primary transition-colors" aria-label="Slot 2° livello 1"></button>
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-primary transition-colors" aria-label="Slot 2° livello 2"></button>
+                        <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;bg-light-surface-container&#39;)" class="w-5 h-5 rounded-sm bg-light-primary transition-colors" aria-label="Slot 2° livello 3"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Prepared Spells -->
+                <div class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col divide-y divide-light-outline-variant/40">
+                  <div class="pb-gutter-sm flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-md text-light-on-surface">Benedizione <span class="font-label text-label-sm text-light-primary ml-gutter-xs">1° Liv</span></div>
+                      <div class="font-body text-body-sm text-light-on-surface-variant">1 Azione • 9 m • +1d4 a tiri per colpire e TS (3 creature)</div>
+                    </div>
+                    <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Conc.</span>
+                  </div>
+                  <div class="py-gutter-sm flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-md text-light-on-surface">Passo Velato <span class="font-label text-label-sm text-light-primary ml-gutter-xs">2° Liv (Giuramento)</span></div>
+                      <div class="font-body text-body-sm text-light-on-surface-variant">1 Azione Bonus • Teletrasporto fino a 9 m in uno spazio visibile</div>
+                    </div>
+                  </div>
+                  <div class="pt-gutter-sm flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-md text-light-on-surface">Ristorare Inferiore <span class="font-label text-label-sm text-light-primary ml-gutter-xs">2° Liv</span></div>
+                      <div class="font-body text-body-sm text-light-on-surface-variant">1 Azione • Contatto • Termina cecità, sordità, paralisi o veleno</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel 3: Equipaggiamento -->
+              <div role="tabpanel" id="panel-zaino" aria-labelledby="tab-zaino" tabindex="0" hidden class="flex flex-col gap-gutter-lg">
+                <div class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-wrap items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-lg">
+                    <span class="font-mono text-mono-md tabular-nums text-light-tertiary">142 MO</span>
+                    <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant">38 MA</span>
+                    <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant">15 MR</span>
+                  </div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">Peso trasportato: <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">44 / 135 kg</strong></div>
+                </div>
+                <div class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col divide-y divide-light-outline-variant/40">
+                  <div class="pb-gutter-sm flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-md text-light-on-surface">Armatura a Piastre</div>
+                      <div class="font-body text-body-sm text-light-on-surface-variant">Indossata • CA 18 • Svantaggio Furtività</div>
+                    </div>
+                    <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">32 kg</span>
+                  </div>
+                  <div class="py-gutter-sm flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-md text-light-on-surface">Spada Lunga +1 &#34;Luce d&#39;Alba&#34;</div>
+                      <div class="font-body text-body-sm text-light-on-surface-variant">Equipaggiata • Arma magica (Non comune)</div>
+                    </div>
+                    <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">1,5 kg</span>
+                  </div>
+                  <div class="pt-gutter-sm flex items-center justify-between">
+                    <div>
+                      <div class="font-title text-title-md text-light-on-surface">Pozione di Guarigione Maggiore (×2)</div>
+                      <div class="font-body text-body-sm text-light-on-surface-variant">Zaino • Ripristina 4d4 + 4 Punti Ferita</div>
+                    </div>
+                    <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">0,5 kg</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel 4: Privilegi -->
+              <div role="tabpanel" id="panel-privilegi" aria-labelledby="tab-privilegi" tabindex="0" hidden class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+                <div>
+                  <h3 class="font-title text-title-md text-light-on-surface">Aura di Protezione</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Tu e le creature amiche entro 3 metri aggiungete +4 (modificatore di Carisma) a tutti i tiri salvezza.</p>
+                </div>
+                <div class="pt-gutter-md border-t border-light-outline-variant/40">
+                  <h3 class="font-title text-title-md text-light-on-surface">Aura di Custodia (Livello 7)</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Tu e le creature amiche entro 3 metri avete resistenza ai danni causati dagli incantesimi.</p>
+                </div>
+                <div class="pt-gutter-md border-t border-light-outline-variant/40">
+                  <h3 class="font-title text-title-md text-light-on-surface">Incanalare Divinità (1/Riposo)</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Ira della Natura: viticci spettrali intralciano un nemico entro 3 metri (TS Forza o Destrezza CD 15).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Dice Roll Toast -->
+  <div id="dice-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden bg-light-inverse-surface text-light-inverse-on-surface rounded-lg px-gutter-xl py-gutter-lg shadow-[0_8px_28px_rgba(11,28,48,0.22)] flex items-center gap-gutter-lg">
+    <span class="material-symbols-outlined text-headline-md text-accent" style="font-variation-settings: &#39;FILL&#39; 1;">casino</span>
+    <div>
+      <div id="dice-toast-label" class="font-label text-label-sm text-light-inverse-primary">TIRO DI DADO</div>
+      <div id="dice-toast-result" class="font-mono text-mono-lg tabular-nums">18 + 4 = 22</div>
+    </div>
+    <button type="button" onclick="document.getElementById(&#39;dice-toast&#39;).classList.add(&#39;hidden&#39;)" aria-label="Chiudi risultato" class="ml-gutter-sm opacity-75 hover:opacity-100">
+      <span class="material-symbols-outlined text-title-md">close</span>
+    </button>
+  </div>
+
+  <script>
+    let currentHp = 46;
+    const maxHp = 58;
+    let inspirationActive = true;
+    let currentActionFilter = 'tutte';
+
+    function adjustHp(delta) {
+      currentHp = Math.max(0, Math.min(maxHp, currentHp + delta));
+      document.getElementById('hp-current').textContent = currentHp;
+      const pct = Math.round((currentHp / maxHp) * 100);
+      document.getElementById('hp-bar').style.width = pct + '%';
+    }
+
+    function toggleInspiration() {
+      inspirationActive = !inspirationActive;
+      const btn = document.getElementById('inspiration-btn');
+      const label = document.getElementById('inspiration-label');
+      if (inspirationActive) {
+        btn.className = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-accent text-on-accent font-label text-label-sm transition-colors duration-state-change ease-state-change w-fit';
+        label.textContent = 'Ispirazione Attiva';
+      } else {
+        btn.className = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change ease-state-change w-fit';
+        label.textContent = 'Nessuna Ispirazione';
+      }
+    }
+
+    function switchTab(tabId) {
+      const tabs = ['azioni', 'incantesimi', 'zaino', 'privilegi'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        if (t === tabId) {
+          btn.setAttribute('aria-selected', 'true');
+          btn.setAttribute('tabindex', '0');
+          btn.className = 'px-gutter-lg py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-[0_2px_8px_rgba(11,28,48,0.06)] transition-colors duration-state-change ease-state-change';
+          panel.removeAttribute('hidden');
+        } else {
+          btn.setAttribute('aria-selected', 'false');
+          btn.setAttribute('tabindex', '-1');
+          btn.className = 'px-gutter-lg py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change';
+          panel.setAttribute('hidden', '');
+        }
+      });
+    }
+
+    function setActionFilter(type, btn) {
+      currentActionFilter = type;
+      document.querySelectorAll('.action-filter-chip').forEach(c => {
+        c.setAttribute('aria-pressed', 'false');
+        c.className = 'action-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change';
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.className = 'action-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change';
+      filterActions();
+    }
+
+    function filterActions() {
+      const query = (document.getElementById('action-search').value || '').toLowerCase();
+      document.querySelectorAll('.action-card').forEach(card => {
+        const typeMatch = currentActionFilter === 'tutte' || card.dataset.actionType === currentActionFilter;
+        const textMatch = card.dataset.actionName.includes(query);
+        card.style.display = (typeMatch && textMatch) ? '' : 'none';
+      });
+    }
+
+    function rollDice(label, mod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const total = d20 + mod;
+      const sign = mod >= 0 ? '+' : '-';
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = mod === 0 ? `${d20}` : `${d20} ${sign} ${Math.abs(mod)} = ${total}`;
+      toast.classList.remove('hidden');
+    }
+
+    function triggerRest(kind) {
+      if (kind === 'Riposo Lungo') {
+        currentHp = maxHp;
+        adjustHp(0);
+      }
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = kind.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = kind === 'Riposo Lungo' ? 'PF e Slot ripristinati' : 'Dadi Vita pronti';
+      toast.classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,675 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panoramica del Party — La Corona d&#39;Inverno | Grimorio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97706',
+        'on-accent': '#2A2A2A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#4D5B94',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B0BEFE',
+        'light-on-secondary-container': '#3D4C83',
+        'light-tertiary': '#6B3700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4B00',
+        'light-on-tertiary-container': '#FFCBA3',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#1D2C63',
+        'dark-secondary-container': '#35437B',
+        'dark-on-secondary-container': '#A4B2F1',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#8D4B00',
+        'dark-on-tertiary-container': '#FFCBA3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'card-pad': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Cormorant Garamond"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation Rail (Shell Parity) -->
+    <aside class="w-full lg:w-60 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant/40 flex flex-col justify-between p-gutter-lg gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between lg:justify-start gap-gutter-md px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-light-on-surface leading-none">Grimorio</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant">Campagna 5e</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigazione principale" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../scheda-personaggio/SchedaPersonaggio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">person</span>
+            <span>Scheda</span>
+          </a>
+          <a href="../lista-incantesimi/ListaIncantesimi.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">auto_awesome</span>
+            <span>Incantesimi</span>
+          </a>
+          <a href="../inventario-equipaggiamento/InventarioEquipaggiamento.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">backpack</span>
+            <span>Equipaggiamento</span>
+          </a>
+          <a href="../diario-sessione/DiarioSessione.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">history_edu</span>
+            <span>Diario Sessione</span>
+          </a>
+          <a href="#party" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shrink-0">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">groups</span>
+            <span>Party</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Active Character & Campaign Footer -->
+      <div class="hidden lg:flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant/40">
+        <div class="px-gutter-sm">
+          <div class="font-label text-label-sm text-light-on-surface-variant mb-gutter-xs">CAMPAGNA ATTIVA</div>
+          <div class="font-title text-title-md text-light-on-surface">La Corona d&#39;Inverno</div>
+          <div class="font-body text-body-sm text-light-on-surface-variant">Sessione 14 • Valle di Ghiaccio</div>
+        </div>
+        <button type="button" onclick="rollDice(&#39;d20 Generico&#39;, 0)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">casino</span>
+          <span data-design-text-token="label-lg">Lancia d20</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-gutter-xl pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Row 1: Header (Shell Parity) -->
+        <header class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+          <div class="flex items-center gap-gutter-lg">
+            <div class="w-16 h-16 rounded-md bg-light-surface-container text-light-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-display-lg" style="font-variation-settings: &#39;FILL&#39; 1;">groups</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface leading-none">
+                  Panoramica del Party
+                </h1>
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                  4 Avventurieri • Liv. 7
+                </span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                La Corona d&#39;Inverno • Stato vitale, ordine di marcia, turni di guardia e cassa comune
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="triggerRest(&#39;Riposo Breve&#39;)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">wb_sunny</span>
+              <span data-design-text-token="label-lg">Riposo Breve</span>
+            </button>
+            <button type="button" onclick="triggerRest(&#39;Riposo Lungo&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bedtime</span>
+              <span data-design-text-token="label-lg">Riposo Lungo</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Party Summary Metrics -->
+        <section aria-label="Metriche del gruppo" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface-variant">SALUTE DEL GRUPPO</span>
+              <span class="font-mono text-mono-sm tabular-nums text-success">80%</span>
+            </div>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span id="party-hp-total" class="font-mono text-mono-lg tabular-nums text-success">164</span>
+              <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant">/ 206 PF</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+              <div id="party-hp-bar" class="h-full bg-success rounded-full transition-all duration-surface-enter" style="width: 80%;"></div>
+            </div>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">PERCEZIONE PASSIVA MAX</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-primary">18</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Elara Ventolesto (Esploratrice)</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">ORDINE DI MARCIA</span>
+            <span class="font-title text-title-md text-light-on-surface">Kaelen → Torin → Vespera → Elara</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Formazione da montagna (3 m)</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">CASSA COMUNE</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-tertiary">420 MO</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">3 Pozioni • 2/3 Frammenti Giada</span>
+          </article>
+        </section>
+
+        <!-- Row 3: Party Member Cards Grid -->
+        <section aria-label="Membri del party" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Member 1: Kaelen Albalunga -->
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] h-full">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCcMvrxgC4-tx-I3oWhoFV8lK6LYdltiJNxB4DU4hqpmueJpzjmCbHz3qsdLtj_hilDkd-kK7YiJFQBHo-vK5VwEZxqR3FVwRO5aZGE2GQac9K_N1CeGXep2Yhsj7azYq-2YaksHjgZ7BXSQX4lQv88EIXIgRvj9KXrbgXodpDT-LB5ONczUjmXniZM8_XVwsu9Fbx5rPiV5IELY3juVrPo2jiEhMAwSLkRE_tAUZi7bYmVIPQrHRpHVw" alt="Kaelen Albalunga" class="w-16 h-16 rounded-md object-cover shrink-0 bg-light-surface-container">
+                  <div>
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <h2 class="font-headline text-headline-md text-light-on-surface">Kaelen Albalunga</h2>
+                      <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap">Tu</span>
+                    </div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Mezzelfo • Paladino degli Antichi • Liv. 7</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Benedizione</span>
+              </header>
+
+              <!-- HP Strip -->
+              <div class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">PUNTI FERITA</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" onclick="adjustMemberHp(&#39;kaelen&#39;, -2)" aria-label="Riduci PF Kaelen" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">remove</span>
+                    </button>
+                    <span id="hp-kaelen" class="font-mono text-mono-md tabular-nums text-success">46 / 58</span>
+                    <button type="button" onclick="adjustMemberHp(&#39;kaelen&#39;, 2)" aria-label="Aumenta PF Kaelen" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">add</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div id="bar-kaelen" class="h-full bg-success rounded-full transition-all duration-surface-enter" style="width: 79%;"></div>
+                </div>
+              </div>
+
+              <!-- Key Stats -->
+              <div class="grid grid-cols-4 gap-gutter-sm text-center">
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CA</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">19</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">PERC.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">14</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CD</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-primary">15</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">VEL.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">9 m</div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/40">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Aura di Protezione (+4 TS entro 3 m)</span>
+              <a href="../scheda-personaggio/SchedaPersonaggio.html" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors whitespace-nowrap">Apri Scheda</a>
+            </footer>
+          </article>
+
+          <!-- Member 2: Elara Ventolesto -->
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] h-full">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAOd8r2QzR67tTZ4Tr7wS51wqT1AImXxzzEJVGX6LwRg6GuNOId2R4RCVeKfjUMoMyVBsQxSPIZpq8yHFAllJJFxH80uiHtBLYctBVc5Ib5vbHpzYZn8bGmuNnJqzkFHIvGnwat6B6riuDYOg4a3r18n17VW2bY2JW-RZdc0Rg5IznzJVk1L-xiIg7XHxo8RUIATxuEHL3tyZYxIAS28CTQlX6HU4MLD7_x1VeawsCKd1_meKPdkRMY_g" alt="Elara Ventolesto" class="w-16 h-16 rounded-md object-cover shrink-0 bg-light-surface-container">
+                  <div>
+                    <h2 class="font-headline text-headline-md text-light-on-surface">Elara Ventolesto</h2>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Elfa dei Boschi • Ranger Cacciatore • Liv. 7</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">In forma</span>
+              </header>
+
+              <!-- HP Strip -->
+              <div class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">PUNTI FERITA</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" onclick="adjustMemberHp(&#39;elara&#39;, -2)" aria-label="Riduci PF Elara" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">remove</span>
+                    </button>
+                    <span id="hp-elara" class="font-mono text-mono-md tabular-nums text-success">42 / 52</span>
+                    <button type="button" onclick="adjustMemberHp(&#39;elara&#39;, 2)" aria-label="Aumenta PF Elara" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">add</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div id="bar-elara" class="h-full bg-success rounded-full transition-all duration-surface-enter" style="width: 81%;"></div>
+                </div>
+              </div>
+
+              <!-- Key Stats -->
+              <div class="grid grid-cols-4 gap-gutter-sm text-center">
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CA</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">16</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">PERC.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-primary">18</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">INIZ.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">+4</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">VEL.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">10,5 m</div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/40">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Arco Lungo +1 • Scurovisione 18 m</span>
+              <button type="button" onclick="inspectCompanion(&#39;Elara Ventolesto&#39;, &#39;Esploratrice • Furtività +7, Percezione +8&#39;)" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-high transition-colors whitespace-nowrap">Dettagli</button>
+            </footer>
+          </article>
+
+          <!-- Member 3: Torin Forgiaferro -->
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] h-full">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBqDR4HWtW7M4wUGMRNV_h6uwpVcJ64gOrGIwkJyoM7zWBE7vie6X4rNaNLS2qQFKE69Bj-Fvnk3503KKn39mepfc-RyrTynO4AXno-Nk8WdvmxF3_aaZdbPIjbo2zQ3FGYKxPUgFuZVLYzJ6hmm6kUD1riDAo3EbSl9G1t4APPNOGWfI28uSlKlO2kMSx-OSoKcHOVT4z6N9Te9l-UwZjzTZBIX_zUjzW8A5ppklfGdJucItQlFeTl" alt="Torin Forgiaferro" class="w-16 h-16 rounded-md object-cover shrink-0 bg-light-surface-container">
+                  <div>
+                    <h2 class="font-headline text-headline-md text-light-on-surface">Torin Forgiaferro</h2>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Nano delle Montagne • Chierico della Forgia • Liv. 7</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm whitespace-nowrap">Spirito Guardiano</span>
+              </header>
+
+              <!-- HP Strip -->
+              <div class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">PUNTI FERITA</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" onclick="adjustMemberHp(&#39;torin&#39;, -2)" aria-label="Riduci PF Torin" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">remove</span>
+                    </button>
+                    <span id="hp-torin" class="font-mono text-mono-md tabular-nums text-success">48 / 56</span>
+                    <button type="button" onclick="adjustMemberHp(&#39;torin&#39;, 2)" aria-label="Aumenta PF Torin" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">add</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div id="bar-torin" class="h-full bg-success rounded-full transition-all duration-surface-enter" style="width: 86%;"></div>
+                </div>
+              </div>
+
+              <!-- Key Stats -->
+              <div class="grid grid-cols-4 gap-gutter-sm text-center">
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CA</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-primary">20</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">PERC.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">15</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CD</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-primary">15</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">VEL.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">7,5 m</div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/40">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Resistenza al Fuoco • Slot 4° disp.</span>
+              <button type="button" onclick="inspectCompanion(&#39;Torin Forgiaferro&#39;, &#39;Guaritore • CD Incantesimi 15, Medicina +8&#39;)" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-high transition-colors whitespace-nowrap">Dettagli</button>
+            </footer>
+          </article>
+
+          <!-- Member 4: Vespera Nottefonda -->
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] h-full">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrC17DQG5kjsZDkQwsa9JvUOCGDV5AbTH1dlPxH5AWtY835hocqdfuzR3DMgb9u-vS4vmij8FesbtBB8jiy-cWCIYKFlXGyjn7eYjZPp0oKJ1PH2W3_Mn_1IJ3A8mXWU4FtPJvgEqGupetD9YQne0xeFU5YjcvPdEy4wDETQooZDagj7penv4lbuXSw4fXdLf0Cml2n73RwhjzADPRL-v0zdofF0qQJg49R7PjFjIkGEACkRsrmQN1OA0TQ" alt="Vespera Nottefonda" class="w-16 h-16 rounded-md object-cover shrink-0 bg-light-surface-container">
+                  <div>
+                    <h2 class="font-headline text-headline-md text-light-on-surface">Vespera Nottefonda</h2>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Tiefling • Stregona dell&#39;Ombra • Liv. 7</p>
+                  </div>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap">Ferita (70%)</span>
+              </header>
+
+              <!-- HP Strip -->
+              <div class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">PUNTI FERITA</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" onclick="adjustMemberHp(&#39;vesper&#39;, -2)" aria-label="Riduci PF Vespera" class="w-7 h-7 rounded bg-light-error-container text-light-on-error-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">remove</span>
+                    </button>
+                    <span id="hp-vesper" class="font-mono text-mono-md tabular-nums text-light-tertiary">28 / 40</span>
+                    <button type="button" onclick="adjustMemberHp(&#39;vesper&#39;, 2)" aria-label="Aumenta PF Vespera" class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-body-md">add</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div id="bar-vesper" class="h-full bg-accent rounded-full transition-all duration-surface-enter" style="width: 70%;"></div>
+                </div>
+              </div>
+
+              <!-- Key Stats -->
+              <div class="grid grid-cols-4 gap-gutter-sm text-center">
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CA</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">15</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">PERC.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-on-surface">12</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">CD</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-primary">16</div>
+                </div>
+                <div class="p-gutter-sm rounded bg-light-surface-container-low">
+                  <div class="font-label text-label-sm text-light-on-surface-variant">P. STR.</div>
+                  <div class="font-mono text-mono-md tabular-nums text-light-primary">5 / 7</div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/40">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Metamagia: Incantesimo Rapido, Gemello</span>
+              <button type="button" onclick="inspectCompanion(&#39;Vespera Nottefonda&#39;, &#39;Incantatrice • Controincantesimo e Palla di Fuoco pronti&#39;)" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-high transition-colors whitespace-nowrap">Dettagli</button>
+            </footer>
+          </article>
+
+        </section>
+
+        <!-- Row 4: Watch Schedule & Shared Party Loot -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+          <section class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Turni di Guardia (Riposo Lungo)</h2>
+              <span class="font-body text-body-sm text-light-on-surface-variant">8 ore totali</span>
+            </header>
+            <div class="flex flex-col divide-y divide-light-outline-variant/40">
+              <div class="py-gutter-sm flex items-center justify-between">
+                <span class="font-body text-body-md text-light-on-surface">1° Turno (22:00 – 00:00)</span>
+                <span class="font-title text-title-md text-light-primary">Elara Ventolesto (Perc. 18)</span>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <span class="font-body text-body-md text-light-on-surface">2° Turno (00:00 – 02:00)</span>
+                <span class="font-title text-title-md text-light-on-surface">Kaelen Albalunga</span>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between">
+                <span class="font-body text-body-md text-light-on-surface">3° Turno (02:00 – 04:00)</span>
+                <span class="font-title text-title-md text-light-on-surface">Torin Forgiaferro</span>
+              </div>
+              <div class="pt-gutter-sm flex items-center justify-between">
+                <span class="font-body text-body-md text-light-on-surface">4° Turno (04:00 – 06:00)</span>
+                <span class="font-title text-title-md text-light-on-surface">Vespera Nottefonda</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Bottino e Oggetti Condivisi</h2>
+              <span class="font-mono text-mono-sm tabular-nums text-light-tertiary">420 MO comuni</span>
+            </header>
+            <div class="flex flex-col divide-y divide-light-outline-variant/40">
+              <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+                <div>
+                  <div class="font-title text-title-md text-light-on-surface">Frammenti della Chiave di Giada</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">Oggetto di missione • Custodito da Kaelen</div>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-mono text-mono-sm tabular-nums whitespace-nowrap">2 / 3</span>
+              </div>
+              <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+                <div>
+                  <div class="font-title text-title-md text-light-on-surface">Pergamena di Ristorare Superiore</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">Supporto • Custodita da Torin</div>
+                </div>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant whitespace-nowrap">×1</span>
+              </div>
+              <div class="pt-gutter-sm flex items-center justify-between gap-gutter-md">
+                <div>
+                  <div class="font-title text-title-md text-light-on-surface">Pozioni di Guarigione (Comuni)</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">2d4 + 2 PF • Riserva del gruppo</div>
+                </div>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant whitespace-nowrap">×3</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Toast -->
+  <div id="dice-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden bg-light-inverse-surface text-light-inverse-on-surface rounded-lg px-gutter-xl py-gutter-lg shadow-[0_8px_28px_rgba(11,28,48,0.22)] flex items-center gap-gutter-lg">
+    <span class="material-symbols-outlined text-headline-md text-accent" style="font-variation-settings: &#39;FILL&#39; 1;">groups</span>
+    <div>
+      <div id="dice-toast-label" class="font-label text-label-sm text-light-inverse-primary">PARTY</div>
+      <div id="dice-toast-result" class="font-body text-body-lg">Aggiornato</div>
+    </div>
+    <button type="button" onclick="document.getElementById(&#39;dice-toast&#39;).classList.add(&#39;hidden&#39;)" aria-label="Chiudi notifica" class="ml-gutter-sm opacity-75 hover:opacity-100">
+      <span class="material-symbols-outlined text-title-md">close</span>
+    </button>
+  </div>
+
+  <script>
+    const MEMBER_HP = {
+      kaelen: { cur: 46, max: 58 },
+      elara: { cur: 42, max: 52 },
+      torin: { cur: 48, max: 56 },
+      vesper: { cur: 28, max: 40 }
+    };
+
+    function adjustMemberHp(id, delta) {
+      const m = MEMBER_HP[id];
+      m.cur = Math.max(0, Math.min(m.max, m.cur + delta));
+      document.getElementById('hp-' + id).textContent = `${m.cur} / ${m.max}`;
+      const pct = Math.round((m.cur / m.max) * 100);
+      document.getElementById('bar-' + id).style.width = pct + '%';
+
+      const totalCur = Object.values(MEMBER_HP).reduce((a, b) => a + b.cur, 0);
+      const totalMax = Object.values(MEMBER_HP).reduce((a, b) => a + b.max, 0);
+      document.getElementById('party-hp-total').textContent = totalCur;
+      document.getElementById('party-hp-bar').style.width = Math.round((totalCur / totalMax) * 100) + '%';
+    }
+
+    function inspectCompanion(name, summary) {
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = name.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = summary;
+      toast.classList.remove('hidden');
+    }
+
+    function rollDice(label, mod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const total = d20 + mod;
+      const sign = mod >= 0 ? '+' : '-';
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = mod === 0 ? `${d20}` : `${d20} ${sign} ${Math.abs(mod)} = ${total}`;
+      toast.classList.remove('hidden');
+    }
+
+    function triggerRest(kind) {
+      if (kind === 'Riposo Lungo') {
+        Object.keys(MEMBER_HP).forEach(id => {
+          MEMBER_HP[id].cur = MEMBER_HP[id].max;
+          adjustMemberHp(id, 0);
+        });
+      }
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = kind.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = kind === 'Riposo Lungo' ? 'Tutto il party ripristinato' : 'Riposo breve del party';
+      toast.classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

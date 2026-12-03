@@ -1,0 +1,543 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diario di Sessione — Kaelen Albalunga | Grimorio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97706',
+        'on-accent': '#2A2A2A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#CAD3FF',
+        'light-secondary': '#4D5B94',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B0BEFE',
+        'light-on-secondary-container': '#3D4C83',
+        'light-tertiary': '#6B3700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4B00',
+        'light-on-tertiary-container': '#FFCBA3',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#747686',
+        'light-outline-variant': '#C4C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B7C4FF',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#CAD3FF',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#1D2C63',
+        'dark-secondary-container': '#35437B',
+        'dark-on-secondary-container': '#A4B2F1',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#8D4B00',
+        'dark-on-tertiary-container': '#FFCBA3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C4C5D7',
+        'dark-outline': '#8E90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#2151DA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'card-pad': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Cormorant Garamond"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation Rail (Shell Parity) -->
+    <aside class="w-full lg:w-60 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant/40 flex flex-col justify-between p-gutter-lg gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between lg:justify-start gap-gutter-md px-gutter-sm pt-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-light-on-surface leading-none">Grimorio</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant">Campagna 5e</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigazione principale" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../scheda-personaggio/SchedaPersonaggio.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">person</span>
+            <span>Scheda</span>
+          </a>
+          <a href="../lista-incantesimi/ListaIncantesimi.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">auto_awesome</span>
+            <span>Incantesimi</span>
+          </a>
+          <a href="../inventario-equipaggiamento/InventarioEquipaggiamento.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-md">backpack</span>
+            <span>Equipaggiamento</span>
+          </a>
+          <a href="#diario" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg shrink-0">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;">history_edu</span>
+            <span>Diario Sessione</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Active Character & Campaign Footer -->
+      <div class="hidden lg:flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant/40">
+        <div class="px-gutter-sm">
+          <div class="font-label text-label-sm text-light-on-surface-variant mb-gutter-xs">CAMPAGNA ATTIVA</div>
+          <div class="font-title text-title-md text-light-on-surface">La Corona d&#39;Inverno</div>
+          <div class="font-body text-body-sm text-light-on-surface-variant">Sessione 14 • Valle di Ghiaccio</div>
+        </div>
+        <button type="button" onclick="rollDice(&#39;d20 Generico&#39;, 0)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">casino</span>
+          <span data-design-text-token="label-lg">Lancia d20</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-gutter-lg lg:p-gutter-xl pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Row 1: Character Identity Header (Shell Parity) -->
+        <header class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+          <div class="flex items-center gap-gutter-lg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCcMvrxgC4-tx-I3oWhoFV8lK6LYdltiJNxB4DU4hqpmueJpzjmCbHz3qsdLtj_hilDkd-kK7YiJFQBHo-vK5VwEZxqR3FVwRO5aZGE2GQac9K_N1CeGXep2Yhsj7azYq-2YaksHjgZ7BXSQX4lQv88EIXIgRvj9KXrbgXodpDT-LB5ONczUjmXniZM8_XVwsu9Fbx5rPiV5IELY3juVrPo2jiEhMAwSLkRE_tAUZi7bYmVIPQrHRpHVw" alt="Ritratto di Kaelen Albalunga, paladino mezzelfo" class="w-16 h-16 rounded-md object-cover shrink-0 bg-light-surface-container">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface leading-none">
+                  Diario di Sessione
+                </h1>
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                  Kaelen Albalunga • Liv. 7
+                </span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                La Corona d&#39;Inverno • Cronaca delle sessioni, missioni attive e PNG incontrati
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="triggerRest(&#39;Riposo Breve&#39;)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">wb_sunny</span>
+              <span data-design-text-token="label-lg">Riposo Breve</span>
+            </button>
+            <button type="button" onclick="triggerRest(&#39;Riposo Lungo&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bedtime</span>
+              <span data-design-text-token="label-lg">Riposo Lungo</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Campaign & Journal Summary Strip -->
+        <section aria-label="Riepilogo campagna e diario" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">SESSIONE ATTUALE</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-primary">Sessione 14</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Valle di Ghiaccio • Giorno 23</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">MISSIONI ATTIVE</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-on-surface">3 in corso</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">1 principale • 2 secondarie</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">PNG ANNOTATI</span>
+            <span class="font-mono text-mono-lg tabular-nums text-light-on-surface">5 contatti</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Concilio di Pietrafonda</span>
+          </article>
+
+          <article class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-light-on-surface-variant">APPUNTO RAPIDO</span>
+            <button type="button" onclick="createNewNote()" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_note</span>
+              <span data-design-text-token="label-lg">Nuova Nota</span>
+            </button>
+          </article>
+        </section>
+
+        <!-- Row 3: Search & Category Filter Bar -->
+        <section aria-label="Filtri diario" class="bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="relative flex-1 max-w-md">
+            <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input id="journal-search" type="text" oninput="filterEntries()" placeholder="Cerca negli appunti, missioni o PNG..." class="w-full pl-10 pr-gutter-lg py-gutter-sm rounded bg-light-surface-container-low border-0 text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-md focus:ring-2 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtra per categoria">
+            <button type="button" onclick="setEntryFilter(&#39;tutti&#39;, this)" aria-pressed="true" class="journal-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">Tutti</button>
+            <button type="button" onclick="setEntryFilter(&#39;sessione&#39;, this)" aria-pressed="false" class="journal-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">Cronaca Sessioni</button>
+            <button type="button" onclick="setEntryFilter(&#39;missione&#39;, this)" aria-pressed="false" class="journal-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">Missioni</button>
+            <button type="button" onclick="setEntryFilter(&#39;png&#39;, this)" aria-pressed="false" class="journal-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">PNG &amp; Fazioni</button>
+          </div>
+        </section>
+
+        <!-- Row 4: Journal Entries + Sticky Note/Quest Inspector -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left (7 cols): Journal Entries -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md" id="entries-list">
+
+            <!-- Entry 1: Sessione 14 (Selected) -->
+            <article role="button" tabindex="0" data-entry-id="sessione-14" data-category="sessione" data-search="sessione 14 porte valle di ghiaccio non morti" onclick="selectEntry(&#39;sessione-14&#39;, this)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="entry-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer ring-2 ring-light-primary shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)] transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">Sessione 14</span>
+                  <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Le Porte della Valle di Ghiaccio</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Giorno 23</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Superato il passo settentrionale durante la tormenta. Individuato il sigillo runico sulla soglia della fortezza sepolta.</p>
+            </article>
+
+            <!-- Entry 2: Missione Principale -->
+            <article role="button" tabindex="0" data-entry-id="missione-corona" data-category="missione" data-search="missione la corona d&#39;inverno reliquia sigillo" onclick="selectEntry(&#39;missione-corona&#39;, this)" class="entry-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">Missione Principale</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Spezzare la Corona d&#39;Inverno</h2>
+                </div>
+                <span class="font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">2 / 4 obiettivi</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Recuperare i tre frammenti della chiave di giada e raggiungere la Cripta del Re Pallido prima del solstizio.</p>
+            </article>
+
+            <!-- Entry 3: Sessione 13 -->
+            <article role="button" tabindex="0" data-entry-id="sessione-13" data-category="sessione" data-search="sessione 13 concilio pietrafonda amuleto salute" onclick="selectEntry(&#39;sessione-13&#39;, this)" class="entry-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">Sessione 13</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Il Concilio di Pietrafonda</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Giorno 20</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Difeso il ponte orientale dall&#39;imboscata dei cultisti. Il Concilio ha affidato a Kaelen l&#39;Amuleto della Salute.</p>
+            </article>
+
+            <!-- Entry 4: PNG Chiave -->
+            <article role="button" tabindex="0" data-entry-id="png-aldric" data-category="png" data-search="png ser aldric pietrafonda alleato capitano" onclick="selectEntry(&#39;png-aldric&#39;, this)" class="entry-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">Alleato</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Ser Aldric di Pietrafonda</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Guardia Cittadina</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Capitano delle mura nord. Ha promesso rifornimenti e cavalli freschi al nostro ritorno dalla Valle.</p>
+            </article>
+
+            <!-- Entry 5: PNG Secondario -->
+            <article role="button" tabindex="0" data-entry-id="png-lyra" data-category="png" data-search="png lyra ombrafoglia druida cerchio antico" onclick="selectEntry(&#39;png-lyra&#39;, this)" class="entry-card bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-sm cursor-pointer hover:ring-1 hover:ring-light-primary/40 transition-colors duration-state-change">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm whitespace-nowrap">Contatto</span>
+                  <h2 class="font-title text-title-lg text-light-on-surface">Lyra Ombrafoglia</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Cerchio degli Antichi</span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Custode del boschetto sacro. Conosce la traduzione delle rune incise sul Santuario Sommerso.</p>
+            </article>
+
+          </div>
+
+          <!-- Right (5 cols): Sticky Journal & Quest Inspector -->
+          <aside class="lg:col-span-5 lg:sticky lg:top-6 bg-light-surface-container-lowest rounded-lg p-card-pad flex flex-col gap-gutter-lg shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]">
+            <header class="flex flex-col gap-gutter-xs border-b border-light-outline-variant/40 pb-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="entry-meta" class="font-label text-label-sm text-light-primary">CRONACA DI SESSIONE • GIORNO 23</span>
+                <span id="entry-badge" class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container font-mono text-mono-sm tabular-nums text-light-primary whitespace-nowrap">Sessione 14</span>
+              </div>
+              <h2 id="entry-title" class="font-headline text-headline-lg-mobile text-light-on-surface">Le Porte della Valle di Ghiaccio</h2>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <p id="entry-body" class="font-body text-body-md text-light-on-surface leading-relaxed text-pretty">
+                Dopo tre giorni di marcia nella bufera, il gruppo ha raggiunto i pilastri spezzati della Valle di Ghiaccio. Kaelen ha percepito una forte aura di non morte provenire dal cancello inferiore, mentre le rune sul portale reagiscono solo alla luce della spada &#34;Luce d&#39;Alba&#34;.
+              </p>
+
+              <!-- Interactive Checklist / Clues -->
+              <div class="p-gutter-md rounded-md bg-light-surface-container-low flex flex-col gap-gutter-sm">
+                <div class="font-label text-label-sm text-light-primary">INDIZI E OBIETTIVI</div>
+                <label class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface cursor-pointer">
+                  <input type="checkbox" checked class="rounded-sm text-light-primary focus:ring-light-primary">
+                  <span>Attraversare il Passo Settentrionale</span>
+                </label>
+                <label class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface cursor-pointer">
+                  <input type="checkbox" class="rounded-sm text-light-primary focus:ring-light-primary">
+                  <span>Decifrare il terzo sigillo runico</span>
+                </label>
+                <label class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface cursor-pointer">
+                  <input type="checkbox" class="rounded-sm text-light-primary focus:ring-light-primary">
+                  <span>Esplorare l&#39;atrio della fortezza sepolta</span>
+                </label>
+              </div>
+
+              <!-- Quick Editable Note Box -->
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="quick-note" class="font-label text-label-sm text-light-on-surface-variant">APPUNTO PERSONALE DI KAELEN</label>
+                <textarea id="quick-note" rows="3" class="w-full rounded-md bg-light-surface-container-low border-0 text-light-on-surface font-body text-body-md p-gutter-md focus:ring-2 focus:ring-light-primary">Tenere preparato Ristorare Inferiore prima di scendere nelle cripte. Ricordare di chiedere a Lyra il significato della terza runa.</textarea>
+              </div>
+            </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md pt-gutter-xs">
+              <button type="button" onclick="saveNote()" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Salva Appunto</span>
+              </button>
+            </footer>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Toast -->
+  <div id="dice-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden bg-light-inverse-surface text-light-inverse-on-surface rounded-lg px-gutter-xl py-gutter-lg shadow-[0_8px_28px_rgba(11,28,48,0.22)] flex items-center gap-gutter-lg">
+    <span class="material-symbols-outlined text-headline-md text-accent" style="font-variation-settings: &#39;FILL&#39; 1;">history_edu</span>
+    <div>
+      <div id="dice-toast-label" class="font-label text-label-sm text-light-inverse-primary">DIARIO DI SESSIONE</div>
+      <div id="dice-toast-result" class="font-mono text-mono-lg tabular-nums">Appunto salvato</div>
+    </div>
+    <button type="button" onclick="document.getElementById(&#39;dice-toast&#39;).classList.add(&#39;hidden&#39;)" aria-label="Chiudi notifica" class="ml-gutter-sm opacity-75 hover:opacity-100">
+      <span class="material-symbols-outlined text-title-md">close</span>
+    </button>
+  </div>
+
+  <script>
+    const ENTRIES = {
+      'sessione-14': {
+        meta: 'CRONACA DI SESSIONE • GIORNO 23',
+        badge: 'Sessione 14',
+        title: 'Le Porte della Valle di Ghiaccio',
+        body: 'Dopo tre giorni di marcia nella bufera, il gruppo ha raggiunto i pilastri spezzati della Valle di Ghiaccio. Kaelen ha percepito una forte aura di non morte provenire dal cancello inferiore, mentre le rune sul portale reagiscono solo alla luce della spada "Luce d\'Alba".',
+        note: 'Tenere preparato Ristorare Inferiore prima di scendere nelle cripte. Ricordare di chiedere a Lyra il significato della terza runa.'
+      },
+      'missione-corona': {
+        meta: 'MISSIONE PRINCIPALE • IN CORSO',
+        badge: '2 / 4 obiettivi',
+        title: 'Spezzare la Corona d\'Inverno',
+        body: 'Il Re Pallido sta radunando le legioni di ghiaccio sotto la montagna. Per sigillare nuovamente il varco occorrono i tre frammenti della chiave di giada: due sono già nello zaino del gruppo, l\'ultimo è custodito nell\'ala est della fortezza.',
+        note: 'Consegnare i frammenti al santuario solo dopo aver purificato l\'altare.'
+      },
+      'sessione-13': {
+        meta: 'CRONACA DI SESSIONE • GIORNO 20',
+        badge: 'Sessione 13',
+        title: 'Il Concilio di Pietrafonda',
+        body: 'Durante la notte i cultisti hanno tentato di sabotare il ponte orientale. Grazie all\'Aura di Protezione e a un colpo critico con Punizione Divina, il capitano Ser Aldric è riuscito a mantenere la posizione fino all\'alba.',
+        note: 'Il Concilio ci ha promesso 200 MO aggiuntive al ritorno.'
+      },
+      'png-aldric': {
+        meta: 'PNG & FAZIONI • GUARDIA CITTADINA',
+        badge: 'Alleato',
+        title: 'Ser Aldric di Pietrafonda',
+        body: 'Veterano delle guerre del nord e comandante della guarnigione di Pietrafonda. Nutre grande rispetto per l\'ordine del Giuramento degli Antichi e ci ha fornito mappe dettagliate dei sentieri montani.',
+        note: 'Incontrabile alla caserma della porta nord.'
+      },
+      'png-lyra': {
+        meta: 'PNG & FAZIONI • CERCHIO DEGLI ANTICHI',
+        badge: 'Contatto',
+        title: 'Lyra Ombrafoglia',
+        body: 'Elfa dei boschi e druida custode del boschetto sacro ai margini della valle. Ha identificato le iscrizioni del Santuario Sommerso e ci ha donato due pozioni di guarigione prima della partenza.',
+        note: 'Può comunicare tramite Messaggero Animale.'
+      }
+    };
+
+    let currentFilter = 'tutti';
+
+    function selectEntry(id, el) {
+      const e = ENTRIES[id];
+      document.querySelectorAll('.entry-card').forEach(c => {
+        c.classList.remove('ring-2', 'ring-light-primary', 'shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]');
+      });
+      el.classList.add('ring-2', 'ring-light-primary', 'shadow-[0_4px_20px_-4px_rgba(11,28,48,0.06)]');
+
+      document.getElementById('entry-meta').textContent = e.meta;
+      document.getElementById('entry-badge').textContent = e.badge;
+      document.getElementById('entry-title').textContent = e.title;
+      document.getElementById('entry-body').textContent = e.body;
+      document.getElementById('quick-note').value = e.note;
+    }
+
+    function setEntryFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.journal-filter-chip').forEach(c => {
+        c.setAttribute('aria-pressed', 'false');
+        c.className = 'journal-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm whitespace-nowrap transition-colors duration-state-change';
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.className = 'journal-filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors duration-state-change';
+      filterEntries();
+    }
+
+    function filterEntries() {
+      const q = (document.getElementById('journal-search').value || '').toLowerCase();
+      document.querySelectorAll('.entry-card').forEach(card => {
+        const matchText = card.dataset.search.includes(q);
+        const matchCat = currentFilter === 'tutti' || card.dataset.category === currentFilter;
+        card.style.display = (matchText && matchCat) ? '' : 'none';
+      });
+    }
+
+    function saveNote() {
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = 'DIARIO DI SESSIONE';
+      document.getElementById('dice-toast-result').textContent = 'Appunto salvato';
+      toast.classList.remove('hidden');
+    }
+
+    function createNewNote() {
+      document.getElementById('entry-meta').textContent = 'NUOVO APPUNTO • SESSIONE 14';
+      document.getElementById('entry-badge').textContent = 'Bozza';
+      document.getElementById('entry-title').textContent = 'Nuova Nota di Campagna';
+      document.getElementById('entry-body').textContent = 'Scrivi qui gli eventi chiave della sessione, i bottini trovati o i nomi dei nuovi PNG incontrati.';
+      document.getElementById('quick-note').value = '';
+      document.getElementById('quick-note').focus();
+    }
+
+    function rollDice(label, mod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const total = d20 + mod;
+      const sign = mod >= 0 ? '+' : '-';
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = label.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = mod === 0 ? `${d20}` : `${d20} ${sign} ${Math.abs(mod)} = ${total}`;
+      toast.classList.remove('hidden');
+    }
+
+    function triggerRest(kind) {
+      const toast = document.getElementById('dice-toast');
+      document.getElementById('dice-toast-label').textContent = kind.toUpperCase();
+      document.getElementById('dice-toast-result').textContent = kind === 'Riposo Lungo' ? 'Diario aggiornato al nuovo giorno' : 'Riposo breve annotato';
+      toast.classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>
