@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diario di Sessione — Kaelen Albalunga | Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-area">
+      <div class="page-container">
+
+        <!-- Row 1: Header -->
+        <header class="card card-elevated page-header">
+          <div class="header-identity">
+            <img data-portrait="kaelen" alt="Ritratto di Kaelen Albalunga, paladino mezzelfo" class="portrait">
+            <div class="header-meta">
+              <div class="header-title-row">
+                <h1 class="t-headline-lg c-surface">Diario di Sessione</h1>
+                <span class="pill pill-primary-soft t-mono-sm">Kaelen Albalunga • Liv. 7</span>
+              </div>
+              <p class="t-body-md c-muted">
+                La Corona d'Inverno • Cronaca delle sessioni, missioni attive e PNG incontrati
+              </p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" onclick="handleRest('Riposo Breve')" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">wb_sunny</span>
+              <span>Riposo Breve</span>
+            </button>
+            <button type="button" onclick="handleRest('Riposo Lungo')" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">bedtime</span>
+              <span>Riposo Lungo</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Campaign & Journal Summary Strip -->
+        <section aria-label="Riepilogo campagna e diario" class="grid-metrics-4">
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">SESSIONE ATTUALE</span>
+            <span class="t-mono-lg c-primary">Sessione 14</span>
+            <span class="t-body-sm c-muted">Valle di Ghiaccio • Giorno 23</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">MISSIONI ATTIVE</span>
+            <span id="stat-quests" class="t-mono-lg c-surface">3 in corso</span>
+            <span class="t-body-sm c-muted">1 principale • 2 secondarie</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">PNG ANNOTATI</span>
+            <span id="stat-npcs" class="t-mono-lg c-surface">5 contatti</span>
+            <span class="t-body-sm c-muted">Concilio di Pietrafonda</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">APPUNTO RAPIDO</span>
+            <button type="button" onclick="openNewNoteModal()" class="btn btn-primary btn-full">
+              <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+              <span>Nuova Nota</span>
+            </button>
+          </article>
+        </section>
+
+        <!-- Row 3: Search & Category Filter Bar -->
+        <section aria-label="Filtri diario" class="card filter-bar">
+          <div class="search-wrap">
+            <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+            <input id="journal-search" type="text" oninput="renderEntries()" placeholder="Cerca negli appunti, missioni o PNG..." class="input-field input-search">
+          </div>
+          <div class="row-wrap" role="group" aria-label="Filtra per categoria">
+            <button type="button" onclick="setEntryFilter('tutti', this)" aria-pressed="true" class="chip-filter journal-filter-chip">Tutti</button>
+            <button type="button" onclick="setEntryFilter('sessione', this)" aria-pressed="false" class="chip-filter journal-filter-chip">Cronaca Sessioni</button>
+            <button type="button" onclick="setEntryFilter('missione', this)" aria-pressed="false" class="chip-filter journal-filter-chip">Missioni</button>
+            <button type="button" onclick="setEntryFilter('png', this)" aria-pressed="false" class="chip-filter journal-filter-chip">PNG &amp; Fazioni</button>
+          </div>
+        </section>
+
+        <!-- Row 4: Entries List + Sticky Inspector -->
+        <div class="grid-master-detail">
+          <div class="col-lg-7 stack-md" id="entries-list"></div>
+
+          <aside class="col-lg-5 sticky-inspector card card-elevated stack-lg" aria-label="Dettaglio voce di diario">
+            <header class="stack-xs inspector-header">
+              <div class="row-between">
+                <span id="entry-meta" class="t-label-sm c-primary">CRONACA DI SESSIONE • GIORNO 23</span>
+                <span id="entry-badge" class="tag tag-primary-soft t-mono-sm">Sessione 14</span>
+              </div>
+              <h2 id="entry-title" class="t-headline-lg c-surface">Le Porte della Valle di Ghiaccio</h2>
+            </header>
+
+            <div class="stack-md">
+              <p id="entry-body" class="t-body-md c-surface" style="line-height:1.6;"></p>
+
+              <!-- Interactive Clues Checklist -->
+              <div class="sub-panel stack-sm">
+                <div class="row-between">
+                  <span class="t-label-sm c-primary">INDIZI E OBIETTIVI</span>
+                  <span id="clues-progress" class="t-mono-sm c-muted">1 / 3</span>
+                </div>
+                <div class="stack-sm" id="clues-list"></div>
+              </div>
+
+              <!-- Quick Editable Note -->
+              <div class="stack-xs">
+                <label for="quick-note" class="t-label-sm c-muted">APPUNTO PERSONALE DI KAELEN</label>
+                <textarea id="quick-note" rows="3" class="textarea-field"></textarea>
+              </div>
+            </div>
+
+            <footer>
+              <button type="button" onclick="saveNote()" class="btn btn-primary btn-full">
+                <span class="material-symbols-outlined" aria-hidden="true">save</span>
+                <span>Salva Appunto</span>
+              </button>
+            </footer>
+          </aside>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- New Note Modal -->
+  <div id="note-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeNewNoteModal()">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+      <div class="row-between">
+        <h2 id="note-modal-title" class="t-headline-md c-surface">Nuova Voce di Diario</h2>
+        <button type="button" onclick="closeNewNoteModal()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="stack-md">
+        <div class="stack-xs">
+          <label for="new-note-cat" class="t-label-sm c-muted">CATEGORIA</label>
+          <select id="new-note-cat" class="input-field">
+            <option value="sessione">Cronaca Sessione</option>
+            <option value="missione">Missione</option>
+            <option value="png">PNG &amp; Fazioni</option>
+          </select>
+        </div>
+        <div class="stack-xs">
+          <label for="new-note-title" class="t-label-sm c-muted">TITOLO</label>
+          <input id="new-note-title" type="text" placeholder="Es. L'Altare di Ghiaccio, Nuovo PNG..." class="input-field">
+        </div>
+        <div class="stack-xs">
+          <label for="new-note-body" class="t-label-sm c-muted">DESCRIZIONE</label>
+          <textarea id="new-note-body" rows="3" placeholder="Scrivi gli eventi chiave, bottini o dettagli importanti..." class="textarea-field"></textarea>
+        </div>
+      </div>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button type="button" onclick="closeNewNoteModal()" class="btn btn-secondary">Annulla</button>
+        <button type="button" onclick="createNewNote()" class="btn btn-primary">Aggiungi al Diario</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = Grimorio.loadState();
+    let selectedEntryId = state.journal.entries[0]?.id || 'sessione-14';
+    let currentFilter = 'tutti';
+
+    function renderStats() {
+      const entries = state.journal.entries;
+      const questCount = Math.max(3, entries.filter(e => e.category === 'missione').length + 2);
+      const npcCount = Math.max(5, entries.filter(e => e.category === 'png').length + 3);
+      document.getElementById('stat-quests').textContent = `${questCount} in corso`;
+      document.getElementById('stat-npcs').textContent = `${npcCount} contatti`;
+    }
+
+    function renderEntries() {
+      const q = (document.getElementById('journal-search').value || '').toLowerCase().trim();
+      const filtered = state.journal.entries.filter(e => {
+        const matchText = `${e.title} ${e.summary} ${e.body} ${e.note}`.toLowerCase().includes(q);
+        const matchCat = currentFilter === 'tutti' || e.category === currentFilter;
+        return matchText && matchCat;
+      });
+
+      const listEl = document.getElementById('entries-list');
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="card empty-state t-body-md">Nessuna voce del diario corrisponde alla ricerca.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(e => {
+        const doneCount = (e.clues || []).filter(c => c.done).length;
+        const totalClues = (e.clues || []).length;
+        const rightMeta = e.category === 'missione' && totalClues
+          ? `<span class="t-mono-sm c-primary" style="white-space:nowrap;">${doneCount} / ${totalClues} obiettivi</span>`
+          : `<span class="t-body-sm c-muted" style="white-space:nowrap;">${e.dateLabel}</span>`;
+        return `
+          <article role="button" tabindex="0" onclick="selectEntry('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectEntry('${e.id}')}" class="card card-selectable stack-sm${e.id === selectedEntryId ? ' selected' : ''}">
+            <header class="row-between">
+              <div class="row-wrap">
+                <span class="${e.badgeStyle}">${e.badge}</span>
+                <h2 class="t-title-lg c-surface">${e.title}</h2>
+              </div>
+              ${rightMeta}
+            </header>
+            <p class="t-body-md c-muted">${e.summary}</p>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderInspector() {
+      const e = state.journal.entries.find(x => x.id === selectedEntryId) || state.journal.entries[0];
+      if (!e) return;
+      selectedEntryId = e.id;
+
+      document.getElementById('entry-meta').textContent = e.meta;
+      const badgeEl = document.getElementById('entry-badge');
+      badgeEl.textContent = e.badge;
+      badgeEl.className = e.badgeStyle;
+      document.getElementById('entry-title').textContent = e.title;
+      document.getElementById('entry-body').textContent = e.body;
+      document.getElementById('quick-note').value = e.note || '';
+
+      const clues = e.clues || [];
+      const done = clues.filter(c => c.done).length;
+      document.getElementById('clues-progress').textContent = clues.length ? `${done} / ${clues.length}` : '—';
+      const cluesEl = document.getElementById('clues-list');
+      if (!clues.length) {
+        cluesEl.innerHTML = '<span class="t-body-sm c-muted">Nessun obiettivo collegato a questa voce.</span>';
+      } else {
+        cluesEl.innerHTML = clues.map((c, idx) => `
+          <label class="check-row t-body-sm c-surface">
+            <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleClue(${idx})">
+            <span>${c.text}</span>
+          </label>
+        `).join('');
+      }
+    }
+
+    function selectEntry(id) {
+      selectedEntryId = id;
+      renderEntries();
+      renderInspector();
+    }
+
+    function setEntryFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.journal-filter-chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+      renderEntries();
+    }
+
+    function toggleClue(idx) {
+      const e = state.journal.entries.find(x => x.id === selectedEntryId);
+      if (!e || !e.clues || !e.clues[idx]) return;
+      e.clues[idx].done = !e.clues[idx].done;
+      Grimorio.saveState(state);
+      renderEntries();
+      renderInspector();
+    }
+
+    function saveNote() {
+      const e = state.journal.entries.find(x => x.id === selectedEntryId);
+      if (!e) return;
+      e.note = document.getElementById('quick-note').value;
+      Grimorio.saveState(state);
+      Grimorio.showToast('Diario di Sessione', 'Appunto salvato nel Grimorio', 'history_edu', false);
+    }
+
+    function openNewNoteModal() {
+      document.getElementById('note-modal').hidden = false;
+      document.getElementById('new-note-title').value = '';
+      document.getElementById('new-note-body').value = '';
+      document.getElementById('new-note-title').focus();
+    }
+
+    function closeNewNoteModal() {
+      document.getElementById('note-modal').hidden = true;
+    }
+
+    function createNewNote() {
+      const cat = document.getElementById('new-note-cat').value;
+      const title = document.getElementById('new-note-title').value.trim();
+      const body = document.getElementById('new-note-body').value.trim();
+      if (!title) return;
+
+      const metaMap = {
+        sessione: { meta: 'CRONACA DI SESSIONE • SESSIONE 14', badge: 'Sessione 14', style: 'tag tag-primary-soft t-mono-sm', date: 'Giorno 23' },
+        missione: { meta: 'MISSIONE SECONDARIA • IN CORSO', badge: 'Missione', style: 'pill pill-sm pill-warning t-label-sm', date: '0 / 1 obiettivi' },
+        png: { meta: 'PNG & FAZIONI • NUOVO CONTATTO', badge: 'Contatto', style: 'pill pill-sm pill-primary-soft t-label-sm', date: 'Valle di Ghiaccio' }
+      }[cat];
+
+      const id = 'nota-' + Date.now();
+      state.journal.entries.unshift({
+        id,
+        category: cat,
+        meta: metaMap.meta,
+        badge: metaMap.badge,
+        badgeStyle: metaMap.style,
+        dateLabel: metaMap.date,
+        title,
+        summary: body ? (body.length > 130 ? body.slice(0, 127) + '...' : body) : 'Nuovo appunto aggiunto durante la Sessione 14.',
+        body: body || 'Scrivi qui i dettagli della nota nel campo appunto qui sotto.',
+        note: '',
+        clues: cat === 'missione' ? [{ text: 'Completare il nuovo incarico', done: false }] : []
+      });
+
+      Grimorio.saveState(state);
+      selectedEntryId = id;
+      closeNewNoteModal();
+      renderStats();
+      renderEntries();
+      renderInspector();
+      Grimorio.showToast('Diario Aggiornato', title, 'edit_note', false);
+    }
+
+    function handleRest(kind) {
+      Grimorio.triggerRest(kind, 'kaelen');
+    }
+
+    Grimorio.renderSidebar('diario');
+    Grimorio.bindPortraitFallbacks();
+    renderStats();
+    renderEntries();
+    renderInspector();
+  </script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracker di Combattimento — La Corona d'Inverno | Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-area">
+      <div class="page-container">
+
+        <!-- Row 1: Header -->
+        <header class="card card-elevated page-header">
+          <div class="header-identity">
+            <div class="header-icon-box">
+              <span class="material-symbols-outlined icon-fill" aria-hidden="true">swords</span>
+            </div>
+            <div class="header-meta">
+              <div class="header-title-row">
+                <h1 class="t-headline-lg c-surface">Tracker di Combattimento</h1>
+                <span class="pill pill-warning t-label-sm">Scontro Attivo</span>
+              </div>
+              <p class="t-body-md c-muted">
+                Scontro al Cancello di Ghiaccio • Iniziativa, turni, Punti Ferita ed economia delle azioni
+              </p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" onclick="prevTurn()" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+              <span>Turno Precedente</span>
+            </button>
+            <button type="button" onclick="nextTurn()" class="btn btn-primary">
+              <span>Prossimo Turno</span>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Encounter & Turn Economy Strip -->
+        <section aria-label="Stato del combattimento" class="grid-metrics-4">
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">ROUND ATTUALE</span>
+            <span id="round-counter" class="t-mono-lg c-primary">Round 3</span>
+            <span id="active-turn-name" class="t-body-sm c-muted">Turno di: Kaelen Albalunga</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">PARTECIPANTI</span>
+            <span id="combatants-total" class="t-mono-lg c-surface">6 combattenti</span>
+            <span id="combatants-breakdown" class="t-body-sm c-muted">4 Alleati • 2 Nemici attivi</span>
+          </article>
+
+          <article class="card card-between span-sm-2">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">ECONOMIA DEL TURNO (KAELEN)</span>
+              <span class="t-mono-sm c-muted">Movimento: 9 m</span>
+            </div>
+            <div class="row-wrap" id="economy-bar">
+              <button type="button" onclick="toggleEconomy('azione')" id="eco-azione" aria-pressed="true" class="chip-filter">Azione</button>
+              <button type="button" onclick="toggleEconomy('bonus')" id="eco-bonus" aria-pressed="true" class="chip-filter">Azione Bonus</button>
+              <button type="button" onclick="toggleEconomy('reazione')" id="eco-reazione" aria-pressed="true" class="chip-filter">Reazione</button>
+              <button type="button" onclick="toggleEconomy('movimento')" id="eco-movimento" aria-pressed="false" class="chip-filter">Movimento Usato</button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 3: Initiative Order + Quick Combat Actions & Log -->
+        <div class="grid-master-detail">
+          <section aria-label="Ordine di iniziativa" class="col-lg-7 stack-md" id="initiative-list"></section>
+
+          <aside class="col-lg-5 sticky-inspector stack-lg">
+            <!-- Quick Attacks -->
+            <section class="card card-elevated stack-md">
+              <header class="row-between">
+                <h2 class="t-headline-md c-surface">Azioni Rapide di Kaelen</h2>
+                <span class="t-mono-sm c-primary">+8 colpire</span>
+              </header>
+              <div class="stack-sm">
+                <button type="button" onclick="rollAttack('Spada Lunga +1', 8, 8, 5)" class="quick-action-btn">
+                  <div>
+                    <div class="t-title-md c-surface">Attacco: Spada Lunga +1</div>
+                    <div class="t-body-sm c-muted">1d8 + 5 taglienti (Attacco Extra: ×2)</div>
+                  </div>
+                  <span class="t-mono-md c-primary">+8</span>
+                </button>
+                <button type="button" onclick="rollDivineSmite()" class="quick-action-btn">
+                  <div>
+                    <div class="t-title-md c-surface">Punizione Divina (Slot 1°)</div>
+                    <div class="t-body-sm c-muted">+2d8 danni radiosi (+1d8 vs non morti)</div>
+                  </div>
+                  <span class="t-mono-md c-tertiary">3d8</span>
+                </button>
+                <button type="button" onclick="rollAttack('Giavellotto', 7, 6, 4)" class="quick-action-btn">
+                  <div>
+                    <div class="t-title-md c-surface">Lancio: Giavellotto</div>
+                    <div class="t-body-sm c-muted">1d6 + 4 perforanti • Gittata 9 / 36 m</div>
+                  </div>
+                  <span class="t-mono-md c-primary">+7</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Live Combat Log -->
+            <section class="card stack-md">
+              <header class="row-between">
+                <h2 class="t-headline-md c-surface">Registro di Combattimento</h2>
+                <span id="log-round-label" class="t-label-sm c-muted">ROUND 3</span>
+              </header>
+              <ul id="combat-log" class="divide-list"></ul>
+            </section>
+          </aside>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const ROSTER = [
+      { id: 'c0', init: 21, name: 'Elara Ventolesto', role: 'ally', partyKey: 'elara', ac: 16, note: 'Marchio del Cacciatore', tags: [] },
+      { id: 'c1', init: 18, name: 'Kaelen Albalunga', role: 'ally', partyKey: 'kaelen', ac: 19, note: 'Aura +4 attiva', tags: [{ text: 'Benedizione', cls: 'pill-warning' }] },
+      { id: 'c2', init: 15, name: 'Guerriero del Gelo #1', role: 'enemy', icon: 'skull', ac: 15, note: 'In mischia con Kaelen', tags: [{ text: 'Intralciato', cls: 'pill-warning' }] },
+      { id: 'c3', init: 12, name: 'Torin Forgiaferro', role: 'ally', partyKey: 'torin', ac: 20, note: 'Spirito Guardiano (Conc.)', tags: [] },
+      { id: 'c4', init: 9, name: 'Sacerdote d\'Inverno', role: 'enemy', icon: 'auto_fix_high', ac: 14, note: 'A 18 m dietro il pilastro', tags: [] },
+      { id: 'c5', init: 6, name: 'Vespera Nottefonda', role: 'ally', partyKey: 'vespera', ac: 15, note: 'Controincantesimo pronto', tags: [] }
+    ];
+
+    let state = Grimorio.loadState();
+
+    function getHp(c) {
+      if (c.partyKey === 'kaelen') return { cur: state.kaelen.hp, max: state.kaelen.maxHp };
+      if (c.partyKey) return { cur: state.party[c.partyKey].hp, max: state.party[c.partyKey].maxHp };
+      return state.combat.enemies[c.id];
+    }
+
+    function adjustCombatantHp(id, delta) {
+      const c = ROSTER.find(x => x.id === id);
+      if (!c) return;
+      if (c.partyKey === 'kaelen') {
+        state.kaelen.hp = Math.max(0, Math.min(state.kaelen.maxHp, state.kaelen.hp + delta));
+      } else if (c.partyKey) {
+        const p = state.party[c.partyKey];
+        p.hp = Math.max(0, Math.min(p.maxHp, p.hp + delta));
+      } else {
+        const e = state.combat.enemies[c.id];
+        e.cur = Math.max(0, Math.min(e.max, e.cur + delta));
+      }
+      Grimorio.saveState(state);
+      renderCombat();
+    }
+
+    function renderCombat() {
+      const cb = state.combat;
+      const activeCombatant = ROSTER[cb.activeTurn] || ROSTER[0];
+
+      document.getElementById('round-counter').textContent = `Round ${cb.round}`;
+      document.getElementById('active-turn-name').textContent = `Turno di: ${activeCombatant.name}`;
+      document.getElementById('log-round-label').textContent = `ROUND ${cb.round}`;
+
+      const alliesAlive = ROSTER.filter(c => c.role === 'ally' && getHp(c).cur > 0).length;
+      const enemiesAlive = ROSTER.filter(c => c.role === 'enemy' && getHp(c).cur > 0).length;
+      document.getElementById('combatants-total').textContent = `${ROSTER.length} combattenti`;
+      document.getElementById('combatants-breakdown').textContent = `${alliesAlive} Alleati • ${enemiesAlive} Nemici attivi`;
+
+      // Economy chips
+      ['azione', 'bonus', 'reazione', 'movimento'].forEach(k => {
+        const btn = document.getElementById('eco-' + k);
+        if (btn) btn.setAttribute('aria-pressed', String(!!cb.economy[k]));
+      });
+
+      // Initiative cards
+      const list = document.getElementById('initiative-list');
+      list.innerHTML = ROSTER.map((c, idx) => {
+        const hp = getHp(c);
+        const isActive = idx === cb.activeTurn;
+        const defeated = hp.cur === 0;
+        const hpColor = Grimorio.hpColorClass(hp.cur, hp.max);
+
+        const avatarHtml = c.partyKey
+          ? `<img data-portrait="${c.partyKey}" alt="${c.name}" class="portrait portrait-sm">`
+          : `<div class="enemy-avatar"><span class="material-symbols-outlined" aria-hidden="true">${c.icon}</span></div>`;
+
+        const roleBadge = isActive
+          ? '<span class="pill pill-sm pill-primary t-label-sm">Turno Attuale</span>'
+          : c.role === 'ally'
+            ? '<span class="pill pill-sm pill-success t-label-sm">Alleato</span>'
+            : '<span class="pill pill-sm pill-error t-label-sm">Nemico</span>';
+
+        const extraTags = (c.tags || []).map(t => `<span class="pill pill-sm ${t.cls} t-label-sm">${t.text}</span>`).join('');
+        const downTag = defeated ? '<span class="pill pill-sm pill-error t-label-sm">Sconfitto</span>' : '';
+
+        return `
+          <article class="card row-between${isActive ? ' card-active-turn' : ''}" style="${defeated ? 'opacity:0.6;' : ''}">
+            <div class="row-md" style="min-width:0;">
+              <div class="init-box t-mono-md">${c.init}</div>
+              ${avatarHtml}
+              <div style="min-width:0;">
+                <div class="row-wrap">
+                  <h2 class="t-title-md c-surface">${c.name}</h2>
+                  ${roleBadge}
+                  ${extraTags}
+                  ${downTag}
+                </div>
+                <div class="t-body-sm c-muted" style="margin-top:2px;">
+                  CA <strong class="t-mono-sm c-surface">${c.ac}</strong> • ${c.note}
+                </div>
+              </div>
+            </div>
+            <div class="row-sm" style="flex-shrink:0;">
+              <button type="button" onclick="adjustCombatantHp('${c.id}', -5)" aria-label="Riduci PF ${c.name}" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft">
+                <span class="material-symbols-outlined" style="font-size:16px">remove</span>
+              </button>
+              <span class="t-mono-md ${hpColor}" style="width:58px;text-align:center;">${hp.cur}/${hp.max}</span>
+              <button type="button" onclick="adjustCombatantHp('${c.id}', 5)" aria-label="Aumenta PF ${c.name}" class="btn-icon-sq btn-icon-sq-sm btn-success-soft">
+                <span class="material-symbols-outlined" style="font-size:16px">add</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      Grimorio.bindPortraitFallbacks();
+
+      // Combat log
+      const logEl = document.getElementById('combat-log');
+      logEl.innerHTML = cb.log.slice(0, 8).map(item =>
+        `<li class="t-body-sm c-muted" style="padding:8px 0;">${item}</li>`
+      ).join('');
+    }
+
+    function nextTurn() {
+      const cb = state.combat;
+      cb.activeTurn++;
+      if (cb.activeTurn >= ROSTER.length) {
+        cb.activeTurn = 0;
+        cb.round++;
+      }
+      // Reset Kaelen's action economy when his turn starts
+      if (ROSTER[cb.activeTurn].id === 'c1') {
+        cb.economy = { azione: true, bonus: true, reazione: true, movimento: false };
+      }
+      Grimorio.saveState(state);
+      renderCombat();
+    }
+
+    function prevTurn() {
+      const cb = state.combat;
+      cb.activeTurn--;
+      if (cb.activeTurn < 0) {
+        cb.activeTurn = ROSTER.length - 1;
+        cb.round = Math.max(1, cb.round - 1);
+      }
+      Grimorio.saveState(state);
+      renderCombat();
+    }
+
+    function toggleEconomy(key) {
+      state.combat.economy[key] = !state.combat.economy[key];
+      Grimorio.saveState(state);
+      renderCombat();
+    }
+
+    function pushLog(html) {
+      state.combat.log.unshift(html);
+      if (state.combat.log.length > 12) state.combat.log.pop();
+      Grimorio.saveState(state);
+      renderCombat();
+    }
+
+    function rollAttack(label, atkMod, dieSides, dmgMod) {
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const isCrit = d20 === 20;
+      const diceCount = isCrit ? 2 : 1;
+      let dmg = dmgMod;
+      for (let i = 0; i < diceCount; i++) dmg += Math.floor(Math.random() * dieSides) + 1;
+      const totalAtk = d20 + atkMod;
+
+      Grimorio.showToast(
+        label,
+        isCrit ? `CRITICO! (${totalAtk}) • ${dmg} danni` : `Tiro ${totalAtk} • ${dmg} danni`,
+        'swords',
+        true
+      );
+      pushLog(`<strong>Kaelen</strong> attacca con <strong>${label}</strong>: <strong class="t-mono-sm c-primary">${totalAtk}${isCrit ? ' (Critico!)' : ''}</strong> — ${dmg} danni.`);
+    }
+
+    function rollDivineSmite() {
+      const slots = state.kaelen.slots[1];
+      const idx = slots.lastIndexOf(true);
+      let slotMsg = '';
+      if (idx !== -1) {
+        slots[idx] = false;
+        slotMsg = ' (Slot 1° consumato)';
+      } else {
+        slotMsg = ' (Nessuno slot 1° rimasto)';
+      }
+      const res = Grimorio.rollFormula('Punizione Divina (1°)', 3, 8, 0, 'danni radiosi');
+      pushLog(`<strong>Kaelen</strong> scatena <strong>Punizione Divina</strong>: <strong class="t-mono-sm c-tertiary">${res.total} danni radiosi</strong>${slotMsg}.`);
+    }
+
+    Grimorio.renderSidebar('combattimento');
+    renderCombat();
+  </script>
+</body>
+</html>

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaelen Albalunga — Scheda Personaggio | Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-area">
+      <div class="page-container">
+
+        <!-- Row 1: Character Identity Header -->
+        <header class="card card-elevated page-header">
+          <div class="header-identity">
+            <img data-portrait="kaelen" alt="Ritratto di Kaelen Albalunga, paladino mezzelfo" class="portrait portrait-lg">
+            <div class="header-meta">
+              <div class="header-title-row">
+                <h1 class="t-display-lg c-surface">Kaelen Albalunga</h1>
+                <span class="pill pill-primary-soft t-mono-sm">Livello 7</span>
+              </div>
+              <p class="t-body-md c-muted">
+                Mezzelfo • Paladino (Giuramento degli Antichi) • Allineamento: Neutrale Buono
+              </p>
+              <div class="header-substats">
+                <span class="t-body-sm c-muted">PE: <strong class="t-mono-sm c-surface">26.400 / 34.000</strong></span>
+                <span class="c-muted">•</span>
+                <span class="t-body-sm c-muted">Dadi Vita: <strong class="t-mono-sm c-surface">7d10</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" onclick="handleRest('Riposo Breve')" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">wb_sunny</span>
+              <span>Riposo Breve</span>
+            </button>
+            <button type="button" onclick="handleRest('Riposo Lungo')" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">bedtime</span>
+              <span>Riposo Lungo</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Combat Vitals Strip -->
+        <section aria-label="Parametri di combattimento" class="grid-vitals-5">
+          <!-- Hit Points -->
+          <article class="card card-between span-sm-2">
+            <div class="row-start-between">
+              <div>
+                <div class="t-label-sm c-muted">PUNTI FERITA</div>
+                <div class="row-sm" style="margin-top:4px; align-items:baseline;">
+                  <span id="hp-current" class="t-mono-lg c-success">46</span>
+                  <span class="t-mono-md c-muted">/ 58</span>
+                  <span class="tag tag-primary-soft t-mono-sm">+5 Temp</span>
+                </div>
+              </div>
+              <div class="row-xs">
+                <button type="button" onclick="adjustHp(-5)" aria-label="Riduci 5 Punti Ferita" class="btn-icon-sq btn-danger-soft t-mono-sm" title="-5 PF">-5</button>
+                <button type="button" onclick="adjustHp(-1)" aria-label="Riduci 1 Punto Ferita" class="btn-icon-sq btn-danger-soft" title="-1 PF">
+                  <span class="material-symbols-outlined">remove</span>
+                </button>
+                <button type="button" onclick="adjustHp(1)" aria-label="Aumenta 1 Punto Ferita" class="btn-icon-sq btn-success-soft" title="+1 PF">
+                  <span class="material-symbols-outlined">add</span>
+                </button>
+                <button type="button" onclick="adjustHp(5)" aria-label="Aumenta 5 Punti Ferita" class="btn-icon-sq btn-success-soft t-mono-sm" title="+5 PF">+5</button>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div id="hp-bar" class="progress-fill" style="width: 79%;"></div>
+            </div>
+          </article>
+
+          <!-- Armor Class -->
+          <article class="card card-between">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">CLASSE ARMATURA</span>
+              <span class="material-symbols-outlined icon-fill c-primary" aria-hidden="true">shield</span>
+            </div>
+            <div id="sheet-ac" class="t-mono-lg c-surface">19</div>
+            <div id="sheet-ac-desc" class="t-body-sm c-muted">Piastre + Scudo</div>
+          </article>
+
+          <!-- Initiative & Speed -->
+          <article role="button" tabindex="0" onclick="Grimorio.rollD20('Iniziativa', 2)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();Grimorio.rollD20('Iniziativa', 2)}" class="card card-between card-selectable">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">INIZIATIVA &amp; VELOCITÀ</span>
+              <span class="material-symbols-outlined c-primary" aria-hidden="true">bolt</span>
+            </div>
+            <div class="row-md" style="align-items:baseline;">
+              <span class="t-mono-lg c-primary">+2</span>
+              <span class="t-mono-md c-muted">9 m</span>
+            </div>
+            <div class="t-body-sm c-muted">Tira Iniziativa</div>
+          </article>
+
+          <!-- Proficiency & Inspiration -->
+          <article class="card card-between">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">COMPETENZA</span>
+              <span class="t-mono-md c-primary">+3</span>
+            </div>
+            <button id="inspiration-btn" type="button" onclick="toggleInspiration()" class="pill pill-accent t-label-sm" style="width:fit-content;">
+              <span class="material-symbols-outlined icon-fill" style="font-size:15px" aria-hidden="true">auto_awesome</span>
+              <span id="inspiration-label">Ispirazione Attiva</span>
+            </button>
+            <div class="t-body-sm c-muted">Percezione Passiva: <strong class="t-mono-sm c-surface">14</strong></div>
+          </article>
+        </section>
+
+        <!-- Row 3: 3-Column Focused Sheet Grid -->
+        <div class="grid-sheet-3col">
+
+          <!-- Column 1 (3 cols): Abilities, Saving Throws, Conditions -->
+          <div class="col-lg-3 stack-lg">
+            <!-- Ability Scores -->
+            <section aria-label="Caratteristiche" class="card stack-md">
+              <header class="row-between">
+                <h2 class="t-headline-md c-surface">Caratteristiche</h2>
+                <span class="t-body-sm c-muted">Tira d20</span>
+              </header>
+              <div class="abilities-grid">
+                <button type="button" onclick="Grimorio.rollD20('Prova di Forza', 4)" class="ability-tile">
+                  <span class="t-label-sm c-muted">FORZA</span>
+                  <span class="t-mono-lg c-primary">+4</span>
+                  <span class="ability-score-badge t-mono-sm">18</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('Prova di Destrezza', 2)" class="ability-tile">
+                  <span class="t-label-sm c-muted">DESTREZZA</span>
+                  <span class="t-mono-lg c-primary">+2</span>
+                  <span class="ability-score-badge t-mono-sm">14</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('Prova di Costituzione', 3)" class="ability-tile">
+                  <span class="t-label-sm c-muted">COSTITUZIONE</span>
+                  <span class="t-mono-lg c-primary">+3</span>
+                  <span class="ability-score-badge t-mono-sm">16</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('Prova di Intelligenza', 0)" class="ability-tile">
+                  <span class="t-label-sm c-muted">INTELLIGENZA</span>
+                  <span class="t-mono-lg c-surface">+0</span>
+                  <span class="ability-score-badge t-mono-sm">10</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('Prova di Saggezza', 1)" class="ability-tile">
+                  <span class="t-label-sm c-muted">SAGGEZZA</span>
+                  <span class="t-mono-lg c-primary">+1</span>
+                  <span class="ability-score-badge t-mono-sm">12</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('Prova di Carisma', 4)" class="ability-tile">
+                  <span class="t-label-sm c-muted">CARISMA</span>
+                  <span class="t-mono-lg c-primary">+4</span>
+                  <span class="ability-score-badge t-mono-sm">18</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Saving Throws -->
+            <section aria-label="Tiri Salvezza" class="card stack-md">
+              <header class="row-between">
+                <h3 class="t-title-md c-surface">Tiri Salvezza</h3>
+                <span class="t-body-sm c-primary">Aura +4</span>
+              </header>
+              <div class="divide-list">
+                <button type="button" onclick="Grimorio.rollD20('TS Forza', 8)" class="roll-row">
+                  <span class="row-sm t-body-md"><span class="prof-dot"></span><span>Forza</span></span>
+                  <span class="t-mono-md c-surface">+8</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('TS Destrezza', 6)" class="roll-row">
+                  <span class="row-sm t-body-md"><span class="prof-dot"></span><span>Destrezza</span></span>
+                  <span class="t-mono-md c-surface">+6</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('TS Costituzione', 7)" class="roll-row">
+                  <span class="row-sm t-body-md"><span class="prof-dot"></span><span>Costituzione</span></span>
+                  <span class="t-mono-md c-surface">+7</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('TS Intelligenza', 4)" class="roll-row">
+                  <span class="row-sm t-body-md"><span class="prof-dot"></span><span>Intelligenza</span></span>
+                  <span class="t-mono-md c-surface">+4</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('TS Saggezza', 8)" class="roll-row">
+                  <span class="row-sm t-body-md"><span class="prof-dot filled"></span><strong>Saggezza</strong></span>
+                  <span class="t-mono-md c-primary">+8</span>
+                </button>
+                <button type="button" onclick="Grimorio.rollD20('TS Carisma', 11)" class="roll-row">
+                  <span class="row-sm t-body-md"><span class="prof-dot filled"></span><strong>Carisma</strong></span>
+                  <span class="t-mono-md c-primary">+11</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Active Conditions -->
+            <section aria-label="Stati Attivi" class="card stack-sm">
+              <header class="row-between">
+                <h3 class="t-title-md c-surface">Stati Attivi</h3>
+                <button type="button" onclick="openConditionModal()" class="t-label-sm c-primary">+ Aggiungi</button>
+              </header>
+              <div class="row-wrap" id="conditions-list"></div>
+            </section>
+          </div>
+
+          <!-- Column 2 (3 cols): 18 Skills -->
+          <section aria-label="Abilità" class="col-lg-3 card stack-md">
+            <header class="row-between">
+              <h2 class="t-headline-md c-surface">Abilità</h2>
+              <span class="t-body-sm c-muted">18 Abilità</span>
+            </header>
+            <div class="divide-list" id="skills-list"></div>
+          </section>
+
+          <!-- Column 3 (6 cols): Tabbed Actions, Spells, Equipment, Features -->
+          <div class="col-lg-6 stack-md">
+            <div>
+              <div role="tablist" aria-label="Sezioni scheda" class="tablist">
+                <button role="tab" id="tab-azioni" onclick="switchTab('azioni')" aria-selected="true" aria-controls="panel-azioni" tabindex="0" class="tab-btn">Azioni</button>
+                <button role="tab" id="tab-incantesimi" onclick="switchTab('incantesimi')" aria-selected="false" aria-controls="panel-incantesimi" tabindex="-1" class="tab-btn">Incantesimi</button>
+                <button role="tab" id="tab-zaino" onclick="switchTab('zaino')" aria-selected="false" aria-controls="panel-zaino" tabindex="-1" class="tab-btn">Equipaggiamento</button>
+                <button role="tab" id="tab-privilegi" onclick="switchTab('privilegi')" aria-selected="false" aria-controls="panel-privilegi" tabindex="-1" class="tab-btn">Privilegi</button>
+              </div>
+
+              <!-- Panel 1: Azioni -->
+              <div role="tabpanel" id="panel-azioni" aria-labelledby="tab-azioni" tabindex="0" class="tabpanel stack-lg">
+                <div class="card stack-md">
+                  <div class="search-wrap search-wrap-full">
+                    <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+                    <input id="action-search" type="text" oninput="filterActions()" placeholder="Cerca arma, incantesimo o capacità..." class="input-field input-search">
+                  </div>
+                  <div class="row-wrap" role="group" aria-label="Filtra per tipo di azione">
+                    <button type="button" onclick="setActionFilter('tutte', this)" aria-pressed="true" class="chip-filter action-filter-chip">Tutte</button>
+                    <button type="button" onclick="setActionFilter('azione', this)" aria-pressed="false" class="chip-filter action-filter-chip">Azione</button>
+                    <button type="button" onclick="setActionFilter('bonus', this)" aria-pressed="false" class="chip-filter action-filter-chip">Azione Bonus</button>
+                    <button type="button" onclick="setActionFilter('reazione', this)" aria-pressed="false" class="chip-filter action-filter-chip">Reazione</button>
+                  </div>
+                </div>
+
+                <div class="stack-md" id="actions-list">
+                  <article role="button" tabindex="0" data-action-type="azione" data-action-name="spada lunga +1 luce d'alba" onclick="Grimorio.rollD20('Spada Lunga +1 (Colpire)', 8)" class="card card-interactive stack-sm action-card">
+                    <header class="row-between">
+                      <div class="row-sm">
+                        <span class="tag tag-primary-soft t-label-sm">Azione</span>
+                        <h3 class="t-title-md c-surface">Spada Lunga +1</h3>
+                      </div>
+                      <span class="t-mono-md c-primary">+8 al colpire</span>
+                    </header>
+                    <div class="row-between">
+                      <p class="t-body-sm c-muted">1d8 + 5 taglienti • Attacco Extra: 2 attacchi per Azione</p>
+                      <span class="t-mono-sm c-surface">1,5 m</span>
+                    </div>
+                  </article>
+
+                  <article role="button" tabindex="0" data-action-type="azione" data-action-name="giavellotto lancio" onclick="Grimorio.rollD20('Giavellotto (Colpire)', 7)" class="card card-interactive stack-sm action-card">
+                    <header class="row-between">
+                      <div class="row-sm">
+                        <span class="tag tag-primary-soft t-label-sm">Azione</span>
+                        <h3 class="t-title-md c-surface">Giavellotto</h3>
+                      </div>
+                      <span class="t-mono-md c-primary">+7 al colpire</span>
+                    </header>
+                    <div class="row-between">
+                      <p class="t-body-sm c-muted">1d6 + 4 perforanti • Lancio (<span id="javelin-qty">3</span> rimanenti)</p>
+                      <span class="t-mono-sm c-surface">9 / 36 m</span>
+                    </div>
+                  </article>
+
+                  <article role="button" tabindex="0" data-action-type="azione" data-action-name="imposizione delle mani cura" onclick="useLayOnHands()" class="card card-interactive stack-sm action-card">
+                    <header class="row-between">
+                      <div class="row-sm">
+                        <span class="tag tag-primary-soft t-label-sm">Azione</span>
+                        <h3 class="t-title-md c-surface">Imposizione delle Mani</h3>
+                      </div>
+                      <span id="lay-on-hands-val" class="t-mono-md c-success">35 / 35 PF</span>
+                    </header>
+                    <p class="t-body-sm c-muted">Clicca per curare +5 PF dalla riserva (o spendi 5 PF per curare una malattia o veleno).</p>
+                  </article>
+
+                  <article role="button" tabindex="0" data-action-type="bonus" data-action-name="scudo della fede incantesimo" onclick="quickCastBonus('Scudo della Fede', 1)" class="card card-interactive stack-sm action-card">
+                    <header class="row-between">
+                      <div class="row-sm">
+                        <span class="tag pill-warning t-label-sm">Azione Bonus</span>
+                        <h3 class="t-title-md c-surface">Scudo della Fede</h3>
+                      </div>
+                      <span class="t-mono-sm c-muted">Slot 1°</span>
+                    </header>
+                    <p class="t-body-sm c-muted">Un campo luccicante avvolge il bersaglio entro 18 m, concedendo +2 alla CA (Concentrazione, 10 min).</p>
+                  </article>
+
+                  <article role="button" tabindex="0" data-action-type="reazione" data-action-name="attacco di opportunità" onclick="Grimorio.rollD20('Attacco di Opportunità (Spada Lunga +1)', 8)" class="card card-interactive stack-sm action-card">
+                    <header class="row-between">
+                      <div class="row-sm">
+                        <span class="tag tag-high t-label-sm">Reazione</span>
+                        <h3 class="t-title-md c-surface">Attacco di Opportunità</h3>
+                      </div>
+                      <span class="t-mono-md c-primary">+8 al colpire</span>
+                    </header>
+                    <p class="t-body-sm c-muted">Quando una creatura ostile esce dalla tua portata (1,5 m), effettua un attacco in mischia con la Spada Lunga +1.</p>
+                  </article>
+                </div>
+              </div>
+
+              <!-- Panel 2: Incantesimi -->
+              <div role="tabpanel" id="panel-incantesimi" aria-labelledby="tab-incantesimi" tabindex="0" hidden class="tabpanel stack-lg">
+                <div class="card row-between" style="flex-wrap:wrap;">
+                  <div>
+                    <div class="t-label-sm c-muted">CARATTERISTICA DA INCANTATORE</div>
+                    <div class="t-title-lg c-surface">Carisma</div>
+                  </div>
+                  <div class="row-lg">
+                    <div>
+                      <div class="t-label-sm c-muted">CD TIRI SALVEZZA</div>
+                      <div class="t-mono-lg c-primary">15</div>
+                    </div>
+                    <div>
+                      <div class="t-label-sm c-muted">ATTACCO INCANTESIMI</div>
+                      <div class="t-mono-lg c-primary">+7</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card stack-md">
+                  <div class="row-between">
+                    <h3 class="t-title-md c-surface">Slot Incantesimo</h3>
+                    <a href="incantesimi.html" class="t-label-sm c-primary">Apri Lista Completa →</a>
+                  </div>
+                  <div class="stack-sm">
+                    <div class="row-between">
+                      <span class="t-body-md c-surface">1° Livello <span id="sheet-slot-1-count" class="t-mono-sm c-muted">(3/4)</span></span>
+                      <div class="row-sm" id="sheet-slot-1-pips"></div>
+                    </div>
+                    <div class="row-between">
+                      <span class="t-body-md c-surface">2° Livello <span id="sheet-slot-2-count" class="t-mono-sm c-muted">(3/3)</span></span>
+                      <div class="row-sm" id="sheet-slot-2-pips"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card divide-list">
+                  <div class="row-between" style="padding-bottom:10px;">
+                    <div>
+                      <div class="t-title-md c-surface">Benedizione <span class="t-label-sm c-primary" style="margin-left:6px;">1° Liv</span></div>
+                      <div class="t-body-sm c-muted">1 Azione • 9 m • +1d4 a tiri per colpire e TS (3 creature)</div>
+                    </div>
+                    <span class="pill pill-sm pill-warning t-label-sm">Conc.</span>
+                  </div>
+                  <div class="row-between" style="padding:10px 0;">
+                    <div>
+                      <div class="t-title-md c-surface">Passo Velato <span class="t-label-sm c-primary" style="margin-left:6px;">2° Liv (Giuramento)</span></div>
+                      <div class="t-body-sm c-muted">1 Azione Bonus • Teletrasporto fino a 9 m in uno spazio visibile</div>
+                    </div>
+                  </div>
+                  <div class="row-between" style="padding-top:10px;">
+                    <div>
+                      <div class="t-title-md c-surface">Ristorare Inferiore <span class="t-label-sm c-primary" style="margin-left:6px;">2° Liv</span></div>
+                      <div class="t-body-sm c-muted">1 Azione • Contatto • Termina cecità, sordità, paralisi o veleno</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel 3: Equipaggiamento -->
+              <div role="tabpanel" id="panel-zaino" aria-labelledby="tab-zaino" tabindex="0" hidden class="tabpanel stack-lg">
+                <div class="card row-between" style="flex-wrap:wrap;">
+                  <div class="row-lg">
+                    <span id="sheet-mo" class="t-mono-md c-tertiary">142 MO</span>
+                    <span id="sheet-ma" class="t-mono-md c-muted">38 MA</span>
+                    <span id="sheet-mr" class="t-mono-md c-muted">15 MR</span>
+                  </div>
+                  <a href="inventario.html" class="t-label-sm c-primary">Gestisci Inventario →</a>
+                </div>
+                <div class="card divide-list">
+                  <div class="row-between" style="padding-bottom:10px;">
+                    <div>
+                      <div class="t-title-md c-surface">Armatura a Piastre</div>
+                      <div class="t-body-sm c-muted">Indossata • CA 18 • Svantaggio Furtività</div>
+                    </div>
+                    <span class="t-mono-sm c-muted">32 kg</span>
+                  </div>
+                  <div class="row-between" style="padding:10px 0;">
+                    <div>
+                      <div class="t-title-md c-surface">Spada Lunga +1 "Luce d'Alba"</div>
+                      <div class="t-body-sm c-muted">Equipaggiata • Arma magica (Non comune)</div>
+                    </div>
+                    <span class="t-mono-sm c-muted">1,5 kg</span>
+                  </div>
+                  <div class="row-between" style="padding-top:10px;">
+                    <div>
+                      <div class="t-title-md c-surface">Pozione di Guarigione Maggiore (<span id="sheet-potion-qty">×2</span>)</div>
+                      <div class="t-body-sm c-muted">Zaino • Ripristina 4d4 + 4 Punti Ferita</div>
+                    </div>
+                    <span class="t-mono-sm c-muted">0,5 kg</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel 4: Privilegi -->
+              <div role="tabpanel" id="panel-privilegi" aria-labelledby="tab-privilegi" tabindex="0" hidden class="tabpanel card stack-md divide-list">
+                <div>
+                  <h3 class="t-title-md c-surface">Aura di Protezione</h3>
+                  <p class="t-body-md c-muted" style="margin-top:4px;">Tu e le creature amiche entro 3 metri aggiungete +4 (modificatore di Carisma) a tutti i tiri salvezza.</p>
+                </div>
+                <div style="padding-top:12px;">
+                  <h3 class="t-title-md c-surface">Aura di Custodia (Livello 7)</h3>
+                  <p class="t-body-md c-muted" style="margin-top:4px;">Tu e le creature amiche entro 3 metri avete resistenza ai danni causati dagli incantesimi.</p>
+                </div>
+                <div style="padding-top:12px;">
+                  <h3 class="t-title-md c-surface">Incanalare Divinità (1/Riposo)</h3>
+                  <p class="t-body-md c-muted" style="margin-top:4px;">Ira della Natura: viticci spettrali intralciano un nemico entro 3 metri (TS Forza o Destrezza CD 15).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Condition Modal -->
+  <div id="condition-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeConditionModal()">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="cond-modal-title">
+      <div class="row-between">
+        <h2 id="cond-modal-title" class="t-headline-md c-surface">Aggiungi Stato o Concentrazione</h2>
+        <button type="button" onclick="closeConditionModal()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="stack-sm">
+        <label for="condition-input" class="t-label-sm c-muted">NOME DELLO STATO</label>
+        <input id="condition-input" type="text" placeholder="Es. Scudo della Fede (Conc.), Prono, Avvelenato..." class="input-field" onkeydown="if(event.key==='Enter') addCondition()">
+      </div>
+      <div class="row-wrap">
+        <button type="button" onclick="quickCondition('Scudo della Fede (Conc.)')" class="chip-filter">Scudo della Fede</button>
+        <button type="button" onclick="quickCondition('Raggio Lunare (Conc.)')" class="chip-filter">Raggio Lunare</button>
+        <button type="button" onclick="quickCondition('Avvelenato')" class="chip-filter">Avvelenato</button>
+        <button type="button" onclick="quickCondition('Spaventato')" class="chip-filter">Spaventato</button>
+      </div>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button type="button" onclick="closeConditionModal()" class="btn btn-secondary">Annulla</button>
+        <button type="button" onclick="addCondition()" class="btn btn-primary">Aggiungi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SKILLS = [
+      { name: 'Acrobazia', stat: 'DES', mod: 2, prof: false },
+      { name: 'Addestrare Animali', stat: 'SAG', mod: 1, prof: false },
+      { name: 'Arcano', stat: 'INT', mod: 0, prof: false },
+      { name: 'Atletica', stat: 'FOR', mod: 7, prof: true },
+      { name: 'Furtività', stat: 'DES', mod: 2, prof: false },
+      { name: 'Indagare', stat: 'INT', mod: 0, prof: false },
+      { name: 'Inganno', stat: 'CAR', mod: 4, prof: false },
+      { name: 'Intimidire', stat: 'CAR', mod: 7, prof: true },
+      { name: 'Intrattenere', stat: 'CAR', mod: 4, prof: false },
+      { name: 'Intuizione', stat: 'SAG', mod: 4, prof: true },
+      { name: 'Medicina', stat: 'SAG', mod: 1, prof: false },
+      { name: 'Natura', stat: 'INT', mod: 3, prof: true },
+      { name: 'Percezione', stat: 'SAG', mod: 4, prof: true },
+      { name: 'Persuasione', stat: 'CAR', mod: 7, prof: true },
+      { name: 'Rapidità di Mano', stat: 'DES', mod: 2, prof: false },
+      { name: 'Religione', stat: 'INT', mod: 3, prof: true },
+      { name: 'Sopravvivenza', stat: 'SAG', mod: 1, prof: false },
+      { name: 'Storia', stat: 'INT', mod: 0, prof: false }
+    ];
+
+    let state = Grimorio.loadState();
+    let currentActionFilter = 'tutte';
+
+    function renderSkills() {
+      const container = document.getElementById('skills-list');
+      container.innerHTML = SKILLS.map(s => `
+        <button type="button" onclick="Grimorio.rollD20('${s.name.replace(/'/g, "\\'")}', ${s.mod})" class="roll-row roll-row-compact">
+          <span class="row-sm">
+            <span class="prof-dot${s.prof ? ' filled' : ''}"></span>
+            <span class="t-body-md c-surface">${s.prof ? `<strong>${s.name}</strong>` : s.name}</span>
+            <span class="t-label-sm c-muted">${s.stat}</span>
+          </span>
+          <span class="t-mono-sm ${s.prof ? 'c-primary' : 'c-surface'}" style="${s.prof ? 'font-weight:700' : ''}">+${s.mod}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderSheetState() {
+      const k = state.kaelen;
+
+      // HP
+      const hpEl = document.getElementById('hp-current');
+      hpEl.textContent = k.hp;
+      hpEl.className = 't-mono-lg ' + Grimorio.hpColorClass(k.hp, k.maxHp);
+      const bar = document.getElementById('hp-bar');
+      bar.style.width = Math.round((k.hp / k.maxHp) * 100) + '%';
+      bar.className = 'progress-fill ' + Grimorio.hpBarClass(k.hp, k.maxHp);
+
+      // Dynamic AC from equipped armor/shield
+      const hasPlate = k.items['armatura-piastre']?.equipped;
+      const hasShield = k.items['scudo-antichi']?.equipped;
+      const ac = (hasPlate ? 18 : 12) + (hasShield ? 2 : 0) - (hasPlate && hasShield ? 1 : 0);
+      // Standard Kaelen sheet shows 19 when both are equipped (matching reference), 17 without shield, 12 without armor
+      const displayAc = (hasPlate && hasShield) ? 19 : hasPlate ? 17 : hasShield ? 14 : 12;
+      document.getElementById('sheet-ac').textContent = displayAc;
+      document.getElementById('sheet-ac-desc').textContent = (hasPlate && hasShield) ? 'Piastre + Scudo' : hasPlate ? 'Armatura a Piastre' : hasShield ? 'Solo Scudo' : 'Senza Armatura';
+
+      // Inspiration
+      const btn = document.getElementById('inspiration-btn');
+      const label = document.getElementById('inspiration-label');
+      if (k.inspiration) {
+        btn.className = 'pill pill-accent t-label-sm';
+        label.textContent = 'Ispirazione Attiva';
+      } else {
+        btn.className = 'pill pill-neutral t-label-sm';
+        label.textContent = 'Nessuna Ispirazione';
+      }
+
+      // Conditions
+      const condEl = document.getElementById('conditions-list');
+      if (!k.conditions.length) {
+        condEl.innerHTML = '<span class="t-body-sm c-muted">Nessuno stato attivo</span>';
+      } else {
+        condEl.innerHTML = k.conditions.map((c, i) => `
+          <span class="pill pill-sm pill-warning t-label-sm">
+            <span>${c}</span>
+            <button type="button" onclick="removeCondition(${i})" aria-label="Rimuovi ${c}" style="display:inline-flex;">
+              <span class="material-symbols-outlined" style="font-size:14px">close</span>
+            </button>
+          </span>
+        `).join('');
+      }
+
+      // Lay on Hands & Quantities
+      document.getElementById('lay-on-hands-val').textContent = `${k.layOnHands} / ${k.maxLayOnHands} PF`;
+      document.getElementById('javelin-qty').textContent = k.items['giavellotto']?.qty ?? 3;
+      document.getElementById('sheet-potion-qty').textContent = `×${k.items['pozione-maggiore']?.qty ?? 2}`;
+
+      // Coins
+      document.getElementById('sheet-mo').textContent = `${k.coins.mo} MO`;
+      document.getElementById('sheet-ma').textContent = `${k.coins.ma} MA`;
+      document.getElementById('sheet-mr').textContent = `${k.coins.mr} MR`;
+
+      // Spell slots in tab
+      [1, 2].forEach(lvl => {
+        const arr = k.slots[lvl];
+        const avail = arr.filter(Boolean).length;
+        document.getElementById(`sheet-slot-${lvl}-count`).textContent = `(${avail}/${arr.length})`;
+        document.getElementById(`sheet-slot-${lvl}-pips`).innerHTML = arr.map((on, idx) => `
+          <button type="button" onclick="toggleSheetSlot(${lvl}, ${idx})" aria-pressed="${on}" aria-label="Slot ${lvl}° livello ${idx + 1}" class="slot-pip slot-pip-sm"></button>
+        `).join('');
+      });
+    }
+
+    function adjustHp(delta) {
+      state.kaelen.hp = Math.max(0, Math.min(state.kaelen.maxHp, state.kaelen.hp + delta));
+      Grimorio.saveState(state);
+      renderSheetState();
+    }
+
+    function toggleInspiration() {
+      state.kaelen.inspiration = !state.kaelen.inspiration;
+      Grimorio.saveState(state);
+      renderSheetState();
+    }
+
+    function removeCondition(idx) {
+      state.kaelen.conditions.splice(idx, 1);
+      Grimorio.saveState(state);
+      renderSheetState();
+    }
+
+    function openConditionModal() {
+      document.getElementById('condition-modal').hidden = false;
+      const inp = document.getElementById('condition-input');
+      inp.value = '';
+      inp.focus();
+    }
+
+    function closeConditionModal() {
+      document.getElementById('condition-modal').hidden = true;
+    }
+
+    function quickCondition(name) {
+      document.getElementById('condition-input').value = name;
+      addCondition();
+    }
+
+    function addCondition() {
+      const val = document.getElementById('condition-input').value.trim();
+      if (!val) return;
+      state.kaelen.conditions.push(val);
+      Grimorio.saveState(state);
+      renderSheetState();
+      closeConditionModal();
+    }
+
+    function toggleSheetSlot(lvl, idx) {
+      state.kaelen.slots[lvl][idx] = !state.kaelen.slots[lvl][idx];
+      Grimorio.saveState(state);
+      renderSheetState();
+    }
+
+    function useLayOnHands() {
+      if (state.kaelen.layOnHands < 5) {
+        Grimorio.showToast('Imposizione delle Mani', 'Riserva esaurita fino al Riposo Lungo', 'healing', false);
+        return;
+      }
+      state.kaelen.layOnHands -= 5;
+      state.kaelen.hp = Math.min(state.kaelen.maxHp, state.kaelen.hp + 5);
+      Grimorio.saveState(state);
+      renderSheetState();
+      Grimorio.showToast('Imposizione delle Mani', '+5 PF curati (' + state.kaelen.layOnHands + ' PF rimasti)', 'healing', false);
+    }
+
+    function quickCastBonus(name, level) {
+      const idx = state.kaelen.slots[level].lastIndexOf(true);
+      if (idx === -1) {
+        Grimorio.showToast(name, `Nessuno slot di ${level}° livello disponibile`, 'warning', false);
+        return;
+      }
+      state.kaelen.slots[level][idx] = false;
+      if (!state.kaelen.conditions.includes(`${name} (Conc.)`)) {
+        state.kaelen.conditions.push(`${name} (Conc.)`);
+      }
+      Grimorio.saveState(state);
+      renderSheetState();
+      Grimorio.showToast('Incantesimo Lanciato', `${name} (Slot ${level}° consumato)`, 'auto_awesome', false);
+    }
+
+    function switchTab(tabId) {
+      const tabs = ['azioni', 'incantesimi', 'zaino', 'privilegi'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        const active = t === tabId;
+        btn.setAttribute('aria-selected', String(active));
+        btn.setAttribute('tabindex', active ? '0' : '-1');
+        panel.hidden = !active;
+      });
+    }
+
+    function setActionFilter(type, btn) {
+      currentActionFilter = type;
+      document.querySelectorAll('.action-filter-chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+      filterActions();
+    }
+
+    function filterActions() {
+      const q = (document.getElementById('action-search').value || '').toLowerCase();
+      document.querySelectorAll('.action-card').forEach(card => {
+        const typeOk = currentActionFilter === 'tutte' || card.dataset.actionType === currentActionFilter;
+        const textOk = card.dataset.actionName.includes(q);
+        card.style.display = (typeOk && textOk) ? '' : 'none';
+      });
+    }
+
+    function handleRest(kind) {
+      Grimorio.triggerRest(kind, 'kaelen', (updated) => {
+        state = updated;
+        renderSheetState();
+      });
+    }
+
+    Grimorio.renderSidebar('scheda');
+    Grimorio.bindPortraitFallbacks();
+    renderSkills();
+    renderSheetState();
+  </script>
+</body>
+</html>
