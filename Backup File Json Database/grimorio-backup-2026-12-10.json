@@ -1,0 +1,118 @@
+{
+  "format": "grimorio-database",
+  "version": 1,
+  "exportedAt": "2026-12-10T11:39:03.501Z",
+  "activeCharacterId": "pg_79cf0070",
+  "characters": [
+    {
+      "id": "pg_79cf0070",
+      "name": "LuXaR",
+      "race": "Dragonide",
+      "className": "Guerriero",
+      "subclass": "Mistico",
+      "alignment": "Neutrale Buono",
+      "level": 1,
+      "xp": 0,
+      "xpNext": 300,
+      "hitDice": "1d8",
+      "portrait": "",
+      "vitals": {
+        "hp": 10,
+        "maxHp": 10,
+        "tempHp": 0,
+        "ac": 10,
+        "acDesc": "Base",
+        "initBonus": 0,
+        "speed": "9 m",
+        "inspiration": false
+      },
+      "abilities": {
+        "for": 13,
+        "des": 14,
+        "cos": 12,
+        "int": 16,
+        "sag": 13,
+        "car": 12
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": false,
+        "sag": false,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "acrobazia": 0,
+        "addestrare_animali": 0,
+        "arcano": 0,
+        "atletica": 0,
+        "furtivita": 0,
+        "indagare": 0,
+        "inganno": 0,
+        "intimidire": 0,
+        "intrattenere": 0,
+        "intuizione": 0,
+        "medicina": 0,
+        "natura": 0,
+        "percezione": 0,
+        "persuasione": 0,
+        "rapidita_di_mano": 0,
+        "religione": 0,
+        "sopravvivenza": 0,
+        "storia": 0
+      },
+      "conditions": [],
+      "actions": [],
+      "spellcasting": {
+        "ability": "car",
+        "slots": {
+          "1": [],
+          "2": [],
+          "3": [],
+          "4": [],
+          "5": [],
+          "6": [],
+          "7": [],
+          "8": [],
+          "9": []
+        }
+      },
+      "spells": [],
+      "coins": {
+        "mo": 0,
+        "ma": 0,
+        "mr": 0
+      },
+      "inventory": [],
+      "features": [],
+      "journal": [],
+      "createdAt": "2026-12-10T11:38:58.801Z",
+      "updatedAt": "2026-12-10T11:38:58.801Z"
+    }
+  ],
+  "party": {
+    "key": "party",
+    "name": "Il Mio Party",
+    "memberIds": [],
+    "marchOrder": "",
+    "commonGold": 0,
+    "watches": [],
+    "sharedLoot": []
+  },
+  "combat": {
+    "key": "combat",
+    "encounterName": "Nuovo Scontro",
+    "round": 1,
+    "activeTurn": 0,
+    "economy": {
+      "azione": true,
+      "bonus": true,
+      "reazione": true,
+      "movimento": false
+    },
+    "combatants": [],
+    "log": []
+  }
+}
