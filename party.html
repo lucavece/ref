@@ -110,9 +110,9 @@
       [allCharacters, activeId, party] = await Promise.all([
         GrimorioDB.getAllCharacters(),
         GrimorioDB.getActiveCharacterId(),
-        GrimorioDB.getPartyConfig()
+        GrimorioDB.getPartyConfig(),
+        Grimorio.renderSidebar('party', { onCharacterChange: () => loadPage() })
       ]);
-      await Grimorio.renderSidebar('party', { onCharacterChange: () => loadPage() });
       renderParty();
     }
 

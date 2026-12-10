@@ -21,9 +21,7 @@ html, body {
 
 body {
   background-color: var(--color-desk);
-  background-image:
-    radial-gradient(ellipse at 50% 0%, var(--color-desk-glow) 0%, var(--color-desk) 72%),
-    var(--parchment-grain);
+  background-image: radial-gradient(ellipse at 50% 0%, var(--color-desk-glow) 0%, var(--color-desk) 72%);
   color: var(--color-on-surface);
   font-family: var(--font-body);
   font-size: 16px;
@@ -216,6 +214,7 @@ ul { list-style: none; padding: 0; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
   padding: 10px 10px calc(82px + env(safe-area-inset-bottom, 0px));
 }
@@ -223,6 +222,7 @@ ul { list-style: none; padding: 0; }
 .page-container {
   position: relative;
   max-width: 1260px;
+  min-height: calc(100% - 4px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1188,11 +1188,15 @@ ul { list-style: none; padding: 0; }
    Grimorio Android Upgrade — Heraldic FX, Dice Cartouche, Keypad & Sticky Bar
    ========================================================================== */
 .view-enter {
-  animation: viewEnter 170ms cubic-bezier(0.2, 0, 0, 1);
+  animation: viewEnter 135ms ease-out;
 }
 @keyframes viewEnter {
-  from { opacity: 0.4; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.tabpanel-fade {
+  animation: viewEnter 135ms ease-out;
 }
 
 .page-container {

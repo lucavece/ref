@@ -189,11 +189,15 @@
       char = nextChar;
       editMode = false;
       renderSheet();
+      Grimorio.animateTabSwap(document.getElementById('sheet-root'));
     }
 
     async function initPage() {
-      await Grimorio.renderSidebar('scheda', { onCharacterChange: onSwitchChar });
-      char = await GrimorioDB.getActiveCharacter();
+      const [, activeChar] = await Promise.all([
+        Grimorio.renderSidebar('scheda', { onCharacterChange: onSwitchChar }),
+        GrimorioDB.getActiveCharacter()
+      ]);
+      char = activeChar;
       renderSheet();
     }
 
@@ -483,13 +487,13 @@
           <div class="col-lg-6 stack-md">
             <div>
               <div role="tablist" aria-label="Sezioni scheda" class="tablist">
-                <button role="tab" onclick="switchTab('azioni')" aria-selected="${activeTab === 'azioni'}" class="tab-btn">Azioni (${char.actions.length})</button>
-                <button role="tab" onclick="switchTab('incantesimi')" aria-selected="${activeTab === 'incantesimi'}" class="tab-btn">Incantesimi (${char.spells.length})</button>
-                <button role="tab" onclick="switchTab('zaino')" aria-selected="${activeTab === 'zaino'}" class="tab-btn">Equipaggiamento (${char.inventory.length})</button>
-                <button role="tab" onclick="switchTab('privilegi')" aria-selected="${activeTab === 'privilegi'}" class="tab-btn">Privilegi (${char.features.length})</button>
+                <button role="tab" data-tab-id="azioni" onclick="switchTab('azioni')" aria-selected="${activeTab === 'azioni'}" class="tab-btn">Azioni (${char.actions.length})</button>
+                <button role="tab" data-tab-id="incantesimi" onclick="switchTab('incantesimi')" aria-selected="${activeTab === 'incantesimi'}" class="tab-btn">Incantesimi (${char.spells.length})</button>
+                <button role="tab" data-tab-id="zaino" onclick="switchTab('zaino')" aria-selected="${activeTab === 'zaino'}" class="tab-btn">Equipaggiamento (${char.inventory.length})</button>
+                <button role="tab" data-tab-id="privilegi" onclick="switchTab('privilegi')" aria-selected="${activeTab === 'privilegi'}" class="tab-btn">Privilegi (${char.features.length})</button>
               </div>
 
-              ${renderActiveTabPanel()}
+              <div id="sheet-tab-panel-host">${renderActiveTabPanel()}</div>
             </div>
           </div>
         </div>
@@ -542,7 +546,7 @@
               <div class="row-wrap" role="group" aria-label="Filtra per tipo di azione">
                 ${['tutte', 'azione', 'bonus', 'reazione'].map(t => {
                   const lbl = t === 'tutte' ? 'Tutte' : t === 'azione' ? 'Azione' : t === 'bonus' ? 'Azione Bonus' : 'Reazione';
-                  return `<button type="button" onclick="setActionFilter('${t}')" aria-pressed="${currentActionFilter === t}" class="chip-filter">${lbl}</button>`;
+                  return `<button type="button" data-action-filter="${t}" onclick="setActionFilter('${t}')" aria-pressed="${currentActionFilter === t}" class="chip-filter">${lbl}</button>`;
                 }).join('')}
               </div>
             </div>
@@ -1012,8 +1016,18 @@
     }
 
     function switchTab(tabId) {
+      if (activeTab === tabId) return;
       activeTab = tabId;
-      renderSheet();
+      document.querySelectorAll('#sheet-root [role="tab"][data-tab-id]').forEach(btn => {
+        btn.setAttribute('aria-selected', String(btn.dataset.tabId === tabId));
+      });
+      const host = document.getElementById('sheet-tab-panel-host');
+      if (host) {
+        host.innerHTML = renderActiveTabPanel();
+        Grimorio.animateTabSwap(host);
+      } else {
+        renderSheet();
+      }
     }
 
     function buildActionsCardsHtml() {
@@ -1072,7 +1086,16 @@
 
     function setActionFilter(t) {
       currentActionFilter = t;
-      renderSheet();
+      document.querySelectorAll('[data-action-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.actionFilter === t));
+      });
+      const box = document.getElementById('actions-cards-container');
+      if (box) {
+        box.innerHTML = buildActionsCardsHtml();
+        Grimorio.animateTabSwap(box);
+      } else {
+        renderSheet();
+      }
     }
 
     function openActionModal(actionId = null) {

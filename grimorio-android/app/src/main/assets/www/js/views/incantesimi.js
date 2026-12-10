@@ -122,7 +122,7 @@
             { k: '0', l: 'Trucchetti' },
             { k: 'preparati', l: 'Preparati' },
             { k: 'conc', l: 'Concentrazione' }
-          ].map(f => `<button type="button" onclick="GrimorioViewIncantesimi.setFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+          ].map(f => `<button type="button" data-spell-filter="${f.k}" onclick="GrimorioViewIncantesimi.setFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
         </div>
       </section>
 
@@ -226,7 +226,14 @@
   }
 
   function onSearch(v) { searchQuery = v; renderListAndInspector(); }
-  function setFilter(f) { currentFilter = f; render(); }
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('[data-spell-filter]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.spellFilter === f));
+    });
+    renderListAndInspector();
+    GrimorioApp.animateSwap(document.getElementById('spells-list'));
+  }
   async function changeSpellAbility(stat) { char.spellcasting.ability = stat; await persist(); render(); }
   async function toggleSlot(lvl, idx) { char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx]; Grimorio.haptic('tap'); Grimorio.sfx.slot(); await persist(); render(); }
 

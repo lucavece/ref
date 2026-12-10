@@ -120,7 +120,7 @@
             { k: 'combattimento', l: 'Armi & Armature' },
             { k: 'consumabile', l: 'Pozioni' },
             { k: 'magico', l: 'Magici' }
-          ].map(f => `<button type="button" onclick="GrimorioViewInventario.setFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+          ].map(f => `<button type="button" data-item-filter="${f.k}" onclick="GrimorioViewInventario.setFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
         </div>
       </section>
 
@@ -245,7 +245,14 @@
   }
 
   function onSearch(v) { searchQuery = v; renderListAndInspector(); }
-  function setFilter(f) { currentFilter = f; render(); }
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('[data-item-filter]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.itemFilter === f));
+    });
+    renderListAndInspector();
+    GrimorioApp.animateSwap(document.getElementById('items-list'));
+  }
   async function addGold(delta) { char.coins.mo = Math.max(0, (parseInt(char.coins.mo, 10) || 0) + delta); Grimorio.haptic('tap'); Grimorio.sfx.coin(); await persist(); render(); }
 
   function openCoinsModal() {

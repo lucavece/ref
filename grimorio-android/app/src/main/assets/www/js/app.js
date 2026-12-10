@@ -24,6 +24,7 @@
   let lastBackPressTs = 0;
   let longPressTimer = null;
   let suppressNextClick = false;
+  let shellMounted = false;
 
   function isMobileViewport() {
     return window.innerWidth < 720;
@@ -71,7 +72,7 @@
               : '<span class="material-symbols-outlined icon-fill" style="font-size:18px">menu_book</span>'}
           </div>
           <div class="topbar-meta">
-            <div class="topbar-title">${Grimorio.escapeHtml(meta.label)}</div>
+            <div id="topbar-route-title" class="topbar-title">${Grimorio.escapeHtml(meta.label)}</div>
             <div class="topbar-char-pill">
               <span>${activeChar ? `${Grimorio.escapeHtml(activeChar.name)} • Liv. ${activeChar.level}` : 'Tocca per creare o importare'}</span>
               <span class="material-symbols-outlined" style="font-size:15px">expand_more</span>
@@ -99,13 +100,13 @@
         const r = getRouteMeta(id);
         const active = currentRoute === id;
         return `
-          <button type="button" class="bottom-nav-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${id}')" aria-current="${active ? 'page' : 'false'}">
+          <button type="button" data-nav-route="${id}" class="bottom-nav-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${id}')" aria-current="${active ? 'page' : 'false'}">
             <span class="nav-pill"><span class="material-symbols-outlined${active ? ' icon-fill' : ''}">${r.icon}</span></span>
             <span class="nav-lbl">${r.shortLabel}</span>
           </button>
         `;
       }).join('') + `
-        <button type="button" class="bottom-nav-item${isMoreActive ? ' active' : ''}" onclick="GrimorioApp.openMoreSheet()" aria-label="Altre sezioni e impostazioni">
+        <button type="button" data-nav-more="1" class="bottom-nav-item${isMoreActive ? ' active' : ''}" onclick="GrimorioApp.openMoreSheet()" aria-label="Altre sezioni e impostazioni">
           <span class="nav-pill"><span class="material-symbols-outlined${isMoreActive ? ' icon-fill' : ''}">apps</span></span>
           <span class="nav-lbl">Altro</span>
         </button>
@@ -157,7 +158,7 @@
             ${ROUTES.map(r => {
               const active = currentRoute === r.id;
               return `
-                <button type="button" class="rail-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${r.id}')" aria-current="${active ? 'page' : 'false'}" title="${r.label}">
+                <button type="button" data-rail-route="${r.id}" class="rail-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${r.id}')" aria-current="${active ? 'page' : 'false'}" title="${r.label}">
                   <span class="material-symbols-outlined${active ? ' icon-fill' : ''}">${r.icon}</span>
                   <span class="rail-lbl">${r.label}</span>
                 </button>
@@ -180,7 +181,7 @@
                 <span class="material-symbols-outlined" style="font-size:16px">person_add</span>
                 <span>Nuova</span>
               </button>
-              <button type="button" class="sidebar-btn-leather" onclick="Grimorio.printPage('${currentRoute}')">
+              <button type="button" id="rail-print-btn" class="sidebar-btn-leather" onclick="Grimorio.printPage(GrimorioApp.getCurrentRoute())">
                 <span class="material-symbols-outlined" style="font-size:16px">print</span>
                 <span>Stampa</span>
               </button>
@@ -221,6 +222,47 @@
         });
       }
     }
+    shellMounted = true;
+  }
+
+  function getCurrentRoute() {
+    return currentRoute;
+  }
+
+  // Zero-flicker in-place shell active state update on tab/route switch
+  function updateNavActiveState() {
+    const meta = getRouteMeta(currentRoute);
+    const titleEl = document.getElementById('topbar-route-title');
+    if (titleEl) titleEl.textContent = meta.label;
+
+    const isMoreActive = SECONDARY_ROUTES.has(currentRoute);
+    document.querySelectorAll('#bottom-nav-mount [data-nav-route]').forEach(btn => {
+      const on = btn.dataset.navRoute === currentRoute;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-current', on ? 'page' : 'false');
+      const ic = btn.querySelector('.material-symbols-outlined');
+      if (ic) ic.classList.toggle('icon-fill', on);
+    });
+    const moreBtn = document.querySelector('#bottom-nav-mount [data-nav-more]');
+    if (moreBtn) {
+      moreBtn.classList.toggle('active', isMoreActive);
+      const ic = moreBtn.querySelector('.material-symbols-outlined');
+      if (ic) ic.classList.toggle('icon-fill', isMoreActive);
+    }
+
+    document.querySelectorAll('#nav-rail-mount [data-rail-route]').forEach(btn => {
+      const on = btn.dataset.railRoute === currentRoute;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-current', on ? 'page' : 'false');
+      const ic = btn.querySelector('.material-symbols-outlined');
+      if (ic) ic.classList.toggle('icon-fill', on);
+    });
+  }
+
+  function animateSwap(el) {
+    if (!el) return;
+    el.classList.remove('tabpanel-fade');
+    requestAnimationFrame(() => el.classList.add('tabpanel-fade'));
   }
 
   // ---------------- Navigation ----------------
@@ -235,10 +277,18 @@
     if (window.location.hash !== `#${valid}`) {
       history.replaceState(null, '', `#${valid}`);
     }
-    await renderShell();
-    await renderActiveView();
+
+    // Update shell synchronously in-place when already mounted (0ms flicker-free feedback)
+    if (shellMounted) {
+      updateNavActiveState();
+    } else {
+      await renderShell();
+    }
+
     const scroller = document.getElementById('main-scroll');
     if (scroller) scroller.scrollTop = 0;
+
+    await renderActiveView();
   }
 
   async function renderActiveView() {
@@ -247,8 +297,7 @@
     if (mod && typeof mod.mount === 'function') {
       root.classList.remove('view-enter');
       await mod.mount(root);
-      void root.offsetWidth;
-      root.classList.add('view-enter');
+      requestAnimationFrame(() => root.classList.add('view-enter'));
     }
   }
 
@@ -885,9 +934,12 @@
   window.GrimorioApp = {
     ROUTES,
     isMobileViewport,
+    getCurrentRoute,
     navigate,
     refreshCurrentView,
     renderShell,
+    updateNavActiveState,
+    animateSwap,
     onThemeChanged,
     openSheet,
     closeSheet,

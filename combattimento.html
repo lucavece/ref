@@ -128,9 +128,9 @@
         GrimorioDB.getAllCharacters(),
         GrimorioDB.getPartyConfig(),
         GrimorioDB.getCombatState(),
-        GrimorioDB.getActiveCharacterId()
+        GrimorioDB.getActiveCharacterId(),
+        Grimorio.renderSidebar('combattimento', { onCharacterChange: () => loadPage() })
       ]);
-      await Grimorio.renderSidebar('combattimento', { onCharacterChange: () => loadPage() });
       renderCombat();
     }
 

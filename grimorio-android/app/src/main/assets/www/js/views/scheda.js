@@ -42,9 +42,8 @@
         const idx = MOBILE_SECTIONS.indexOf(mobileSection);
         const nextIdx = dx < 0 ? Math.min(MOBILE_SECTIONS.length - 1, idx + 1) : Math.max(0, idx - 1);
         if (nextIdx !== idx) {
-          mobileSection = MOBILE_SECTIONS[nextIdx];
           Grimorio.haptic('tap');
-          render();
+          setMobileSection(MOBILE_SECTIONS[nextIdx]);
         }
       }
     }, { passive: true });
@@ -250,15 +249,15 @@
 
       <!-- Mobile-Only Quick Sub-Section Switcher (< 900px) -->
       <div class="sheet-subnav-mobile" role="tablist" aria-label="Sezioni scheda mobile">
-        <button type="button" class="chip-filter" aria-pressed="${mobileSection === 'stats'}" onclick="GrimorioViewScheda.setMobileSection('stats')">Caratteristiche &amp; TS</button>
-        <button type="button" class="chip-filter" aria-pressed="${mobileSection === 'skills'}" onclick="GrimorioViewScheda.setMobileSection('skills')">Abilità (18)</button>
-        <button type="button" class="chip-filter" aria-pressed="${mobileSection === 'actions'}" onclick="GrimorioViewScheda.setMobileSection('actions')">Azioni, Magia &amp; Tratti</button>
+        <button type="button" data-mobile-sec="stats" class="chip-filter" aria-pressed="${mobileSection === 'stats'}" onclick="GrimorioViewScheda.setMobileSection('stats')">Caratteristiche &amp; TS</button>
+        <button type="button" data-mobile-sec="skills" class="chip-filter" aria-pressed="${mobileSection === 'skills'}" onclick="GrimorioViewScheda.setMobileSection('skills')">Abilità (18)</button>
+        <button type="button" data-mobile-sec="actions" class="chip-filter" aria-pressed="${mobileSection === 'actions'}" onclick="GrimorioViewScheda.setMobileSection('actions')">Azioni, Magia &amp; Tratti</button>
       </div>
 
       <!-- Adaptive 3-Column Sheet Grid -->
       <div id="sheet-swipe-area" class="grid-sheet-3col">
         <!-- Column 1: Abilities, Saves, Conditions -->
-        <div class="stack-md${mobileSection !== 'stats' ? ' sheet-col-hidden-mobile' : ''}">
+        <div id="sheet-col-stats" class="stack-md${mobileSection !== 'stats' ? ' sheet-col-hidden-mobile' : ''}">
           <section class="card stack-md">
             <header class="row-between">
               <h2 class="t-headline-md c-surface">Caratteristiche</h2>
@@ -335,7 +334,7 @@
         </div>
 
         <!-- Column 2: 18 Skills -->
-        <section class="card stack-sm${mobileSection !== 'skills' ? ' sheet-col-hidden-mobile' : ''}">
+        <section id="sheet-col-skills" class="card stack-sm${mobileSection !== 'skills' ? ' sheet-col-hidden-mobile' : ''}">
           <header class="row-between">
             <h2 class="t-headline-md c-surface">Abilità</h2>
             <span class="t-body-sm c-muted">Comp. / Maestria</span>
@@ -365,15 +364,15 @@
         </section>
 
         <!-- Column 3: Tabbed Actions, Spells, Equipment, Features -->
-        <div class="sheet-col-wide stack-md${mobileSection !== 'actions' ? ' sheet-col-hidden-mobile' : ''}">
+        <div id="sheet-col-actions" class="sheet-col-wide stack-md${mobileSection !== 'actions' ? ' sheet-col-hidden-mobile' : ''}">
           <div>
             <div role="tablist" class="tablist">
-              <button role="tab" onclick="GrimorioViewScheda.switchTab('azioni')" aria-selected="${activeTab === 'azioni'}" class="tab-btn">Azioni (${char.actions.length})</button>
-              <button role="tab" onclick="GrimorioViewScheda.switchTab('incantesimi')" aria-selected="${activeTab === 'incantesimi'}" class="tab-btn">Magia (${char.spells.length})</button>
-              <button role="tab" onclick="GrimorioViewScheda.switchTab('zaino')" aria-selected="${activeTab === 'zaino'}" class="tab-btn">Zaino (${char.inventory.length})</button>
-              <button role="tab" onclick="GrimorioViewScheda.switchTab('privilegi')" aria-selected="${activeTab === 'privilegi'}" class="tab-btn">Privilegi (${char.features.length})</button>
+              <button role="tab" data-tab-id="azioni" onclick="GrimorioViewScheda.switchTab('azioni')" aria-selected="${activeTab === 'azioni'}" class="tab-btn">Azioni (${char.actions.length})</button>
+              <button role="tab" data-tab-id="incantesimi" onclick="GrimorioViewScheda.switchTab('incantesimi')" aria-selected="${activeTab === 'incantesimi'}" class="tab-btn">Magia (${char.spells.length})</button>
+              <button role="tab" data-tab-id="zaino" onclick="GrimorioViewScheda.switchTab('zaino')" aria-selected="${activeTab === 'zaino'}" class="tab-btn">Zaino (${char.inventory.length})</button>
+              <button role="tab" data-tab-id="privilegi" onclick="GrimorioViewScheda.switchTab('privilegi')" aria-selected="${activeTab === 'privilegi'}" class="tab-btn">Privilegi (${char.features.length})</button>
             </div>
-            ${renderActiveTab()}
+            <div id="android-tab-panel-host">${renderActiveTab()}</div>
           </div>
         </div>
       </div>
@@ -425,7 +424,7 @@
             <div class="chips-scroll">
               ${['tutte', 'azione', 'bonus', 'reazione'].map(t => {
                 const lbl = t === 'tutte' ? 'Tutte' : t === 'azione' ? 'Azione' : t === 'bonus' ? 'Bonus' : 'Reazione';
-                return `<button type="button" onclick="GrimorioViewScheda.setActionFilter('${t}')" aria-pressed="${currentActionFilter === t}" class="chip-filter">${lbl}</button>`;
+                return `<button type="button" data-action-filter="${t}" onclick="GrimorioViewScheda.setActionFilter('${t}')" aria-pressed="${currentActionFilter === t}" class="chip-filter">${lbl}</button>`;
               }).join('')}
             </div>
           </div>
@@ -586,8 +585,34 @@
     if (!editMode) await persistNow(true);
     render();
   }
-  function setMobileSection(sec) { mobileSection = sec; render(); }
-  function switchTab(t) { activeTab = t; render(); }
+  function setMobileSection(sec) {
+    if (mobileSection === sec) return;
+    mobileSection = sec;
+    document.querySelectorAll('[data-mobile-sec]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mobileSec === sec));
+    });
+    MOBILE_SECTIONS.forEach(s => {
+      const col = document.getElementById(`sheet-col-${s}`);
+      if (!col) return;
+      const hidden = s !== sec;
+      col.classList.toggle('sheet-col-hidden-mobile', hidden);
+      if (!hidden) GrimorioApp.animateSwap(col);
+    });
+  }
+  function switchTab(t) {
+    if (activeTab === t) return;
+    activeTab = t;
+    document.querySelectorAll('#sheet-col-actions [role="tab"][data-tab-id]').forEach(btn => {
+      btn.setAttribute('aria-selected', String(btn.dataset.tabId === t));
+    });
+    const host = document.getElementById('android-tab-panel-host');
+    if (host) {
+      host.innerHTML = renderActiveTab();
+      GrimorioApp.animateSwap(host);
+    } else {
+      render();
+    }
+  }
   function updateIdentity(f, v) { char[f] = v; schedulePersist(f === 'name'); }
   function updateLevel(v) {
     const lv = Math.max(1, Math.min(20, parseInt(v, 10) || 1));
@@ -815,7 +840,19 @@
     const box = document.getElementById('actions-cards-box');
     if (box) box.innerHTML = buildActionsHtml();
   }
-  function setActionFilter(t) { currentActionFilter = t; render(); }
+  function setActionFilter(t) {
+    currentActionFilter = t;
+    document.querySelectorAll('[data-action-filter]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.actionFilter === t));
+    });
+    const box = document.getElementById('actions-cards-box');
+    if (box) {
+      box.innerHTML = buildActionsHtml();
+      GrimorioApp.animateSwap(box);
+    } else {
+      render();
+    }
+  }
 
   function openActionModal(actionId = null) {
     const a = actionId ? char.actions.find(x => x.id === actionId) : null;

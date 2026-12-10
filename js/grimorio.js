@@ -309,11 +309,130 @@
     });
   }
 
-  // ---------------- Unified Sidebar ----------------
+  // ---------------- Unified Sidebar (Instant Frame-0 Render + Async Char Hydrate) ----------------
   async function renderSidebar(activePageId, options = {}) {
     const mount = document.getElementById('sidebar-mount');
     if (!mount) return;
 
+    const navHtml = NAV_PAGES.map(p => {
+      const isActive = p.id === activePageId;
+      return `
+        <a href="${p.href}" class="nav-item${isActive ? ' active' : ''}" ${isActive ? 'aria-current="page"' : ''}>
+          <span class="material-symbols-outlined${isActive ? ' icon-fill' : ''}" aria-hidden="true">${p.icon}</span>
+          <span>${p.label}</span>
+        </a>`;
+    }).join('');
+
+    const currentTheme = THEMES.find(t => t.id === getTheme()) || THEMES[0];
+
+    // Mount full sidebar frame synchronously if not already rendered (eliminates async FOUC/jump)
+    if (!mount.querySelector('.sidebar')) {
+      mount.innerHTML = `
+        <aside class="sidebar">
+          <div class="sidebar-top">
+            <div class="brand-row">
+              <a href="archivio.html" class="brand-link">
+                <div class="brand-mark">
+                  <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
+                </div>
+                <div>
+                  <div class="brand-title">Grimorio</div>
+                  <div class="brand-subtitle">Schede D&amp;D 5e</div>
+                </div>
+              </a>
+            </div>
+
+            <!-- Fantasy Theme Dropdown Selector -->
+            <div id="style-dropdown-wrap" class="style-dropdown">
+              <button id="style-dropdown-btn" type="button" class="style-trigger-btn" onclick="Grimorio.toggleStyleMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="style-dropdown-menu" title="Cambia stile fantasy delle pagine">
+                <span class="style-trigger-left">
+                  <span id="style-current-icon" class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">${currentTheme.icon}</span>
+                  <span class="style-trigger-name">Stile: <span id="style-current-name">${currentTheme.name}</span></span>
+                </span>
+                <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">expand_more</span>
+              </button>
+
+              <div id="style-dropdown-menu" class="style-menu" role="menu" aria-label="Scegli stile fantasy" hidden>
+                ${THEMES.map(t => `
+                  <button type="button" role="menuitemradio" data-theme-id="${t.id}" aria-checked="${t.id === currentTheme.id}" onclick="Grimorio.setTheme('${t.id}')" class="style-option">
+                    <span class="row-sm" style="min-width:0;">
+                      <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">${t.icon}</span>
+                      <span class="style-option-meta">
+                        <span class="style-option-title">${t.name}</span>
+                        <span class="style-option-sub">${t.subtitle}</span>
+                      </span>
+                    </span>
+                    <span class="style-swatches" aria-hidden="true">
+                      ${t.swatches.map(hex => `<span class="style-swatch" style="background:${hex};"></span>`).join('')}
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div id="sidebar-switcher-slot" class="sidebar-switcher">
+              <div class="t-label-sm c-muted">PERSONAGGIO ATTIVO</div>
+              <div class="t-body-sm c-muted" style="min-height:33px;display:flex;align-items:center;">Caricamento...</div>
+            </div>
+
+            <nav aria-label="Navigazione principale" class="sidebar-nav">
+              ${navHtml}
+            </nav>
+          </div>
+
+          <div class="sidebar-footer">
+            <div class="sidebar-action-row">
+              <button type="button" onclick="Grimorio.openCreateCharacterModal()" class="btn btn-primary btn-sm">
+                <span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">person_add</span>
+                <span>Nuova</span>
+              </button>
+              <button type="button" onclick="Grimorio.printPage('${activePageId}')" class="sidebar-btn-leather" title="Stampa questa pagina con lo stile selezionato">
+                <span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">print</span>
+                <span>Stampa</span>
+              </button>
+            </div>
+
+            <div class="sidebar-util-row">
+              <button type="button" id="sidebar-sfx-btn" onclick="Grimorio.toggleSfx()" class="sidebar-btn-leather" title="Attiva o disattiva gli effetti sonori">
+                <span id="sidebar-sfx-icon" class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">${isSfxEnabled() ? 'volume_up' : 'volume_off'}</span>
+                <span id="sidebar-sfx-label">${isSfxEnabled() ? 'Audio' : 'Muto'}</span>
+              </button>
+              <button type="button" onclick="Grimorio.openRollHistoryModal()" class="sidebar-btn-leather" title="Cronologia tiri di dado della sessione">
+                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">history</span>
+                <span>Registro</span>
+              </button>
+              <button type="button" onclick="Grimorio.openShortcutsModal()" class="sidebar-btn-leather" style="padding:7px 6px;" title="Scorciatoie tastiera (?)" aria-label="Scorciatoie tastiera">
+                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">keyboard</span>
+              </button>
+            </div>
+
+            <div class="dice-tray">
+              <div class="row-between" style="margin-bottom:6px;">
+                <span class="t-label-sm c-muted">LANCIO RAPIDO</span>
+                <span class="dice-mode-group" role="group" aria-label="Modalità d20">
+                  <button type="button" data-roll-mode="normal" onclick="Grimorio.setRollMode('normal')" class="dice-mode-btn${getRollMode() === 'normal' ? ' active' : ''}" title="Tiro Normale">N</button>
+                  <button type="button" data-roll-mode="adv" onclick="Grimorio.setRollMode('adv')" class="dice-mode-btn${getRollMode() === 'adv' ? ' active' : ''}" title="Vantaggio (2d20 più alto)">V↑</button>
+                  <button type="button" data-roll-mode="dis" onclick="Grimorio.setRollMode('dis')" class="dice-mode-btn${getRollMode() === 'dis' ? ' active' : ''}" title="Svantaggio (2d20 più basso)">S↓</button>
+                </span>
+              </div>
+              <div class="dice-tray-grid">
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d4', 1, 4, 0)" class="dice-mini-btn t-mono-sm">d4</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d6', 1, 6, 0)" class="dice-mini-btn t-mono-sm">d6</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d8', 1, 8, 0)" class="dice-mini-btn t-mono-sm">d8</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d10', 1, 10, 0)" class="dice-mini-btn t-mono-sm">d10</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d12', 1, 12, 0)" class="dice-mini-btn t-mono-sm">d12</button>
+                <button type="button" onclick="Grimorio.rollD20('Lancio d20', 0)" class="dice-mini-btn dice-mini-primary t-mono-sm">d20</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      `;
+    }
+
+    bindGlobalMenuDismiss();
+    updateStyleDropdownUI();
+
+    // Hydrate only the character switcher asynchronously without touching the rest of the sidebar
     let characters = [];
     let activeId = null;
     if (window.GrimorioDB) {
@@ -327,18 +446,10 @@
       }
     }
 
-    const navHtml = NAV_PAGES.map(p => {
-      const isActive = p.id === activePageId;
-      return `
-        <a href="${p.href}" class="nav-item${isActive ? ' active' : ''}" ${isActive ? 'aria-current="page"' : ''}>
-          <span class="material-symbols-outlined${isActive ? ' icon-fill' : ''}" aria-hidden="true">${p.icon}</span>
-          <span>${p.label}</span>
-        </a>`;
-    }).join('');
-
-    const switcherHtml = characters.length
-      ? `
-        <div class="sidebar-switcher">
+    const slot = document.getElementById('sidebar-switcher-slot');
+    if (slot) {
+      slot.innerHTML = characters.length
+        ? `
           <label for="sidebar-char-select" class="t-label-sm c-muted">PERSONAGGIO ATTIVO</label>
           <select id="sidebar-char-select" class="input-field sidebar-select" aria-label="Seleziona personaggio attivo">
             ${characters.map(c => `
@@ -346,131 +457,31 @@
                 ${escapeHtml(c.name)} (Liv. ${c.level})
               </option>
             `).join('')}
-          </select>
-        </div>`
-      : `
-        <div class="sidebar-switcher">
+          </select>`
+        : `
           <div class="t-label-sm c-muted">DATABASE SCHEDE</div>
-          <div class="t-body-sm c-muted">Nessuna scheda salvata</div>
-        </div>`;
+          <div class="t-body-sm c-muted">Nessuna scheda salvata</div>`;
 
-    const currentTheme = THEMES.find(t => t.id === getTheme()) || THEMES[0];
-    const hasChars = characters.length > 0;
-
-    mount.innerHTML = `
-      <aside class="sidebar">
-        <div class="sidebar-top">
-          <div class="brand-row">
-            <a href="archivio.html" class="brand-link">
-              <div class="brand-mark">
-                <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
-              </div>
-              <div>
-                <div class="brand-title">Grimorio</div>
-                <div class="brand-subtitle">Schede D&amp;D 5e</div>
-              </div>
-            </a>
-          </div>
-
-          <!-- Fantasy Theme Dropdown Selector -->
-          <div id="style-dropdown-wrap" class="style-dropdown">
-            <button id="style-dropdown-btn" type="button" class="style-trigger-btn" onclick="Grimorio.toggleStyleMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="style-dropdown-menu" title="Cambia stile fantasy delle pagine">
-              <span class="style-trigger-left">
-                <span id="style-current-icon" class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">${currentTheme.icon}</span>
-                <span class="style-trigger-name">Stile: <span id="style-current-name">${currentTheme.name}</span></span>
-              </span>
-              <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">expand_more</span>
-            </button>
-
-            <div id="style-dropdown-menu" class="style-menu" role="menu" aria-label="Scegli stile fantasy" hidden>
-              ${THEMES.map(t => `
-                <button type="button" role="menuitemradio" data-theme-id="${t.id}" aria-checked="${t.id === currentTheme.id}" onclick="Grimorio.setTheme('${t.id}')" class="style-option">
-                  <span class="row-sm" style="min-width:0;">
-                    <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">${t.icon}</span>
-                    <span class="style-option-meta">
-                      <span class="style-option-title">${t.name}</span>
-                      <span class="style-option-sub">${t.subtitle}</span>
-                    </span>
-                  </span>
-                  <span class="style-swatches" aria-hidden="true">
-                    ${t.swatches.map(hex => `<span class="style-swatch" style="background:${hex};"></span>`).join('')}
-                  </span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          ${switcherHtml}
-
-          <nav aria-label="Navigazione principale" class="sidebar-nav">
-            ${navHtml}
-          </nav>
-        </div>
-
-        <div class="sidebar-footer">
-          <div class="sidebar-action-row">
-            <button type="button" onclick="Grimorio.openCreateCharacterModal()" class="btn btn-primary btn-sm">
-              <span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">person_add</span>
-              <span>Nuova</span>
-            </button>
-            <button type="button" onclick="Grimorio.printPage('${activePageId}')" class="sidebar-btn-leather" title="Stampa questa pagina con lo stile selezionato">
-              <span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">print</span>
-              <span>Stampa</span>
-            </button>
-          </div>
-
-          <div class="sidebar-util-row">
-            <button type="button" id="sidebar-sfx-btn" onclick="Grimorio.toggleSfx()" class="sidebar-btn-leather" title="Attiva o disattiva gli effetti sonori">
-              <span id="sidebar-sfx-icon" class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">${isSfxEnabled() ? 'volume_up' : 'volume_off'}</span>
-              <span id="sidebar-sfx-label">${isSfxEnabled() ? 'Audio' : 'Muto'}</span>
-            </button>
-            <button type="button" onclick="Grimorio.openRollHistoryModal()" class="sidebar-btn-leather" title="Cronologia tiri di dado della sessione">
-              <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">history</span>
-              <span>Registro</span>
-            </button>
-            <button type="button" onclick="Grimorio.openShortcutsModal()" class="sidebar-btn-leather" style="padding:7px 6px;" title="Scorciatoie tastiera (?)" aria-label="Scorciatoie tastiera">
-              <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">keyboard</span>
-            </button>
-          </div>
-
-          <div class="dice-tray">
-            <div class="row-between" style="margin-bottom:6px;">
-              <span class="t-label-sm c-muted">LANCIO RAPIDO</span>
-              <span class="dice-mode-group" role="group" aria-label="Modalità d20">
-                <button type="button" data-roll-mode="normal" onclick="Grimorio.setRollMode('normal')" class="dice-mode-btn${getRollMode() === 'normal' ? ' active' : ''}" title="Tiro Normale">N</button>
-                <button type="button" data-roll-mode="adv" onclick="Grimorio.setRollMode('adv')" class="dice-mode-btn${getRollMode() === 'adv' ? ' active' : ''}" title="Vantaggio (2d20 più alto)">V↑</button>
-                <button type="button" data-roll-mode="dis" onclick="Grimorio.setRollMode('dis')" class="dice-mode-btn${getRollMode() === 'dis' ? ' active' : ''}" title="Svantaggio (2d20 più basso)">S↓</button>
-              </span>
-            </div>
-            <div class="dice-tray-grid">
-              <button type="button" onclick="Grimorio.rollFormula('Lancio d4', 1, 4, 0)" class="dice-mini-btn t-mono-sm">d4</button>
-              <button type="button" onclick="Grimorio.rollFormula('Lancio d6', 1, 6, 0)" class="dice-mini-btn t-mono-sm">d6</button>
-              <button type="button" onclick="Grimorio.rollFormula('Lancio d8', 1, 8, 0)" class="dice-mini-btn t-mono-sm">d8</button>
-              <button type="button" onclick="Grimorio.rollFormula('Lancio d10', 1, 10, 0)" class="dice-mini-btn t-mono-sm">d10</button>
-              <button type="button" onclick="Grimorio.rollFormula('Lancio d12', 1, 12, 0)" class="dice-mini-btn t-mono-sm">d12</button>
-              <button type="button" onclick="Grimorio.rollD20('Lancio d20', 0)" class="dice-mini-btn dice-mini-primary t-mono-sm">d20</button>
-            </div>
-          </div>
-        </div>
-      </aside>
-    `;
-
-    bindGlobalMenuDismiss();
-    updateStyleDropdownUI();
-
-    const selectEl = document.getElementById('sidebar-char-select');
-    if (selectEl) {
-      selectEl.addEventListener('change', async (e) => {
-        const nextId = e.target.value;
-        await GrimorioDB.setActiveCharacterId(nextId);
-        if (typeof options.onCharacterChange === 'function') {
-          const nextChar = await GrimorioDB.getCharacter(nextId);
-          options.onCharacterChange(nextChar);
-        } else {
-          window.location.reload();
-        }
-      });
+      const selectEl = document.getElementById('sidebar-char-select');
+      if (selectEl) {
+        selectEl.addEventListener('change', async (e) => {
+          const nextId = e.target.value;
+          await GrimorioDB.setActiveCharacterId(nextId);
+          if (typeof options.onCharacterChange === 'function') {
+            const nextChar = await GrimorioDB.getCharacter(nextId);
+            options.onCharacterChange(nextChar);
+          } else {
+            window.location.reload();
+          }
+        });
+      }
     }
+  }
+
+  function animateTabSwap(el) {
+    if (!el) return;
+    el.classList.remove('tabpanel-fade');
+    requestAnimationFrame(() => el.classList.add('tabpanel-fade'));
   }
 
   // ---------------- Global Create Character Modal ----------------
@@ -2233,6 +2244,7 @@
     printPage,
     printActiveCharacter,
     renderSidebar,
+    animateTabSwap,
     openCreateCharacterModal,
     closeCreateCharacterModal,
     _applyCreateStats,

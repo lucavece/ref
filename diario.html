@@ -82,14 +82,18 @@
     }
 
     async function initPage() {
-      await Grimorio.renderSidebar('diario', {
-        onCharacterChange: (next) => {
-          char = next;
-          selectedEntryId = char?.journal?.[0]?.id || null;
-          renderPage();
-        }
-      });
-      char = await GrimorioDB.getActiveCharacter();
+      const [, activeChar] = await Promise.all([
+        Grimorio.renderSidebar('diario', {
+          onCharacterChange: (next) => {
+            char = next;
+            selectedEntryId = char?.journal?.[0]?.id || null;
+            renderPage();
+            Grimorio.animateTabSwap(document.getElementById('diary-root'));
+          }
+        }),
+        GrimorioDB.getActiveCharacter()
+      ]);
+      char = activeChar;
       selectedEntryId = char?.journal?.[0]?.id || null;
       renderPage();
     }
@@ -181,7 +185,7 @@
               { k: 'sessione', l: 'Cronaca Sessioni' },
               { k: 'missione', l: 'Missioni' },
               { k: 'png', l: 'PNG & Fazioni' }
-            ].map(f => `<button type="button" onclick="setEntryFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+            ].map(f => `<button type="button" data-entry-filter="${f.k}" onclick="setEntryFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
           </div>
         </section>
 
@@ -314,7 +318,11 @@
 
     function setEntryFilter(f) {
       currentFilter = f;
-      renderPage();
+      document.querySelectorAll('[data-entry-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.entryFilter === f));
+      });
+      renderListAndInspector();
+      Grimorio.animateTabSwap(document.getElementById('entries-list'));
     }
 
     function openNoteModal(entryId = null) {

@@ -80,7 +80,7 @@
             { k: 'sessione', l: 'Sessioni' },
             { k: 'missione', l: 'Missioni' },
             { k: 'png', l: 'PNG & Fazioni' }
-          ].map(f => `<button type="button" onclick="GrimorioViewDiario.setFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+          ].map(f => `<button type="button" data-entry-filter="${f.k}" onclick="GrimorioViewDiario.setFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
         </div>
       </section>
 
@@ -205,7 +205,14 @@
   }
 
   function onSearch(v) { searchQuery = v; renderListAndInspector(); }
-  function setFilter(f) { currentFilter = f; render(); }
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('[data-entry-filter]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.entryFilter === f));
+    });
+    renderListAndInspector();
+    GrimorioApp.animateSwap(document.getElementById('entries-list'));
+  }
 
   function openNoteModal(entryId = null) {
     GrimorioApp.closeSheet();

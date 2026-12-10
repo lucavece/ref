@@ -109,7 +109,8 @@
     async function loadArchive() {
       [characters, activeId] = await Promise.all([
         GrimorioDB.getAllCharacters(),
-        GrimorioDB.getActiveCharacterId()
+        GrimorioDB.getActiveCharacterId(),
+        Grimorio.renderSidebar('archivio', { onCharacterChange: () => loadArchive() })
       ]);
 
       document.getElementById('db-count-badge').textContent =
@@ -126,10 +127,6 @@
       clsSelect.innerHTML = '<option value="">Tutte le classi</option>' +
         classes.map(cls => `<option value="${Grimorio.escapeHtml(cls)}">${Grimorio.escapeHtml(cls)}</option>`).join('');
       if (classes.includes(prevVal)) clsSelect.value = prevVal;
-
-      await Grimorio.renderSidebar('archivio', {
-        onCharacterChange: () => loadArchive()
-      });
 
       renderGrid();
     }

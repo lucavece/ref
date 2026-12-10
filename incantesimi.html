@@ -142,14 +142,18 @@
     }
 
     async function initPage() {
-      await Grimorio.renderSidebar('incantesimi', {
-        onCharacterChange: (next) => {
-          char = next;
-          selectedSpellId = char?.spells?.[0]?.id || null;
-          renderPage();
-        }
-      });
-      char = await GrimorioDB.getActiveCharacter();
+      const [, activeChar] = await Promise.all([
+        Grimorio.renderSidebar('incantesimi', {
+          onCharacterChange: (next) => {
+            char = next;
+            selectedSpellId = char?.spells?.[0]?.id || null;
+            renderPage();
+            Grimorio.animateTabSwap(document.getElementById('spells-root'));
+          }
+        }),
+        GrimorioDB.getActiveCharacter()
+      ]);
+      char = activeChar;
       selectedSpellId = char?.spells?.[0]?.id || null;
       renderPage();
     }
@@ -270,7 +274,7 @@
               { k: '0', l: 'Trucchetti' },
               { k: 'preparati', l: 'Preparati' },
               { k: 'conc', l: 'Concentrazione' }
-            ].map(f => `<button type="button" onclick="setSpellFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+            ].map(f => `<button type="button" data-spell-filter="${f.k}" onclick="setSpellFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
           </div>
         </section>
 
@@ -500,7 +504,11 @@
 
     function setSpellFilter(f) {
       currentFilter = f;
-      renderPage();
+      document.querySelectorAll('[data-spell-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.spellFilter === f));
+      });
+      renderSpellListAndInspector();
+      Grimorio.animateTabSwap(document.getElementById('spells-list'));
     }
 
     async function castSelectedSpell() {

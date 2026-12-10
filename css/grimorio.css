@@ -151,8 +151,8 @@
   --sidebar-width: 262px;
   --content-max-width: 1260px;
 
-  /* Inline SVG Textures & Filigree (100% offline) */
-  --parchment-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+  /* Inline Lightweight Paper Stipple Texture & Filigree (Zero-Shader GPU Fast, 100% Offline) */
+  --parchment-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Ccircle cx='8' cy='12' r='0.7' fill='%23806030' opacity='0.06'/%3E%3Ccircle cx='34' cy='26' r='0.6' fill='%23604020' opacity='0.05'/%3E%3Ccircle cx='52' cy='9' r='0.7' fill='%23806030' opacity='0.05'/%3E%3Ccircle cx='21' cy='48' r='0.6' fill='%23503518' opacity='0.055'/%3E%3Ccircle cx='46' cy='54' r='0.7' fill='%23705028' opacity='0.05'/%3E%3C/svg%3E");
   --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none'%3E%3Cpath d='M3 41V9C3 5.7 5.7 3 9 3H41' stroke='%239B7435' stroke-width='1.7'/%3E%3Cpath d='M8 34V12C8 9.8 9.8 8 12 8H34' stroke='%239B7435' stroke-width='0.9' opacity='0.75'/%3E%3Cpath d='M3 3L13 13M13 7L16 10L13 13L10 10Z' fill='%23B8893D' stroke='%238C6426' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='8' r='1.5' fill='%239B7435'/%3E%3Ccircle cx='8' cy='21' r='1.5' fill='%239B7435'/%3E%3C/svg%3E");
   --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none'%3E%3Cg transform='translate(44,0) scale(-1,1)'%3E%3Cpath d='M3 41V9C3 5.7 5.7 3 9 3H41' stroke='%239B7435' stroke-width='1.7'/%3E%3Cpath d='M8 34V12C8 9.8 9.8 8 12 8H34' stroke='%239B7435' stroke-width='0.9' opacity='0.75'/%3E%3Cpath d='M3 3L13 13M13 7L16 10L13 13L10 10Z' fill='%23B8893D' stroke='%238C6426' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='8' r='1.5' fill='%239B7435'/%3E%3Ccircle cx='8' cy='21' r='1.5' fill='%239B7435'/%3E%3C/g%3E%3C/svg%3E");
   --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44' fill='none'%3E%3Cg transform='translate(0,44) scale(1,-1)'%3E%3Cpath d='M3 41V9C3 5.7 5.7 3 9 3H41' stroke='%239B7435' stroke-width='1.7'/%3E%3Cpath d='M8 34V12C8 9.8 9.8 8 12 8H34' stroke='%239B7435' stroke-width='0.9' opacity='0.75'/%3E%3Cpath d='M3 3L13 13M13 7L16 10L13 13L10 10Z' fill='%23B8893D' stroke='%238C6426' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='8' r='1.5' fill='%239B7435'/%3E%3Ccircle cx='8' cy='21' r='1.5' fill='%239B7435'/%3E%3C/g%3E%3C/svg%3E");
@@ -693,7 +693,12 @@
   box-sizing: border-box;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
 html {
+  scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -702,9 +707,7 @@ body {
   margin: 0;
   background-color: var(--color-desk);
   background-image:
-    radial-gradient(ellipse at 60% 0%, var(--color-desk-glow) 0%, var(--color-desk) 72%),
-    var(--parchment-grain);
-  background-attachment: fixed;
+    radial-gradient(ellipse at 60% 0%, var(--color-desk-glow) 0%, var(--color-desk) 72%);
   color: var(--color-on-surface);
   font-family: var(--font-body);
   font-size: 16px;
@@ -908,6 +911,14 @@ ul {
   flex-direction: column;
 }
 
+/* Reserve exact sidebar geometry before JS mounts to eliminate horizontal CLS */
+#sidebar-mount {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 68px;
+  background: linear-gradient(180deg, var(--leather-top) 0%, var(--leather-bottom) 100%);
+}
+
 .sidebar {
   width: 100%;
   flex-shrink: 0;
@@ -1067,6 +1078,7 @@ ul {
 .page-container {
   position: relative;
   max-width: var(--content-max-width);
+  min-height: calc(100vh - 72px);
   margin: 0 auto;
   padding: 24px 16px 32px;
   display: flex;
@@ -1085,6 +1097,19 @@ ul {
     5px 5px 0 0 var(--color-gold-border),
     var(--shadow-sheet);
   overflow: visible;
+  transition: opacity 150ms ease-out;
+}
+
+.page-container:empty {
+  opacity: 0.72;
+}
+
+.tabpanel-fade {
+  animation: tabPanelFade 145ms ease-out;
+}
+@keyframes tabPanelFade {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
 }
 
 /* Decorative Brass/Gold Corner Filigree (Top & Bottom) */
@@ -1133,6 +1158,10 @@ ul {
   .app-shell {
     flex-direction: row;
   }
+  #sidebar-mount {
+    width: var(--sidebar-width);
+    min-height: 100vh;
+  }
   .sidebar {
     width: var(--sidebar-width);
     position: sticky;
@@ -1167,9 +1196,7 @@ ul {
    Surfaces & Illuminated Vellum Cards
    ========================================================================== */
 .card {
-  background:
-    var(--parchment-grain),
-    linear-gradient(180deg, var(--color-surface-container-lowest) 0%, var(--color-surface) 100%);
+  background: linear-gradient(180deg, var(--color-surface-container-lowest) 0%, var(--color-surface) 100%);
   border: 1px solid var(--color-outline-variant);
   border-radius: var(--radius-md);
   padding: var(--card-pad);

@@ -164,14 +164,18 @@
     }
 
     async function initPage() {
-      await Grimorio.renderSidebar('inventario', {
-        onCharacterChange: (next) => {
-          char = next;
-          selectedItemId = char?.inventory?.[0]?.id || null;
-          renderPage();
-        }
-      });
-      char = await GrimorioDB.getActiveCharacter();
+      const [, activeChar] = await Promise.all([
+        Grimorio.renderSidebar('inventario', {
+          onCharacterChange: (next) => {
+            char = next;
+            selectedItemId = char?.inventory?.[0]?.id || null;
+            renderPage();
+            Grimorio.animateTabSwap(document.getElementById('inv-root'));
+          }
+        }),
+        GrimorioDB.getActiveCharacter()
+      ]);
+      char = activeChar;
       selectedItemId = char?.inventory?.[0]?.id || null;
       renderPage();
     }
@@ -290,7 +294,7 @@
               { k: 'combattimento', l: 'Armi & Armature' },
               { k: 'consumabile', l: 'Pozioni' },
               { k: 'magico', l: 'Oggetti Magici' }
-            ].map(f => `<button type="button" onclick="setItemFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+            ].map(f => `<button type="button" data-item-filter="${f.k}" onclick="setItemFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
           </div>
         </section>
 
@@ -442,7 +446,11 @@
 
     function setItemFilter(f) {
       currentFilter = f;
-      renderPage();
+      document.querySelectorAll('[data-item-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.itemFilter === f));
+      });
+      renderListAndInspector();
+      Grimorio.animateTabSwap(document.getElementById('items-list'));
     }
 
     async function addGold(delta) {
