@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="medievale">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2A1910" id="meta-theme-color">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Grimorio — D&amp;D 5e</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Tablet Navigation Rail / Desktop-Landscape Leather Sidebar -->
+    <aside id="nav-rail-mount" class="nav-rail" aria-label="Navigazione principale"></aside>
+
+    <!-- Main Column -->
+    <div class="app-main-col">
+      <!-- Mobile & Tablet Compact Top App Bar -->
+      <header id="topbar-mount" class="mobile-topbar"></header>
+
+      <!-- Active View Container -->
+      <main id="main-scroll" class="main-area">
+        <div id="view-root" class="page-container"></div>
+      </main>
+    </div>
+
+    <!-- Smartphone Fixed Bottom Navigation Bar (< 720px) -->
+    <nav id="bottom-nav-mount" class="bottom-nav" aria-label="Navigazione inferiore"></nav>
+  </div>
+
+  <!-- Global Bottom Sheet / Modal Layer -->
+  <div id="sheet-layer"></div>
+  <div id="modal-layer"></div>
+
+  <!-- Dice / Notification Toast -->
+  <div id="grimorio-toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-icon" class="material-symbols-outlined icon-fill c-accent" style="font-size:24px" aria-hidden="true">casino</span>
+    <div style="flex:1;min-width:0;">
+      <div id="toast-label" class="t-label-sm toast-label">TIRO DI DADO</div>
+      <div id="toast-result" class="t-mono-lg">20</div>
+    </div>
+    <button type="button" class="toast-close" onclick="Grimorio.hideToast()" aria-label="Chiudi notifica">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <!-- Print Document Container (Android PrintManager / Browser Print) -->
+  <div id="grimorio-print-doc"></div>
+
+  <!-- Core Scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/views/scheda.js"></script>
+  <script src="js/views/incantesimi.js"></script>
+  <script src="js/views/inventario.js"></script>
+  <script src="js/views/combattimento.js"></script>
+  <script src="js/views/diario.js"></script>
+  <script src="js/views/party.js"></script>
+  <script src="js/views/archivio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

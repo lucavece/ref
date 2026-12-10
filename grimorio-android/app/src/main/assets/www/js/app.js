@@ -1,0 +1,741 @@
+/* ==========================================================================
+   GrimorioApp — Android SPA Router, Adaptive Shell & Global Bottom Sheets
+   ========================================================================== */
+
+(function () {
+  const ROUTES = [
+    { id: 'scheda', label: 'Scheda', shortLabel: 'Scheda', icon: 'person' },
+    { id: 'incantesimi', label: 'Incantesimi', shortLabel: 'Magia', icon: 'auto_awesome' },
+    { id: 'inventario', label: 'Equipaggiamento', shortLabel: 'Zaino', icon: 'backpack' },
+    { id: 'combattimento', label: 'Combattimento', shortLabel: 'Scontro', icon: 'swords' },
+    { id: 'diario', label: 'Diario Sessione', shortLabel: 'Diario', icon: 'history_edu' },
+    { id: 'party', label: 'Party', shortLabel: 'Party', icon: 'groups' },
+    { id: 'archivio', label: 'Archivio Schede', shortLabel: 'Archivio', icon: 'folder_managed' }
+  ];
+
+  const SECONDARY_ROUTES = new Set(['diario', 'party', 'archivio']);
+
+  let currentRoute = 'scheda';
+  const navStack = [];
+  let diceMod = 0;
+  let diceMode = 'normal'; // 'normal' | 'adv' | 'dis'
+  let pendingPortraitDataUrl = '';
+  let createCharCallback = null;
+
+  function isMobileViewport() {
+    return window.innerWidth < 720;
+  }
+
+  function getRouteMeta(id) {
+    return ROUTES.find(r => r.id === id) || ROUTES[0];
+  }
+
+  function getViewModule(routeId) {
+    const map = {
+      scheda: window.GrimorioViewScheda,
+      incantesimi: window.GrimorioViewIncantesimi,
+      inventario: window.GrimorioViewInventario,
+      combattimento: window.GrimorioViewCombattimento,
+      diario: window.GrimorioViewDiario,
+      party: window.GrimorioViewParty,
+      archivio: window.GrimorioViewArchivio
+    };
+    return map[routeId] || map.scheda;
+  }
+
+  // ---------------- Shell Rendering (TopBar + BottomNav + NavRail/Sidebar) ----------------
+  async function renderShell() {
+    const [characters, activeId] = await Promise.all([
+      GrimorioDB.getAllCharacters(),
+      GrimorioDB.getActiveCharacterId()
+    ]);
+    let activeChar = characters.find(c => c.id === activeId) || characters[0] || null;
+    if (activeChar && activeChar.id !== activeId) {
+      await GrimorioDB.setActiveCharacterId(activeChar.id);
+    }
+
+    const meta = getRouteMeta(currentRoute);
+    const currentTheme = Grimorio.THEMES.find(t => t.id === Grimorio.getTheme()) || Grimorio.THEMES[0];
+
+    // 1. Mobile & Tablet Compact Top App Bar
+    const topbar = document.getElementById('topbar-mount');
+    if (topbar) {
+      topbar.innerHTML = `
+        <button type="button" class="topbar-brand-btn" onclick="GrimorioApp.openCharacterSwitcherSheet()" aria-label="Cambia personaggio attivo">
+          <div class="topbar-seal">
+            ${activeChar
+              ? `<img src="${Grimorio.characterPortraitSrc(activeChar)}" alt="" style="width:100%;height:100%;border-radius:9999px;object-fit:cover;">`
+              : '<span class="material-symbols-outlined icon-fill" style="font-size:18px">menu_book</span>'}
+          </div>
+          <div class="topbar-meta">
+            <div class="topbar-title">${Grimorio.escapeHtml(meta.label)}</div>
+            <div class="topbar-char-pill">
+              <span>${activeChar ? `${Grimorio.escapeHtml(activeChar.name)} • Liv. ${activeChar.level}` : 'Tocca per creare o importare'}</span>
+              <span class="material-symbols-outlined" style="font-size:15px">expand_more</span>
+            </div>
+          </div>
+        </button>
+
+        <div class="topbar-actions">
+          <button type="button" class="topbar-icon-btn accent" onclick="GrimorioApp.openDiceSheet()" aria-label="Apri Vassoio Dadi" title="Lancia Dadi">
+            <span class="material-symbols-outlined icon-fill">casino</span>
+          </button>
+          <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openMoreSheet()" aria-label="Menu e Temi" title="Menu, Temi e Stampa">
+            <span class="material-symbols-outlined">tune</span>
+          </button>
+        </div>
+      `;
+    }
+
+    // 2. Smartphone Fixed Bottom Navigation Bar
+    const bnav = document.getElementById('bottom-nav-mount');
+    if (bnav) {
+      const primaryTabs = ['scheda', 'incantesimi', 'inventario', 'combattimento'];
+      const isMoreActive = SECONDARY_ROUTES.has(currentRoute);
+      bnav.innerHTML = primaryTabs.map(id => {
+        const r = getRouteMeta(id);
+        const active = currentRoute === id;
+        return `
+          <button type="button" class="bottom-nav-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${id}')" aria-current="${active ? 'page' : 'false'}">
+            <span class="nav-pill"><span class="material-symbols-outlined${active ? ' icon-fill' : ''}">${r.icon}</span></span>
+            <span class="nav-lbl">${r.shortLabel}</span>
+          </button>
+        `;
+      }).join('') + `
+        <button type="button" class="bottom-nav-item${isMoreActive ? ' active' : ''}" onclick="GrimorioApp.openMoreSheet()" aria-label="Altre sezioni e impostazioni">
+          <span class="nav-pill"><span class="material-symbols-outlined${isMoreActive ? ' icon-fill' : ''}">apps</span></span>
+          <span class="nav-lbl">Altro</span>
+        </button>
+      `;
+    }
+
+    // 3. Tablet Navigation Rail / Landscape Leather Sidebar
+    const rail = document.getElementById('nav-rail-mount');
+    if (rail) {
+      rail.innerHTML = `
+        <div class="stack-md">
+          <!-- Compact brand for 720-1023px Rail -->
+          <div class="rail-compact-only rail-brand-compact">
+            <button type="button" class="brand-mark" onclick="GrimorioApp.navigate('archivio')" title="Grimorio — Archivio">
+              <span class="material-symbols-outlined icon-fill">menu_book</span>
+            </button>
+          </div>
+
+          <!-- Full brand + Theme + Switcher for >=1024px Leather Sidebar -->
+          <div class="rail-full-only stack-sm" style="flex-direction:column;">
+            <button type="button" class="brand-row" onclick="GrimorioApp.navigate('archivio')" style="text-align:left;">
+              <div class="brand-mark"><span class="material-symbols-outlined icon-fill">menu_book</span></div>
+              <div>
+                <div class="brand-title">Grimorio</div>
+                <div class="brand-subtitle">Android D&amp;D 5e</div>
+              </div>
+            </button>
+
+            <button type="button" class="sidebar-btn-leather" style="justify-content:space-between;width:100%;" onclick="GrimorioApp.openThemeSheet()">
+              <span class="row-xs">
+                <span class="material-symbols-outlined" style="font-size:16px">${currentTheme.icon}</span>
+                <span>Stile: ${currentTheme.name}</span>
+              </span>
+              <span class="material-symbols-outlined" style="font-size:17px">palette</span>
+            </button>
+
+            <div class="sidebar-box">
+              <label for="rail-char-select" class="t-label-sm" style="color:var(--leather-muted);">PERSONAGGIO ATTIVO</label>
+              ${characters.length ? `
+                <select id="rail-char-select" class="sidebar-select" aria-label="Personaggio attivo">
+                  ${characters.map(c => `<option value="${Grimorio.escapeHtml(c.id)}" ${activeChar && c.id === activeChar.id ? 'selected' : ''}>${Grimorio.escapeHtml(c.name)} (Liv. ${c.level})</option>`).join('')}
+                </select>
+              ` : '<span class="t-body-sm" style="color:var(--leather-muted);">Nessuna scheda</span>'}
+            </div>
+          </div>
+
+          <!-- All 7 Navigation Routes -->
+          <nav class="rail-nav-list">
+            ${ROUTES.map(r => {
+              const active = currentRoute === r.id;
+              return `
+                <button type="button" class="rail-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${r.id}')" aria-current="${active ? 'page' : 'false'}" title="${r.label}">
+                  <span class="material-symbols-outlined${active ? ' icon-fill' : ''}">${r.icon}</span>
+                  <span class="rail-lbl">${r.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </nav>
+        </div>
+
+        <!-- Bottom Actions in Rail / Sidebar -->
+        <div class="stack-sm" style="margin-top:14px;">
+          <div class="rail-compact-only stack-sm" style="flex-direction:column;align-items:center;">
+            <button type="button" class="topbar-icon-btn accent" onclick="GrimorioApp.openDiceSheet()" title="Vassoio Dadi"><span class="material-symbols-outlined icon-fill">casino</span></button>
+            <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openThemeSheet()" title="Cambia Stile"><span class="material-symbols-outlined">palette</span></button>
+            <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openCreateCharacterModal()" title="Nuova Scheda"><span class="material-symbols-outlined">person_add</span></button>
+          </div>
+
+          <div class="rail-full-only stack-sm" style="flex-direction:column;">
+            <div class="sidebar-action-row">
+              <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioApp.openCreateCharacterModal()">
+                <span class="material-symbols-outlined" style="font-size:16px">person_add</span>
+                <span>Nuova</span>
+              </button>
+              <button type="button" class="sidebar-btn-leather" onclick="Grimorio.printPage('${currentRoute}')">
+                <span class="material-symbols-outlined" style="font-size:16px">print</span>
+                <span>Stampa</span>
+              </button>
+            </div>
+            <div class="sidebar-box">
+              <div class="row-between">
+                <span class="t-label-sm" style="color:var(--leather-muted);">LANCIO RAPIDO</span>
+                <button type="button" class="t-label-sm" style="color:var(--toast-accent);" onclick="GrimorioApp.openDiceSheet()">Vassoio →</button>
+              </div>
+              <div class="dice-tray-grid">
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d4', 1, 4, 0)" class="dice-mini-btn t-mono-sm">d4</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d6', 1, 6, 0)" class="dice-mini-btn t-mono-sm">d6</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d8', 1, 8, 0)" class="dice-mini-btn t-mono-sm">d8</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d10', 1, 10, 0)" class="dice-mini-btn t-mono-sm">d10</button>
+                <button type="button" onclick="Grimorio.rollFormula('Lancio d12', 1, 12, 0)" class="dice-mini-btn t-mono-sm">d12</button>
+                <button type="button" onclick="Grimorio.rollD20('Lancio d20', 0)" class="dice-mini-btn dice-mini-primary t-mono-sm">d20</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sel = document.getElementById('rail-char-select');
+      if (sel) {
+        sel.addEventListener('change', async (e) => {
+          await GrimorioDB.setActiveCharacterId(e.target.value);
+          await refreshCurrentView();
+        });
+      }
+    }
+  }
+
+  // ---------------- Navigation ----------------
+  async function navigate(routeId, opts = {}) {
+    const valid = ROUTES.some(r => r.id === routeId) ? routeId : 'scheda';
+    closeAllOverlays();
+    if (!opts.skipStack && valid !== currentRoute) {
+      navStack.push(currentRoute);
+      if (navStack.length > 20) navStack.shift();
+    }
+    currentRoute = valid;
+    if (window.location.hash !== `#${valid}`) {
+      history.replaceState(null, '', `#${valid}`);
+    }
+    await renderShell();
+    await renderActiveView();
+    const scroller = document.getElementById('main-scroll');
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  async function renderActiveView() {
+    const root = document.getElementById('view-root');
+    const mod = getViewModule(currentRoute);
+    if (mod && typeof mod.mount === 'function') {
+      await mod.mount(root);
+    }
+  }
+
+  async function refreshCurrentView() {
+    await renderShell();
+    await renderActiveView();
+  }
+
+  function onThemeChanged() {
+    renderShell();
+  }
+
+  // ---------------- Bottom Sheets & Modals Layer ----------------
+  function openSheet(innerHtml, sheetId = 'active-sheet') {
+    const layer = document.getElementById('sheet-layer');
+    layer.innerHTML = `
+      <div id="${sheetId}" class="sheet-backdrop" onclick="if(event.target===this) GrimorioApp.closeSheet()">
+        <div class="bottom-sheet" role="dialog" aria-modal="true">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          ${innerHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function closeSheet() {
+    const layer = document.getElementById('sheet-layer');
+    if (layer) layer.innerHTML = '';
+  }
+
+  function openModal(innerHtml, large = false) {
+    const layer = document.getElementById('modal-layer');
+    layer.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) GrimorioApp.closeModal()">
+        <div class="modal-panel${large ? ' modal-panel-lg' : ''}" role="dialog" aria-modal="true">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          ${innerHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() {
+    const layer = document.getElementById('modal-layer');
+    if (layer) layer.innerHTML = '';
+  }
+
+  function closeAllOverlays() {
+    closeModal();
+    closeSheet();
+  }
+
+  // Native Android Back Button Handler (invoked by MainActivity.kt)
+  function handleAndroidBack() {
+    const modalLayer = document.getElementById('modal-layer');
+    if (modalLayer && modalLayer.innerHTML.trim() !== '') {
+      closeModal();
+      return 'handled';
+    }
+    const sheetLayer = document.getElementById('sheet-layer');
+    if (sheetLayer && sheetLayer.innerHTML.trim() !== '') {
+      closeSheet();
+      return 'handled';
+    }
+    if (navStack.length > 0) {
+      const prev = navStack.pop();
+      navigate(prev, { skipStack: true });
+      return 'handled';
+    }
+    if (currentRoute !== 'scheda') {
+      navigate('scheda', { skipStack: true });
+      return 'handled';
+    }
+    return 'exit';
+  }
+
+  // ---------------- Global Sheets: More, Themes, Character Switcher, Dice ----------------
+  function openMoreSheet() {
+    const curTheme = Grimorio.getTheme();
+    openSheet(`
+      <div class="row-between">
+        <div>
+          <h2 class="t-headline-md c-surface">Menu del Grimorio</h2>
+          <p class="t-body-sm c-muted">Sezioni secondarie, azioni rapide e temi fantasy</p>
+        </div>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="more-grid">
+        <button type="button" class="more-tile${currentRoute === 'diario' ? ' active' : ''}" onclick="GrimorioApp.navigate('diario')">
+          <span class="material-symbols-outlined icon-fill">history_edu</span>
+          <span class="t-label-sm">Diario</span>
+        </button>
+        <button type="button" class="more-tile${currentRoute === 'party' ? ' active' : ''}" onclick="GrimorioApp.navigate('party')">
+          <span class="material-symbols-outlined icon-fill">groups</span>
+          <span class="t-label-sm">Party</span>
+        </button>
+        <button type="button" class="more-tile${currentRoute === 'archivio' ? ' active' : ''}" onclick="GrimorioApp.navigate('archivio')">
+          <span class="material-symbols-outlined icon-fill">folder_managed</span>
+          <span class="t-label-sm">Archivio</span>
+        </button>
+        <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); GrimorioApp.openCreateCharacterModal()">
+          <span class="material-symbols-outlined c-primary">person_add</span>
+          <span class="t-label-sm">Nuova Scheda</span>
+        </button>
+        <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); Grimorio.triggerJsonImport(() => GrimorioApp.refreshCurrentView())">
+          <span class="material-symbols-outlined c-primary">upload_file</span>
+          <span class="t-label-sm">Importa JSON</span>
+        </button>
+        <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); Grimorio.printPage('${currentRoute}')">
+          <span class="material-symbols-outlined c-primary">print</span>
+          <span class="t-label-sm">Stampa / PDF</span>
+        </button>
+      </div>
+
+      <div class="stack-sm">
+        <div class="t-label-sm c-primary">STILE FANTASY (6 TEMI)</div>
+        <div class="theme-grid">
+          ${Grimorio.THEMES.map(t => `
+            <button type="button" class="theme-card" role="menuitemradio" aria-checked="${t.id === curTheme}" onclick="Grimorio.setTheme('${t.id}'); GrimorioApp.openMoreSheet()">
+              <div class="row-between">
+                <span class="row-xs">
+                  <span class="material-symbols-outlined c-primary" style="font-size:18px">${t.icon}</span>
+                  <strong class="t-title-md c-surface">${t.name}</strong>
+                </span>
+                <span class="style-swatches">
+                  ${t.swatches.map(hex => `<span class="style-swatch" style="background:${hex};"></span>`).join('')}
+                </span>
+              </div>
+              <span class="t-body-sm c-muted">${t.subtitle}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `);
+  }
+
+  function openThemeSheet() {
+    const curTheme = Grimorio.getTheme();
+    openSheet(`
+      <div class="row-between">
+        <h2 class="t-headline-md c-surface">Scegli Stile Fantasy</h2>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="theme-grid">
+        ${Grimorio.THEMES.map(t => `
+          <button type="button" class="theme-card" role="menuitemradio" aria-checked="${t.id === curTheme}" onclick="Grimorio.setTheme('${t.id}'); GrimorioApp.closeSheet()">
+            <div class="row-between">
+              <span class="row-xs">
+                <span class="material-symbols-outlined c-primary" style="font-size:18px">${t.icon}</span>
+                <strong class="t-title-md c-surface">${t.name}</strong>
+              </span>
+              <span class="style-swatches">
+                ${t.swatches.map(hex => `<span class="style-swatch" style="background:${hex};"></span>`).join('')}
+              </span>
+            </div>
+            <span class="t-body-sm c-muted">${t.subtitle}</span>
+          </button>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  async function openCharacterSwitcherSheet() {
+    const [chars, activeId] = await Promise.all([
+      GrimorioDB.getAllCharacters(),
+      GrimorioDB.getActiveCharacterId()
+    ]);
+
+    openSheet(`
+      <div class="row-between">
+        <div>
+          <h2 class="t-headline-md c-surface">Personaggio Attivo</h2>
+          <p class="t-body-sm c-muted">${chars.length} ${chars.length === 1 ? 'scheda salvata' : 'schede salvate'} nel database</p>
+        </div>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      ${chars.length ? `
+        <div class="stack-sm">
+          ${chars.map(c => `
+            <button type="button" class="card card-selectable row-between${c.id === activeId ? ' selected' : ''}" style="width:100%;text-align:left;" onclick="GrimorioApp.selectActiveCharacter('${c.id}')">
+              <div class="row-sm" style="min-width:0;">
+                <img src="${Grimorio.characterPortraitSrc(c)}" alt="" class="portrait portrait-sm">
+                <div style="min-width:0;">
+                  <div class="row-xs">
+                    <strong class="t-title-md c-surface">${Grimorio.escapeHtml(c.name)}</strong>
+                    ${c.id === activeId ? '<span class="pill pill-sm pill-primary t-label-sm">Attivo</span>' : ''}
+                  </div>
+                  <div class="t-body-sm c-muted">${Grimorio.escapeHtml([c.race, c.className, `Liv. ${c.level}`].filter(Boolean).join(' • '))}</div>
+                </div>
+              </div>
+              <span class="t-mono-sm ${Grimorio.hpColorClass(c.vitals.hp, c.vitals.maxHp)}">${c.vitals.hp}/${c.vitals.maxHp}</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : '<p class="t-body-md c-muted empty-state">Nessun personaggio ancora salvato.</p>'}
+
+      <div class="row-sm">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="GrimorioApp.closeSheet(); GrimorioApp.openCreateCharacterModal()">
+          <span class="material-symbols-outlined">person_add</span>
+          <span>Nuova Scheda</span>
+        </button>
+        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="GrimorioApp.closeSheet(); Grimorio.triggerJsonImport(() => GrimorioApp.refreshCurrentView())">
+          <span class="material-symbols-outlined">upload_file</span>
+          <span>Importa JSON</span>
+        </button>
+      </div>
+    `);
+  }
+
+  async function selectActiveCharacter(id) {
+    await GrimorioDB.setActiveCharacterId(id);
+    closeSheet();
+    await refreshCurrentView();
+  }
+
+  function openDiceSheet() {
+    const history = Grimorio.getRollHistory();
+    openSheet(`
+      <div class="row-between">
+        <div>
+          <h2 class="t-headline-md c-surface">Vassoio Dadi</h2>
+          <p class="t-body-sm c-muted">Tocca un dado per lanciare • Modificatore e Vantaggio/Svantaggio</p>
+        </div>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="sub-panel row-between" style="flex-wrap:wrap;gap:10px;">
+        <div class="row-xs">
+          <span class="t-label-sm c-muted">MOD.</span>
+          <button type="button" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft" onclick="GrimorioApp._adjustDiceMod(-1)"><span class="material-symbols-outlined" style="font-size:16px">remove</span></button>
+          <span class="t-mono-md c-primary" style="min-width:36px;text-align:center;">${Grimorio.rules.formatSigned(diceMod)}</span>
+          <button type="button" class="btn-icon-sq btn-icon-sq-sm btn-success-soft" onclick="GrimorioApp._adjustDiceMod(1)"><span class="material-symbols-outlined" style="font-size:16px">add</span></button>
+          ${diceMod !== 0 ? `<button type="button" class="t-label-sm c-muted" onclick="GrimorioApp._setDiceMod(0)" style="margin-left:4px;">Reset</button>` : ''}
+        </div>
+        <div class="row-xs">
+          ${[
+            { k: 'normal', l: 'Normale' },
+            { k: 'adv', l: 'Vantaggio' },
+            { k: 'dis', l: 'Svantaggio' }
+          ].map(m => `<button type="button" class="chip-filter" aria-pressed="${diceMode === m.k}" onclick="GrimorioApp._setDiceMode('${m.k}')">${m.l}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="dice-sheet-grid">
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(4)">d4</button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(6)">d6</button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(8)">d8</button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(10)">d10</button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(12)">d12</button>
+        <button type="button" class="dice-big-btn primary" style="grid-column:span 2;" onclick="GrimorioApp._rollTrayDie(20)">d20 ${diceMod !== 0 ? Grimorio.rules.formatSigned(diceMod) : ''}</button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(100)">d100</button>
+      </div>
+
+      <div class="sub-panel stack-xs">
+        <div class="row-between">
+          <span class="t-label-sm c-primary">CRONOLOGIA SESSIONE (${history.length})</span>
+          ${history.length ? '<button type="button" class="t-label-sm c-muted" onclick="Grimorio.clearRollHistory(); GrimorioApp.openDiceSheet()">Svuota</button>' : ''}
+        </div>
+        ${history.length ? `
+          <div class="divide-list" style="max-height:160px;overflow-y:auto;">
+            ${history.slice(0, 8).map(h => `
+              <div class="row-between" style="padding:6px 0;">
+                <span class="t-body-sm c-surface"><strong>${Grimorio.escapeHtml(h.label)}</strong> <span class="c-muted">(${h.time})</span></span>
+                <span class="t-mono-sm c-primary">${Grimorio.escapeHtml(h.text)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="t-body-sm c-muted">Nessun tiro ancora effettuato in questa sessione.</p>'}
+      </div>
+    `);
+  }
+
+  function _adjustDiceMod(delta) { diceMod = Math.max(-20, Math.min(30, diceMod + delta)); openDiceSheet(); }
+  function _setDiceMod(val) { diceMod = val; openDiceSheet(); }
+  function _setDiceMode(mode) { diceMode = mode; openDiceSheet(); }
+  function _rollTrayDie(sides) {
+    if (sides === 20) {
+      const lbl = diceMode === 'adv' ? 'd20 (Vantaggio)' : diceMode === 'dis' ? 'd20 (Svantaggio)' : 'Lancio d20';
+      Grimorio.rollD20(lbl, diceMod, diceMode);
+    } else {
+      Grimorio.rollFormula(`Lancio d${sides}`, 1, sides, diceMod);
+    }
+    openDiceSheet();
+  }
+
+  // ---------------- Global Create Character Modal ----------------
+  function openCreateCharacterModal(onCreated = null) {
+    createCharCallback = onCreated;
+    pendingPortraitDataUrl = '';
+    openModal(`
+      <div class="row-between">
+        <div>
+          <h2 class="t-headline-md c-surface">Nuova Scheda Personaggio</h2>
+          <p class="t-body-sm c-muted">Compila i dati di partenza: potrai modificare tutto in qualsiasi momento.</p>
+        </div>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeModal()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="g-new-char-form" class="stack-md">
+        <div class="row-md">
+          <img id="g-new-portrait-preview" src="${Grimorio.makeMonogramSvg('PG')}" alt="Anteprima ritratto" class="portrait">
+          <div class="stack-xs" style="flex:1;">
+            <label for="g-new-name" class="t-label-sm c-muted">NOME PERSONAGGIO *</label>
+            <input id="g-new-name" type="text" required placeholder="Es. Lyra Ventoargento" class="input-field">
+            <div class="row-sm" style="margin-top:4px;">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                <span class="material-symbols-outlined" style="font-size:16px">photo_camera</span>
+                <span>Ritratto</span>
+                <input id="g-new-portrait-file" type="file" accept="image/*" hidden>
+              </label>
+              <button type="button" id="g-new-portrait-clear" class="t-body-sm c-error" hidden>Rimuovi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="stack-xs"><label for="g-new-race" class="t-label-sm c-muted">RAZZA / SPECIE</label><input id="g-new-race" type="text" placeholder="Es. Elfo Alto, Umano..." class="input-field"></div>
+          <div class="stack-xs"><label for="g-new-class" class="t-label-sm c-muted">CLASSE</label><input id="g-new-class" type="text" placeholder="Es. Mago, Guerriero..." class="input-field"></div>
+          <div class="stack-xs"><label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE</label><input id="g-new-subclass" type="text" placeholder="Opzionale" class="input-field"></div>
+          <div class="stack-xs"><label for="g-new-alignment" class="t-label-sm c-muted">ALLINEAMENTO</label><input id="g-new-alignment" type="text" placeholder="Es. Neutrale Buono" class="input-field"></div>
+        </div>
+
+        <div class="form-grid-4">
+          <div class="stack-xs"><label for="g-new-level" class="t-label-sm c-muted">LIVELLO</label><input id="g-new-level" type="number" min="1" max="20" value="1" class="input-field t-mono-md"></div>
+          <div class="stack-xs"><label for="g-new-hp" class="t-label-sm c-muted">PF MAX</label><input id="g-new-hp" type="number" min="1" max="999" value="10" class="input-field t-mono-md"></div>
+          <div class="stack-xs"><label for="g-new-ac" class="t-label-sm c-muted">CA</label><input id="g-new-ac" type="number" min="1" max="40" value="10" class="input-field t-mono-md"></div>
+          <div class="stack-xs">
+            <label for="g-new-hd" class="t-label-sm c-muted">DADO VITA</label>
+            <select id="g-new-hd" class="input-field t-mono-md"><option value="d6">d6</option><option value="d8" selected>d8</option><option value="d10">d10</option><option value="d12">d12</option></select>
+          </div>
+        </div>
+
+        <div class="sub-panel stack-sm">
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+            <span class="t-label-sm c-primary">CARATTERISTICHE INIZIALI</span>
+            <div class="row-xs">
+              <button type="button" onclick="GrimorioApp._applyCreateStats([15,14,13,12,10,8])" class="chip-filter">Standard</button>
+              <button type="button" onclick="GrimorioApp._applyCreateStats([10,10,10,10,10,10])" class="chip-filter">Base 10</button>
+              <button type="button" onclick="GrimorioApp._rollCreateStats()" class="chip-filter">Tira 4d6</button>
+            </div>
+          </div>
+          <div class="form-grid-6">
+            ${Grimorio.ABILITIES_META.map(a => `
+              <div class="stack-xs" style="text-align:center;">
+                <label for="g-stat-${a.key}" class="t-label-sm c-muted">${a.short}</label>
+                <input id="g-stat-${a.key}" type="number" min="1" max="30" value="10" class="input-field t-mono-md" style="text-align:center;padding:6px 4px;">
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="GrimorioApp.closeModal()" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">
+            <span class="material-symbols-outlined">save</span>
+            <span>Crea e Salva</span>
+          </button>
+        </div>
+      </form>
+    `, true);
+
+    const nameInp = document.getElementById('g-new-name');
+    const preview = document.getElementById('g-new-portrait-preview');
+    const fileInp = document.getElementById('g-new-portrait-file');
+    const clearBtn = document.getElementById('g-new-portrait-clear');
+
+    nameInp.addEventListener('input', () => {
+      if (!pendingPortraitDataUrl) preview.src = Grimorio.makeMonogramSvg(nameInp.value || 'PG');
+    });
+
+    fileInp.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        pendingPortraitDataUrl = await Grimorio.compressImageFile(file, 256);
+        preview.src = pendingPortraitDataUrl;
+        clearBtn.hidden = false;
+      } catch (err) {
+        Grimorio.showToast('Ritratto', err.message, 'warning', false);
+      }
+      fileInp.value = '';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      pendingPortraitDataUrl = '';
+      preview.src = Grimorio.makeMonogramSvg(nameInp.value || 'PG');
+      clearBtn.hidden = true;
+    });
+
+    document.getElementById('g-new-char-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const level = Math.max(1, Math.min(20, parseInt(document.getElementById('g-new-level').value, 10) || 1));
+      const hdDie = document.getElementById('g-new-hd').value || 'd8';
+      const char = GrimorioDB.createBlankCharacter({
+        name: nameInp.value.trim() || 'Nuovo Personaggio',
+        race: document.getElementById('g-new-race').value.trim(),
+        className: document.getElementById('g-new-class').value.trim(),
+        subclass: document.getElementById('g-new-subclass').value.trim(),
+        alignment: document.getElementById('g-new-alignment').value.trim(),
+        level,
+        maxHp: parseInt(document.getElementById('g-new-hp').value, 10) || 10,
+        ac: parseInt(document.getElementById('g-new-ac').value, 10) || 10,
+        hitDice: `${level}${hdDie}`,
+        portrait: pendingPortraitDataUrl,
+        abilities: {
+          for: parseInt(document.getElementById('g-stat-for').value, 10) || 10,
+          des: parseInt(document.getElementById('g-stat-des').value, 10) || 10,
+          cos: parseInt(document.getElementById('g-stat-cos').value, 10) || 10,
+          int: parseInt(document.getElementById('g-stat-int').value, 10) || 10,
+          sag: parseInt(document.getElementById('g-stat-sag').value, 10) || 10,
+          car: parseInt(document.getElementById('g-stat-car').value, 10) || 10
+        }
+      });
+      const saved = await GrimorioDB.saveCharacter(char);
+      await GrimorioDB.setActiveCharacterId(saved.id);
+      closeModal();
+      Grimorio.haptic('heavy');
+      Grimorio.showToast('Scheda Creata', saved.name, 'person_add', false);
+      if (typeof createCharCallback === 'function') {
+        createCharCallback(saved);
+      } else {
+        await navigate('scheda');
+      }
+    });
+  }
+
+  function _applyCreateStats(vals) {
+    Grimorio.ABILITIES_META.forEach((a, i) => {
+      const el = document.getElementById(`g-stat-${a.key}`);
+      if (el) el.value = vals[i] ?? 10;
+    });
+  }
+
+  function _rollCreateStats() {
+    const vals = Grimorio.ABILITIES_META.map(() => {
+      const rolls = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1).sort((a, b) => a - b);
+      return rolls[1] + rolls[2] + rolls[3];
+    });
+    Grimorio.haptic('tap');
+    _applyCreateStats(vals);
+  }
+
+  // ---------------- Bootstrap ----------------
+  function init() {
+    window.addEventListener('hashchange', () => {
+      const h = (window.location.hash || '').replace('#', '');
+      if (ROUTES.some(r => r.id === h) && h !== currentRoute) {
+        navigate(h, { skipStack: true });
+      }
+    });
+
+    // Register Service Worker for PWA offline mode (skip inside Android appassets host)
+    if ('serviceWorker' in navigator && location.hostname !== 'appassets.androidplatform.net' && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const initialHash = (window.location.hash || '').replace('#', '');
+    currentRoute = ROUTES.some(r => r.id === initialHash) ? initialHash : 'scheda';
+    navigate(currentRoute, { skipStack: true });
+  }
+
+  window.GrimorioApp = {
+    ROUTES,
+    isMobileViewport,
+    navigate,
+    refreshCurrentView,
+    renderShell,
+    onThemeChanged,
+    openSheet,
+    closeSheet,
+    openModal,
+    closeModal,
+    closeAllOverlays,
+    handleAndroidBack,
+    openMoreSheet,
+    openThemeSheet,
+    openCharacterSwitcherSheet,
+    selectActiveCharacter,
+    openDiceSheet,
+    _adjustDiceMod,
+    _setDiceMod,
+    _setDiceMode,
+    _rollTrayDie,
+    openCreateCharacterModal,
+    _applyCreateStats,
+    _rollCreateStats
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

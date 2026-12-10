@@ -1,0 +1,386 @@
+/* ==========================================================================
+   View: Tracker di Combattimento (Touch-Optimized Turn & HP Manager)
+   ========================================================================== */
+
+(function () {
+  let rootEl = null;
+  let allCharacters = [];
+  let party = null;
+  let combat = null;
+  let activeCharId = null;
+
+  function getCharById(id) { return allCharacters.find(c => c.id === id) || null; }
+
+  function getCombatantHp(c) {
+    if (c.characterId) {
+      const ch = getCharById(c.characterId);
+      if (ch) return { cur: ch.vitals.hp, max: ch.vitals.maxHp, ac: ch.vitals.ac };
+    }
+    return { cur: c.hp, max: c.maxHp, ac: c.ac };
+  }
+
+  async function saveCombat() { combat = await GrimorioDB.saveCombatState(combat); }
+
+  async function mount(container) {
+    rootEl = container;
+    [allCharacters, party, combat, activeCharId] = await Promise.all([
+      GrimorioDB.getAllCharacters(),
+      GrimorioDB.getPartyConfig(),
+      GrimorioDB.getCombatState(),
+      GrimorioDB.getActiveCharacterId()
+    ]);
+    render();
+  }
+
+  function render() {
+    if (!rootEl) return;
+    document.title = 'Combattimento — Grimorio';
+    const list = combat.combatants || [];
+    if (combat.activeTurn >= list.length) combat.activeTurn = 0;
+
+    const activeComb = list[combat.activeTurn] || null;
+    const alliesAlive = list.filter(c => c.role === 'ally' && getCombatantHp(c).cur > 0).length;
+    const enemiesAlive = list.filter(c => c.role === 'enemy' && getCombatantHp(c).cur > 0).length;
+    const focusChar = (activeComb && activeComb.characterId && getCharById(activeComb.characterId)) || getCharById(activeCharId) || allCharacters[0] || null;
+
+    rootEl.innerHTML = `
+      <header class="card card-elevated page-header">
+        <div class="header-identity" style="flex:1;min-width:0;">
+          <div class="header-icon-box"><span class="material-symbols-outlined icon-fill">swords</span></div>
+          <div class="header-meta" style="flex:1;min-width:0;">
+            <div class="header-title-row">
+              <h1 class="t-headline-lg c-surface">Combattimento</h1>
+              <span class="pill ${list.length ? 'pill-warning' : 'pill-neutral'} t-label-sm">Round ${combat.round || 1}</span>
+            </div>
+            <input type="text" value="${Grimorio.escapeHtml(combat.encounterName || 'Nuovo Scontro')}" onchange="GrimorioViewCombattimento.updateEncounterName(this.value)" placeholder="Nome scontro..." class="inline-text-input t-body-sm" style="margin-top:4px;max-width:280px;width:100%;">
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="GrimorioViewCombattimento.prevTurn()" class="btn btn-secondary" ${list.length ? '' : 'disabled'}>
+            <span class="material-symbols-outlined">arrow_back</span>
+            <span>Prec.</span>
+          </button>
+          <button type="button" onclick="GrimorioViewCombattimento.nextTurn()" class="btn btn-primary" ${list.length ? '' : 'disabled'}>
+            <span>Prossimo Turno</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="card row-between" style="flex-wrap:wrap;gap:8px;">
+        <div class="row-wrap">
+          <button type="button" onclick="GrimorioViewCombattimento.openCombatantModal()" class="btn btn-primary btn-sm">
+            <span class="material-symbols-outlined" style="font-size:17px">add</span>
+            <span>Combattente</span>
+          </button>
+          ${allCharacters.length ? `
+            <button type="button" onclick="GrimorioViewCombattimento.importParty()" class="btn btn-secondary btn-sm">
+              <span class="material-symbols-outlined" style="font-size:17px">group_add</span>
+              <span>Importa Party</span>
+            </button>
+          ` : ''}
+          <button type="button" onclick="GrimorioViewCombattimento.sortByInitiative()" class="btn btn-secondary btn-sm" ${list.length > 1 ? '' : 'disabled'}>
+            <span class="material-symbols-outlined" style="font-size:17px">sort</span>
+            <span>Ordina</span>
+          </button>
+        </div>
+        ${list.length ? `<button type="button" onclick="GrimorioViewCombattimento.clearEncounter()" class="btn btn-ghost btn-sm c-error"><span class="material-symbols-outlined" style="font-size:17px">restart_alt</span><span>Reset</span></button>` : ''}
+      </section>
+
+      <section class="grid-vitals-5">
+        <article class="card card-between">
+          <span class="t-label-sm c-muted">TURNO ATTUALE</span>
+          <span class="t-title-lg c-primary">${activeComb ? Grimorio.escapeHtml(activeComb.name) : '—'}</span>
+          <span class="t-body-sm c-muted">Round ${combat.round || 1}</span>
+        </article>
+        <article class="card card-between">
+          <span class="t-label-sm c-muted">PARTECIPANTI</span>
+          <span class="t-mono-lg c-surface">${list.length}</span>
+          <span class="t-body-sm c-muted">${alliesAlive} Alleati • ${enemiesAlive} Nemici</span>
+        </article>
+        <article class="card card-between span-sm-2" style="grid-column:span 2;">
+          <div class="row-between">
+            <span class="t-label-sm c-muted">ECONOMIA TURNO</span>
+            <span class="t-mono-sm c-muted">${focusChar ? `Vel. ${Grimorio.escapeHtml(focusChar.vitals.speed || '9 m')}` : ''}</span>
+          </div>
+          <div class="row-wrap">
+            ${[
+              { k: 'azione', l: 'Azione' },
+              { k: 'bonus', l: 'Bonus' },
+              { k: 'reazione', l: 'Reazione' },
+              { k: 'movimento', l: 'Movimento' }
+            ].map(e => `<button type="button" onclick="GrimorioViewCombattimento.toggleEconomy('${e.k}')" aria-pressed="${!!combat.economy?.[e.k]}" class="chip-filter">${e.l}</button>`).join('')}
+          </div>
+        </article>
+      </section>
+
+      <div class="grid-master-detail">
+        <section class="stack-sm">
+          ${list.length ? list.map((c, idx) => {
+            const st = getCombatantHp(c);
+            const isAct = idx === combat.activeTurn;
+            const down = st.cur === 0;
+            const dbChar = c.characterId ? getCharById(c.characterId) : null;
+            const avatar = dbChar
+              ? `<img src="${Grimorio.characterPortraitSrc(dbChar)}" alt="" class="portrait portrait-sm">`
+              : `<div class="enemy-avatar" style="${c.role === 'ally' ? 'background:var(--color-success-container);color:var(--color-on-success-container);' : ''}"><span class="material-symbols-outlined">${c.role === 'ally' ? 'shield_person' : 'skull'}</span></div>`;
+            const roleBadge = isAct ? '<span class="pill pill-sm pill-primary t-label-sm">Turno</span>'
+              : c.role === 'ally' ? '<span class="pill pill-sm pill-success t-label-sm">Alleato</span>'
+              : '<span class="pill pill-sm pill-error t-label-sm">Nemico</span>';
+            const conds = dbChar ? dbChar.conditions : (c.conditions || []);
+
+            return `
+              <article class="card stack-sm${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
+                <div class="row-between">
+                  <div class="row-sm" style="min-width:0;flex:1;">
+                    <div class="init-box t-mono-md">${c.init}</div>
+                    ${avatar}
+                    <div style="min-width:0;">
+                      <div class="row-wrap">
+                        <strong class="t-title-md c-surface">${Grimorio.escapeHtml(c.name)}</strong>
+                        ${roleBadge}
+                        ${down ? '<span class="pill pill-sm pill-error t-label-sm">KO</span>' : ''}
+                      </div>
+                      <div class="t-body-sm c-muted">CA <strong class="t-mono-sm c-surface">${st.ac}</strong>${c.note ? ` • ${Grimorio.escapeHtml(c.note)}` : ''}${conds.length ? ` • ${Grimorio.escapeHtml(conds.join(', '))}` : ''}</div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="GrimorioViewCombattimento.removeCombatant('${c.id}')" class="icon-btn-sm icon-btn-danger" aria-label="Rimuovi"><span class="material-symbols-outlined">close</span></button>
+                </div>
+                <div class="row-between sub-panel" style="padding:8px 10px;">
+                  <span class="t-label-sm c-muted">PF</span>
+                  <div class="row-xs">
+                    <button type="button" onclick="GrimorioViewCombattimento.adjustHp('${c.id}', -5)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft t-mono-sm">-5</button>
+                    <button type="button" onclick="GrimorioViewCombattimento.adjustHp('${c.id}', -1)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft"><span class="material-symbols-outlined" style="font-size:16px">remove</span></button>
+                    <span class="t-mono-md ${Grimorio.hpColorClass(st.cur, st.max)}" style="min-width:56px;text-align:center;">${st.cur}/${st.max}</span>
+                    <button type="button" onclick="GrimorioViewCombattimento.adjustHp('${c.id}', 1)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft"><span class="material-symbols-outlined" style="font-size:16px">add</span></button>
+                    <button type="button" onclick="GrimorioViewCombattimento.adjustHp('${c.id}', 5)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft t-mono-sm">+5</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('') : `
+            <div class="card empty-state stack-md" style="align-items:center;">
+              <p class="t-body-lg c-surface">Nessun combattente nello scontro</p>
+              <div class="row-wrap" style="justify-content:center;">
+                ${allCharacters.length ? '<button type="button" onclick="GrimorioViewCombattimento.importParty()" class="btn btn-primary btn-sm">Importa Party</button>' : ''}
+                <button type="button" onclick="GrimorioViewCombattimento.openCombatantModal()" class="btn btn-secondary btn-sm">+ Combattente</button>
+              </div>
+            </div>
+          `}
+        </section>
+
+        <aside class="stack-md">
+          <section class="card card-elevated stack-sm">
+            <header class="row-between">
+              <h2 class="t-headline-md c-surface">${focusChar ? `Azioni: ${Grimorio.escapeHtml(focusChar.name)}` : 'Azioni Rapide'}</h2>
+              ${focusChar ? `<span class="t-mono-sm c-primary">Liv. ${focusChar.level}</span>` : ''}
+            </header>
+            <div class="stack-sm">
+              ${focusChar && focusChar.actions.length ? focusChar.actions.map(a => `
+                <button type="button" onclick="GrimorioViewCombattimento.runQuickAction('${focusChar.id}', '${a.id}')" class="quick-action-btn">
+                  <div>
+                    <div class="t-title-md c-surface">${Grimorio.escapeHtml(a.name)}</div>
+                    <div class="t-body-sm c-muted">${Grimorio.escapeHtml([a.damageFormula, a.range].filter(Boolean).join(' • ') || 'Tocca per tirare')}</div>
+                  </div>
+                  <span class="t-mono-md c-primary">${Grimorio.escapeHtml(a.attackBonus || 'Tira')}</span>
+                </button>
+              `).join('') : '<p class="t-body-sm c-muted">Aggiungi armi o azioni nella Scheda per usarle rapidamente qui.</p>'}
+            </div>
+          </section>
+
+          <section class="card stack-sm">
+            <header class="row-between">
+              <h2 class="t-headline-md c-surface">Registro Scontro</h2>
+              <span class="t-label-sm c-muted">ROUND ${combat.round || 1}</span>
+            </header>
+            ${(combat.log || []).length ? `<ul class="divide-list">${combat.log.slice(0, 12).map(line => `<li class="t-body-sm c-muted" style="padding:7px 0;">${line}</li>`).join('')}</ul>` : '<p class="t-body-sm c-muted">I tiri e le azioni dello scontro appariranno qui.</p>'}
+          </section>
+        </aside>
+      </div>
+    `;
+  }
+
+  async function updateEncounterName(v) { combat.encounterName = v.trim() || 'Nuovo Scontro'; await saveCombat(); }
+
+  function openCombatantModal() {
+    GrimorioApp.openModal(`
+      <div class="row-between">
+        <h2 class="t-headline-md c-surface">Aggiungi Combattente</h2>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeModal()"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form id="m-cb-form" class="stack-md">
+        <div class="stack-xs">
+          <label class="t-label-sm c-muted">ORIGINE</label>
+          <select id="cb-source" onchange="GrimorioViewCombattimento._onSourceChange()" class="input-field">
+            <option value="enemy">Nemico / PNG personalizzato</option>
+            <option value="ally">Alleato personalizzato</option>
+            <option value="db">Personaggio dal Database</option>
+          </select>
+        </div>
+        <div id="cb-db-wrap" class="stack-xs" hidden>
+          <label class="t-label-sm c-muted">SCHEDA DAL DB</label>
+          <select id="cb-db-select" class="input-field">
+            ${allCharacters.length ? allCharacters.map(c => `<option value="${c.id}">${Grimorio.escapeHtml(c.name)} (Liv. ${c.level} • CA ${c.vitals.ac})</option>`).join('') : '<option value="">Nessuna scheda</option>'}
+          </select>
+        </div>
+        <div id="cb-custom-wrap" class="stack-sm">
+          <div class="stack-xs"><label class="t-label-sm c-muted">NOME *</label><input id="cb-name" type="text" required placeholder="Goblin Arciere #1..." class="input-field"></div>
+          <div class="form-grid-3">
+            <div class="stack-xs"><label class="t-label-sm c-muted">CA</label><input id="cb-ac" type="number" min="1" max="40" value="13" class="input-field t-mono-md"></div>
+            <div class="stack-xs"><label class="t-label-sm c-muted">PF MAX</label><input id="cb-hp" type="number" min="1" max="999" value="20" class="input-field t-mono-md"></div>
+            <div class="stack-xs"><label class="t-label-sm c-muted">NOTE</label><input id="cb-note" type="text" placeholder="Distanza" class="input-field"></div>
+          </div>
+        </div>
+        <div class="row-between" style="align-items:flex-end;">
+          <div class="stack-xs" style="flex:1;"><label class="t-label-sm c-muted">INIZIATIVA (vuoto = auto d20)</label><input id="cb-init" type="number" min="-5" max="40" placeholder="Auto d20" class="input-field t-mono-md"></div>
+          <button type="button" onclick="GrimorioViewCombattimento._rollInit()" class="btn btn-secondary btn-sm"><span class="material-symbols-outlined">casino</span><span>Tira</span></button>
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="GrimorioApp.closeModal()">Annulla</button>
+          <button type="submit" class="btn btn-primary">Aggiungi</button>
+        </div>
+      </form>
+    `);
+
+    document.getElementById('m-cb-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const src = document.getElementById('cb-source').value;
+      const rawInit = document.getElementById('cb-init').value;
+      let entry;
+      if (src === 'db') {
+        const ch = getCharById(document.getElementById('cb-db-select').value);
+        if (!ch) { Grimorio.showToast('Database Vuoto', 'Crea prima una scheda', 'warning', false); return; }
+        const init = rawInit !== '' ? parseInt(rawInit, 10) : (Math.floor(Math.random() * 20) + 1 + Grimorio.rules.initiativeMod(ch));
+        entry = { id: GrimorioDB.uid('cb'), characterId: ch.id, name: ch.name, role: 'ally', init, ac: ch.vitals.ac, hp: ch.vitals.hp, maxHp: ch.vitals.maxHp, note: [ch.className, `Liv. ${ch.level}`].filter(Boolean).join(' ') };
+      } else {
+        const init = rawInit !== '' ? parseInt(rawInit, 10) : (Math.floor(Math.random() * 20) + 1);
+        const maxHp = Math.max(1, parseInt(document.getElementById('cb-hp').value, 10) || 10);
+        entry = { id: GrimorioDB.uid('cb'), characterId: null, name: document.getElementById('cb-name').value.trim(), role: src === 'ally' ? 'ally' : 'enemy', init, ac: Math.max(1, parseInt(document.getElementById('cb-ac').value, 10) || 10), hp: maxHp, maxHp, note: document.getElementById('cb-note').value.trim(), conditions: [] };
+      }
+      combat.combatants.push(entry);
+      combat.combatants.sort((a, b) => b.init - a.init);
+      await saveCombat();
+      GrimorioApp.closeModal();
+      render();
+    });
+  }
+
+  function _onSourceChange() {
+    const isDb = document.getElementById('cb-source').value === 'db';
+    document.getElementById('cb-db-wrap').hidden = !isDb;
+    document.getElementById('cb-custom-wrap').hidden = isDb;
+    document.getElementById('cb-name').required = !isDb;
+  }
+
+  function _rollInit() {
+    let mod = 0;
+    if (document.getElementById('cb-source').value === 'db') {
+      const ch = getCharById(document.getElementById('cb-db-select').value);
+      if (ch) mod = Grimorio.rules.initiativeMod(ch);
+    }
+    document.getElementById('cb-init').value = Math.floor(Math.random() * 20) + 1 + mod;
+    Grimorio.haptic('tap');
+  }
+
+  async function importParty() {
+    const partyChars = (party.memberIds || []).map(getCharById).filter(Boolean);
+    const source = partyChars.length ? partyChars : allCharacters;
+    const existingIds = new Set(combat.combatants.map(c => c.characterId).filter(Boolean));
+    let added = 0;
+    source.forEach(ch => {
+      if (existingIds.has(ch.id)) return;
+      const init = Math.floor(Math.random() * 20) + 1 + Grimorio.rules.initiativeMod(ch);
+      combat.combatants.push({ id: GrimorioDB.uid('cb'), characterId: ch.id, name: ch.name, role: 'ally', init, ac: ch.vitals.ac, hp: ch.vitals.hp, maxHp: ch.vitals.maxHp, note: [ch.className, `Liv. ${ch.level}`].filter(Boolean).join(' ') });
+      added++;
+    });
+    combat.combatants.sort((a, b) => b.init - a.init);
+    await saveCombat();
+    render();
+    Grimorio.showToast('Combattimento', added ? `${added} personaggi importati` : 'Tutti i PG sono già nello scontro', 'swords', false);
+  }
+
+  async function sortByInitiative() { combat.combatants.sort((a, b) => b.init - a.init); combat.activeTurn = 0; await saveCombat(); render(); }
+  async function clearEncounter() { combat.round = 1; combat.activeTurn = 0; combat.combatants = []; combat.log = []; combat.economy = { azione: true, bonus: true, reazione: true, movimento: false }; await saveCombat(); render(); }
+  async function nextTurn() {
+    if (!combat.combatants.length) return;
+    combat.activeTurn++;
+    if (combat.activeTurn >= combat.combatants.length) { combat.activeTurn = 0; combat.round = (combat.round || 1) + 1; }
+    combat.economy = { azione: true, bonus: true, reazione: true, movimento: false };
+    Grimorio.haptic('tap');
+    await saveCombat();
+    render();
+  }
+  async function prevTurn() {
+    if (!combat.combatants.length) return;
+    combat.activeTurn--;
+    if (combat.activeTurn < 0) { combat.activeTurn = combat.combatants.length - 1; combat.round = Math.max(1, (combat.round || 1) - 1); }
+    Grimorio.haptic('tap');
+    await saveCombat();
+    render();
+  }
+  async function toggleEconomy(k) { combat.economy = combat.economy || {}; combat.economy[k] = !combat.economy[k]; Grimorio.haptic('tap'); await saveCombat(); render(); }
+  async function adjustHp(combId, delta) {
+    const c = combat.combatants.find(x => x.id === combId);
+    if (!c) return;
+    if (c.characterId) {
+      const ch = getCharById(c.characterId);
+      if (ch) { ch.vitals.hp = Math.max(0, Math.min(ch.vitals.maxHp, ch.vitals.hp + delta)); await GrimorioDB.saveCharacter(ch); }
+    } else {
+      c.hp = Math.max(0, Math.min(c.maxHp, c.hp + delta));
+      await saveCombat();
+    }
+    Grimorio.haptic('tap');
+    render();
+  }
+  async function removeCombatant(combId) {
+    combat.combatants = combat.combatants.filter(x => x.id !== combId);
+    if (combat.activeTurn >= combat.combatants.length) combat.activeTurn = Math.max(0, combat.combatants.length - 1);
+    await saveCombat();
+    render();
+  }
+  async function runQuickAction(charId, actionId) {
+    const ch = getCharById(charId);
+    const a = ch?.actions?.find(x => x.id === actionId);
+    if (!ch || !a) return;
+    const atkMatch = String(a.attackBonus || '').match(/([+-]?\d+)/);
+    const isDC = /cd/i.test(a.attackBonus || '');
+    const hasDmg = /\d+\s*d\s*\d+/i.test(a.damageFormula || '');
+    let logHtml = '';
+    if (atkMatch && !isDC) {
+      const mod = parseInt(atkMatch[1], 10);
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const tot = d20 + mod;
+      const crit = d20 === 20;
+      let dmgStr = '';
+      if (hasDmg) {
+        const dmgM = a.damageFormula.match(/(\d+)\s*d\s*(\d+)\s*([+-]\s*\d+)?/i);
+        const cnt = parseInt(dmgM[1], 10) * (crit ? 2 : 1);
+        const sides = parseInt(dmgM[2], 10);
+        const dMod = dmgM[3] ? parseInt(dmgM[3].replace(/\s+/g, ''), 10) : 0;
+        let sum = dMod;
+        for (let i = 0; i < cnt; i++) sum += Math.floor(Math.random() * sides) + 1;
+        dmgStr = ` • ${sum} danni`;
+      }
+      Grimorio.haptic(crit ? 'heavy' : 'tap');
+      Grimorio.showToast(a.name, `${crit ? 'CRITICO! ' : ''}Tiro ${tot}${dmgStr}`, 'swords', true);
+      logHtml = `<strong>${Grimorio.escapeHtml(ch.name)}</strong> usa <strong>${Grimorio.escapeHtml(a.name)}</strong>: <strong class="t-mono-sm c-primary">${tot}${crit ? ' (Critico!)' : ''}</strong>${dmgStr}.`;
+    } else if (hasDmg) {
+      const res = Grimorio.rollDiceExpression(a.name, a.damageFormula);
+      logHtml = `<strong>${Grimorio.escapeHtml(ch.name)}</strong> usa <strong>${Grimorio.escapeHtml(a.name)}</strong>: <strong class="t-mono-sm c-tertiary">${res ? res.total : a.damageFormula}</strong>.`;
+    } else {
+      Grimorio.showToast(a.name, a.description || 'Azione eseguita', 'auto_awesome', false);
+      logHtml = `<strong>${Grimorio.escapeHtml(ch.name)}</strong> esegue <strong>${Grimorio.escapeHtml(a.name)}</strong>.`;
+    }
+    combat.log = combat.log || [];
+    combat.log.unshift(logHtml);
+    if (combat.log.length > 20) combat.log.pop();
+    await saveCombat();
+    render();
+  }
+
+  window.GrimorioViewCombattimento = {
+    mount, updateEncounterName, openCombatantModal, _onSourceChange, _rollInit,
+    importParty, sortByInitiative, clearEncounter, nextTurn, prevTurn, toggleEconomy,
+    adjustHp, removeCombatant, runQuickAction
+  };
+})();

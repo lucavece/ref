@@ -1,0 +1,21 @@
+{
+  "name": "Grimorio — Schede D&D 5e",
+  "short_name": "Grimorio",
+  "description": "Gestione completa di schede personaggio D&D 5e, incantesimi, inventario, diario di sessione, party e combattimento per smartphone e tablet Android.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#231710",
+  "theme_color": "#2A1910",
+  "categories": ["games", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

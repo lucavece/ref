@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Open Grimoire Book Emblem -->
+    <path
+        android:fillColor="#FCF3DF"
+        android:pathData="M31,37 C37,35 46,36 52,40 L52,71 C46,67 37,66 31,68 Z" />
+    <path
+        android:fillColor="#F5E6C4"
+        android:pathData="M77,37 C71,35 62,36 56,40 L56,71 C62,67 71,66 77,68 Z" />
+    <path
+        android:fillColor="#D6A856"
+        android:pathData="M52,39 L56,39 L56,72 L52,72 Z" />
+    <path
+        android:strokeColor="#8B1E1E"
+        android:strokeWidth="1.6"
+        android:pathData="M36,45 L47,46 M36,52 L47,53 M36,59 L47,60 M61,46 L72,45 M61,53 L72,52 M61,60 L72,59" />
+</vector>
