@@ -279,9 +279,33 @@
     document.addEventListener('click', (e) => {
       const wrap = document.getElementById('style-dropdown-wrap');
       if (wrap && !wrap.contains(e.target)) closeStyleMenu();
+      const ctx = document.getElementById('grimorio-roll-ctx');
+      if (ctx && !ctx.hidden && !ctx.contains(e.target)) hideRollContextMenu();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeStyleMenu();
+      if (e.key === 'Escape') {
+        closeStyleMenu();
+        hideRollContextMenu();
+        document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(m => { m.hidden = true; });
+        return;
+      }
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('.modal-backdrop:not([hidden])')) return;
+
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        rollD20('Lancio Rapido d20', 0);
+      } else if ((e.key === 'e' || e.key === 'E') && typeof window.toggleEditMode === 'function') {
+        e.preventDefault();
+        window.toggleEditMode();
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        toggleStyleMenu();
+      } else if (e.key === '?') {
+        e.preventDefault();
+        openShortcutsModal();
+      }
     });
   }
 
@@ -395,8 +419,29 @@
             </button>
           </div>
 
+          <div class="sidebar-util-row">
+            <button type="button" id="sidebar-sfx-btn" onclick="Grimorio.toggleSfx()" class="sidebar-btn-leather" title="Attiva o disattiva gli effetti sonori">
+              <span id="sidebar-sfx-icon" class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">${isSfxEnabled() ? 'volume_up' : 'volume_off'}</span>
+              <span id="sidebar-sfx-label">${isSfxEnabled() ? 'Audio' : 'Muto'}</span>
+            </button>
+            <button type="button" onclick="Grimorio.openRollHistoryModal()" class="sidebar-btn-leather" title="Cronologia tiri di dado della sessione">
+              <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">history</span>
+              <span>Registro</span>
+            </button>
+            <button type="button" onclick="Grimorio.openShortcutsModal()" class="sidebar-btn-leather" style="padding:7px 6px;" title="Scorciatoie tastiera (?)" aria-label="Scorciatoie tastiera">
+              <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">keyboard</span>
+            </button>
+          </div>
+
           <div class="dice-tray">
-            <div class="t-label-sm c-muted" style="margin-bottom:6px;">LANCIO RAPIDO</div>
+            <div class="row-between" style="margin-bottom:6px;">
+              <span class="t-label-sm c-muted">LANCIO RAPIDO</span>
+              <span class="dice-mode-group" role="group" aria-label="Modalità d20">
+                <button type="button" data-roll-mode="normal" onclick="Grimorio.setRollMode('normal')" class="dice-mode-btn${getRollMode() === 'normal' ? ' active' : ''}" title="Tiro Normale">N</button>
+                <button type="button" data-roll-mode="adv" onclick="Grimorio.setRollMode('adv')" class="dice-mode-btn${getRollMode() === 'adv' ? ' active' : ''}" title="Vantaggio (2d20 più alto)">V↑</button>
+                <button type="button" data-roll-mode="dis" onclick="Grimorio.setRollMode('dis')" class="dice-mode-btn${getRollMode() === 'dis' ? ' active' : ''}" title="Svantaggio (2d20 più basso)">S↓</button>
+              </span>
+            </div>
             <div class="dice-tray-grid">
               <button type="button" onclick="Grimorio.rollFormula('Lancio d4', 1, 4, 0)" class="dice-mini-btn t-mono-sm">d4</button>
               <button type="button" onclick="Grimorio.rollFormula('Lancio d6', 1, 6, 0)" class="dice-mini-btn t-mono-sm">d6</button>
@@ -707,8 +752,415 @@
     });
   }
 
-  // ---------------- Toast & Dice Engine ----------------
+  // ---------------- Polyhedral SVG Dice, Heraldic Shield & Conditions SRD ----------------
+  const SFX_KEY = 'grimorio_sfx_enabled';
+  const ROLL_HISTORY_KEY = 'grimorio_roll_history_v1';
+  const ROLL_MODE_KEY = 'grimorio_roll_mode_v1';
+
+  const CONDITIONS_SRD = {
+    'Accecato': 'Fallisce automaticamente qualsiasi prova che richieda la vista. I tiri per colpire contro la creatura hanno vantaggio; i suoi tiri per colpire hanno svantaggio.',
+    'Affascinato': 'Non può attaccare l’incantatore né bersagliarlo con capacità o effetti magici nocivi. L’incantatore ha vantaggio alle prove di Carisma per interagire socialmente con la creatura.',
+    'Afferrato': 'La velocità della creatura scende a 0 e non può beneficiare di bonus alla velocità. Termina se chi afferra è incapacitato o se un effetto allontana la creatura dalla portata.',
+    'Assordato': 'Non può sentire e fallisce automaticamente qualsiasi prova di caratteristica che richieda l’udito.',
+    'Avvelenato': 'La creatura ha svantaggio ai tiri per colpire e alle prove di caratteristica.',
+    'Concentrazione': 'Richiede concentrazione attiva. Se subisci danni devi effettuare un TS su Costituzione con CD = max(10, metà del danno subito). Termina se lanci un altro incantesimo a concentrazione o sei incapacitato.',
+    'Incapacitato': 'La creatura non può effettuare azioni né reazioni.',
+    'Invisibile': 'Impossibile da vedere senza magia o sensi speciali (è considerata pesantemente oscurata). I suoi tiri per colpire hanno vantaggio e gli attacchi contro di essa hanno svantaggio.',
+    'Paralizzato': 'Incapacitato, non può muoversi né parlare. Fallisce automaticamente TS su FOR e DES. Gli attacchi contro di esso hanno vantaggio e quelli entro 1,5 m che colpiscono sono colpi critici.',
+    'Pietrificato': 'Trasformato in sostanza solida inanimata, peso ×10, incapacitato. Fallisce TS su FOR e DES, resistenza a tutti i danni, immune a veleni e malattie.',
+    'Privo di Sensi': 'Incapacitato, cade prono e lascia cadere ciò che tiene. Fallisce TS su FOR e DES; gli attacchi hanno vantaggio e i colpi entro 1,5 m sono critici.',
+    'Prono': 'Può solo strisciare (costo doppio movimento) finché non si alza. Ha svantaggio agli attacchi; gli attacchi contro di esso entro 1,5 m hanno vantaggio, quelli a distanza hanno svantaggio.',
+    'Spaventato': 'Svantaggio a prove di caratteristica e tiri per colpire finché la fonte della paura è in linea di vista. Non può avvicinarsi volontariamente alla fonte della paura.',
+    'Stordito': 'Incapacitato, non può muoversi e parla a fatica. Fallisce automaticamente TS su FOR e DES; i tiri per colpire contro di esso hanno vantaggio.',
+    'Trattenuto': 'Velocità 0. I tiri per colpire contro la creatura hanno vantaggio; i suoi attacchi e i suoi TS su Destrezza hanno svantaggio.'
+  };
+
+  function getDieSvg(sides = 20) {
+    const s = parseInt(sides, 10) || 20;
+    const shapes = {
+      4: '<polygon points="20,4 36,33 4,33" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="20" y1="4" x2="20" y2="33" stroke="currentColor" stroke-width="1" opacity="0.45"/>',
+      6: '<rect x="6" y="6" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="14" cy="14" r="1.8" fill="currentColor" opacity="0.5"/><circle cx="26" cy="26" r="1.8" fill="currentColor" opacity="0.5"/>',
+      8: '<polygon points="20,3 35,20 20,37 5,20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="5" y1="20" x2="35" y2="20" stroke="currentColor" stroke-width="1.1" opacity="0.45"/>',
+      10: '<polygon points="20,3 35,17 20,37 5,17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><polyline points="5,17 20,23 35,17" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>',
+      12: '<polygon points="20,3 33,10 35,25 26,36 14,36 5,25 7,10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><polygon points="20,10 28,15 26,25 14,25 12,15" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.45"/>',
+      20: '<polygon points="20,2 35,11 35,29 20,38 5,29 5,11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><polygon points="20,8 30,26 10,26" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.55"/><line x1="20" y1="2" x2="20" y2="8" stroke="currentColor" stroke-width="1" opacity="0.45"/><line x1="35" y1="29" x2="30" y2="26" stroke="currentColor" stroke-width="1" opacity="0.45"/><line x1="5" y1="29" x2="10" y2="26" stroke="currentColor" stroke-width="1" opacity="0.45"/>'
+    };
+    const body = shapes[s] || shapes[20];
+    return `<svg class="die-svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">${body}</svg>`;
+  }
+
+  function acShieldSvg(acVal) {
+    return `
+      <div class="ac-shield-wrap" aria-label="Classe Armatura ${acVal}">
+        <svg class="ac-shield-svg" viewBox="0 0 64 72" width="54" height="60" aria-hidden="true">
+          <path d="M32 3 L58 13 V34 C58 51 46 62 32 69 C18 62 6 51 6 34 V13 Z" fill="var(--color-surface-container-low)" stroke="var(--color-gold-border)" stroke-width="2.5"/>
+          <path d="M32 8 L53 16 V33 C53 47 43 57 32 63 C21 57 11 47 11 33 V16 Z" fill="none" stroke="var(--color-primary)" stroke-width="1.3" opacity="0.55"/>
+        </svg>
+        <span class="ac-shield-val t-mono-lg c-surface">${acVal}</span>
+      </div>
+    `;
+  }
+
+  // ---------------- Procedural Web Audio SFX (100% Offline, Optional) ----------------
+  let audioCtx = null;
+
+  function isSfxEnabled() {
+    const raw = localStorage.getItem(SFX_KEY);
+    return raw === null ? true : raw === '1';
+  }
+
+  function toggleSfx() {
+    const next = !isSfxEnabled();
+    localStorage.setItem(SFX_KEY, next ? '1' : '0');
+    const ic = document.getElementById('sidebar-sfx-icon');
+    const lb = document.getElementById('sidebar-sfx-label');
+    if (ic) ic.textContent = next ? 'volume_up' : 'volume_off';
+    if (lb) lb.textContent = next ? 'Audio' : 'Muto';
+    if (next) sfx.slot();
+    showToast('Effetti Sonori', next ? 'Audio procedurale attivato' : 'Audio silenziato', next ? 'volume_up' : 'volume_off', false);
+  }
+
+  function getAudioCtx() {
+    if (!isSfxEnabled()) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.09, type = 'triangle', gainPeak = 0.06, delay = 0) {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch { /* ignore audio errors */ }
+  }
+
+  const sfx = {
+    dice() {
+      playTone(210, 0.045, 'triangle', 0.055, 0);
+      playTone(310, 0.04, 'triangle', 0.05, 0.05);
+      playTone(260, 0.055, 'sine', 0.055, 0.1);
+    },
+    crit() {
+      playTone(523.25, 0.12, 'triangle', 0.065, 0.04);
+      playTone(659.25, 0.14, 'triangle', 0.065, 0.12);
+      playTone(783.99, 0.22, 'sine', 0.075, 0.2);
+    },
+    fumble() {
+      playTone(196, 0.14, 'sawtooth', 0.04, 0.04);
+      playTone(146.8, 0.24, 'triangle', 0.055, 0.14);
+    },
+    slot() {
+      playTone(587.3, 0.09, 'sine', 0.05, 0);
+      playTone(880, 0.14, 'sine', 0.045, 0.05);
+    },
+    coin() {
+      playTone(1318, 0.06, 'sine', 0.04, 0);
+      playTone(1760, 0.1, 'sine', 0.04, 0.05);
+    },
+    round() {
+      playTone(220, 0.24, 'triangle', 0.06, 0);
+      playTone(330, 0.22, 'sine', 0.04, 0.05);
+    },
+    heal() {
+      playTone(440, 0.1, 'sine', 0.05, 0);
+      playTone(554.37, 0.15, 'sine', 0.05, 0.07);
+    },
+    damage() {
+      playTone(135, 0.12, 'sawtooth', 0.045, 0);
+    }
+  };
+
+  // ---------------- Roll History (Persistent sessionStorage) & Mode ----------------
+  function getRollMode() {
+    const m = sessionStorage.getItem(ROLL_MODE_KEY);
+    return (m === 'adv' || m === 'dis') ? m : 'normal';
+  }
+
+  function setRollMode(mode) {
+    const valid = (mode === 'adv' || mode === 'dis') ? mode : 'normal';
+    sessionStorage.setItem(ROLL_MODE_KEY, valid);
+    document.querySelectorAll('.dice-mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.rollMode === valid);
+    });
+  }
+
+  function getRollHistory() {
+    try {
+      const raw = sessionStorage.getItem(ROLL_HISTORY_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function pushRollHistory(label, text, badge = '') {
+    const list = getRollHistory();
+    list.unshift({
+      label,
+      text,
+      badge,
+      time: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+    });
+    if (list.length > 30) list.pop();
+    try { sessionStorage.setItem(ROLL_HISTORY_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+  }
+
+  function clearRollHistory() {
+    try { sessionStorage.removeItem(ROLL_HISTORY_KEY); } catch { /* ignore */ }
+  }
+
+  // ---------------- Context Menu (Right-click Adv/Dis) & Info Modals ----------------
+  function ensureUtilityModal() {
+    let el = document.getElementById('grimorio-util-modal');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'grimorio-util-modal';
+    el.className = 'modal-backdrop';
+    el.hidden = true;
+    el.addEventListener('click', (e) => { if (e.target === el) el.hidden = true; });
+    el.innerHTML = `<div id="grimorio-util-panel" class="modal-panel" role="dialog" aria-modal="true"></div>`;
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function openUtilityModal(htmlContent) {
+    const el = ensureUtilityModal();
+    document.getElementById('grimorio-util-panel').innerHTML = htmlContent;
+    el.hidden = false;
+  }
+
+  function closeUtilityModal() {
+    const el = document.getElementById('grimorio-util-modal');
+    if (el) el.hidden = true;
+  }
+
+  function openRollHistoryModal() {
+    const list = getRollHistory();
+    openUtilityModal(`
+      <div class="row-between">
+        <div>
+          <h2 class="t-headline-md c-surface">Registro Tiri della Sessione</h2>
+          <p class="t-body-sm c-muted">Persistente tra tutte le pagine del Grimorio (${list.length}/30)</p>
+        </div>
+        <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      ${list.length ? `
+        <div class="divide-list" style="max-height:52vh;overflow-y:auto;">
+          ${list.map(h => `
+            <div class="row-between" style="padding:8px 2px;">
+              <div>
+                <div class="t-title-md c-surface">${escapeHtml(h.label)}</div>
+                <div class="t-body-sm c-muted">${escapeHtml(h.time)}${h.badge ? ` • ${escapeHtml(h.badge)}` : ''}</div>
+              </div>
+              <span class="t-mono-md c-primary" style="text-align:right;">${escapeHtml(h.text)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="Grimorio.clearRollHistory(); Grimorio.openRollHistoryModal();" class="btn btn-secondary btn-sm">Svuota Registro</button>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" class="btn btn-primary btn-sm">Chiudi</button>
+        </div>
+      ` : '<div class="empty-state t-body-md">Nessun tiro ancora registrato in questa sessione.</div>'}
+    `);
+  }
+
+  function openShortcutsModal() {
+    openUtilityModal(`
+      <div class="row-between">
+        <h2 class="t-headline-md c-surface">Scorciatoie da Tastiera</h2>
+        <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="divide-list">
+        <div class="row-between" style="padding:8px 0;"><span class="t-body-md">Lancia un d20 rapido</span><kbd class="kbd-key">R</kbd></div>
+        <div class="row-between" style="padding:8px 0;"><span class="t-body-md">Attiva/Disattiva Modifica Scheda</span><kbd class="kbd-key">E</kbd></div>
+        <div class="row-between" style="padding:8px 0;"><span class="t-body-md">Apri selettore 6 Temi Fantasy</span><kbd class="kbd-key">T</kbd></div>
+        <div class="row-between" style="padding:8px 0;"><span class="t-body-md">Tiro con Vantaggio / Svantaggio</span><kbd class="kbd-key">Click Destro</kbd></div>
+        <div class="row-between" style="padding:8px 0;"><span class="t-body-md">Chiudi qualsiasi finestra o menu</span><kbd class="kbd-key">Esc</kbd></div>
+        <div class="row-between" style="padding:8px 0;"><span class="t-body-md">Mostra questa guida</span><kbd class="kbd-key">?</kbd></div>
+      </div>
+    `);
+  }
+
+  function resolveConditionRule(rawName) {
+    const clean = String(rawName || '').trim();
+    if (!clean) return null;
+    if (/conc\.?|concentrazione/i.test(clean)) return { name: 'Concentrazione', desc: CONDITIONS_SRD['Concentrazione'] };
+    const foundKey = Object.keys(CONDITIONS_SRD).find(k => clean.toLowerCase().includes(k.toLowerCase()));
+    if (foundKey) return { name: foundKey, desc: CONDITIONS_SRD[foundKey] };
+    return { name: clean, desc: 'Condizione personalizzata attiva sul personaggio.' };
+  }
+
+  function openConditionInfo(name) {
+    const info = resolveConditionRule(name);
+    if (!info) return;
+    openUtilityModal(`
+      <div class="row-between">
+        <div class="row-sm">
+          <span class="material-symbols-outlined c-warning">info</span>
+          <h2 class="t-headline-md c-surface">${escapeHtml(info.name)}</h2>
+        </div>
+        <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="sub-panel">
+        <div class="t-label-sm c-primary" style="margin-bottom:6px;">EFFETTI D&amp;D 5E (SRD)</div>
+        <p class="t-body-md c-surface" style="line-height:1.55;">${escapeHtml(info.desc)}</p>
+      </div>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button type="button" onclick="Grimorio.closeUtilityModal()" class="btn btn-primary btn-sm">Chiudi</button>
+      </div>
+    `);
+  }
+
+  function openRollContextMenu(event, label, mod = 0) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    let ctx = document.getElementById('grimorio-roll-ctx');
+    if (!ctx) {
+      ctx = document.createElement('div');
+      ctx.id = 'grimorio-roll-ctx';
+      ctx.className = 'roll-context-menu';
+      document.body.appendChild(ctx);
+    }
+    const safeLbl = escapeHtml(label).replace(/'/g, "\\'");
+    const m = parseInt(mod, 10) || 0;
+    ctx.innerHTML = `
+      <div class="t-label-sm c-muted" style="padding:4px 8px 6px;border-bottom:1px solid var(--color-outline-subtle);">${escapeHtml(label)} (${formatSigned(m)})</div>
+      <button type="button" onclick="Grimorio.hideRollContextMenu(); Grimorio.rollD20('${safeLbl}', ${m}, 'normal')" class="ctx-item"><span>Tiro Normale (1d20)</span></button>
+      <button type="button" onclick="Grimorio.hideRollContextMenu(); Grimorio.rollD20('${safeLbl}', ${m}, 'adv')" class="ctx-item c-success"><strong>Vantaggio (2d20 ↑)</strong></button>
+      <button type="button" onclick="Grimorio.hideRollContextMenu(); Grimorio.rollD20('${safeLbl}', ${m}, 'dis')" class="ctx-item c-error"><strong>Svantaggio (2d20 ↓)</strong></button>
+    `;
+    ctx.hidden = false;
+    const x = Math.min(window.innerWidth - 210, Math.max(10, (event?.clientX || 120)));
+    const y = Math.min(window.innerHeight - 160, Math.max(10, (event?.clientY || 120)));
+    ctx.style.left = `${x}px`;
+    ctx.style.top = `${y}px`;
+  }
+
+  function hideRollContextMenu() {
+    const ctx = document.getElementById('grimorio-roll-ctx');
+    if (ctx) ctx.hidden = true;
+  }
+
+  // ---------------- Floating HP Delta Helper ----------------
+  function spawnFloatDelta(anchorEl, delta) {
+    const n = parseInt(delta, 10);
+    if (!anchorEl || !n) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const badge = document.createElement('div');
+    badge.className = `hp-float-delta ${n > 0 ? 'heal' : 'dmg'} t-mono-md`;
+    badge.textContent = n > 0 ? `+${n} PF` : `${n} PF`;
+    badge.style.left = `${rect.left + rect.width / 2}px`;
+    badge.style.top = `${Math.max(24, rect.top + 8)}px`;
+    document.body.appendChild(badge);
+    setTimeout(() => badge.remove(), 950);
+  }
+
+  // ---------------- Smart HP & Concentration Check Helper ----------------
+  function hasConcentration(character) {
+    return (character?.conditions || []).some(c => /conc\.?|concentrazione/i.test(c));
+  }
+
+  function applyHpChange(character, { kind = 'damage', amount = 0, half = false }) {
+    const raw = Math.max(0, parseInt(amount, 10) || 0);
+    if (!character || raw === 0) return { effectiveDelta: 0, concentrationDC: null };
+
+    if (kind === 'temp') {
+      character.vitals.tempHp = raw;
+      sfx.slot();
+      return { effectiveDelta: 0, tempSet: raw, concentrationDC: null };
+    }
+
+    if (kind === 'heal') {
+      const before = character.vitals.hp;
+      character.vitals.hp = Math.min(character.vitals.maxHp, before + raw);
+      if (character.vitals.hp > 0) {
+        character.deathSaves = { successes: 0, failures: 0 };
+      }
+      sfx.heal();
+      return { effectiveDelta: character.vitals.hp - before, concentrationDC: null };
+    }
+
+    // Damage: absorb tempHp first per D&D 5e rules
+    const dmg = half ? Math.floor(raw / 2) : raw;
+    let rem = dmg;
+    let tempAbsorbed = 0;
+    if (character.vitals.tempHp > 0) {
+      tempAbsorbed = Math.min(character.vitals.tempHp, rem);
+      character.vitals.tempHp -= tempAbsorbed;
+      rem -= tempAbsorbed;
+    }
+    const before = character.vitals.hp;
+    character.vitals.hp = Math.max(0, before - rem);
+    sfx.damage();
+    const concDC = (dmg > 0 && hasConcentration(character)) ? Math.max(10, Math.floor(dmg / 2)) : null;
+    return {
+      effectiveDelta: character.vitals.hp - before,
+      totalDamage: dmg,
+      tempAbsorbed,
+      concentrationDC: concDC
+    };
+  }
+
+  function openConcentrationPrompt(character, dc, onUpdated) {
+    const conSave = saveMod(character, 'cos');
+    openUtilityModal(`
+      <div class="row-between">
+        <div class="row-sm">
+          <span class="material-symbols-outlined icon-fill c-warning">psychology_alt</span>
+          <h2 class="t-headline-md c-surface">Controllo Concentrazione!</h2>
+        </div>
+        <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <p class="t-body-md c-surface">
+        <strong>${escapeHtml(character.name)}</strong> ha subito danni mentre era in concentrazione. Effettua un Tiro Salvezza su Costituzione con <strong class="t-mono-md c-primary">CD ${dc}</strong>.
+      </p>
+      <div id="conc-roll-result" class="sub-panel t-body-sm c-muted">Bonus TS Costituzione: <strong class="t-mono-sm c-primary">${formatSigned(conSave)}</strong></div>
+      <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+        <button type="button" id="conc-roll-btn" class="btn btn-primary">
+          <span class="material-symbols-outlined">casino</span>
+          <span>Tira TS Costituzione (${formatSigned(conSave)})</span>
+        </button>
+        <button type="button" id="conc-drop-btn" class="btn btn-danger btn-sm">Perdi Concentrazione</button>
+      </div>
+    `);
+
+    document.getElementById('conc-roll-btn').addEventListener('click', () => {
+      const res = rollD20(`TS Concentrazione (CD ${dc})`, conSave);
+      const ok = res.total >= dc;
+      const box = document.getElementById('conc-roll-result');
+      box.innerHTML = ok
+        ? `<strong class="c-success">Concentrazione mantenuta!</strong> (${res.total} vs CD ${dc})`
+        : `<strong class="c-error">Concentrazione interrotta!</strong> (${res.total} vs CD ${dc}) — Clicca "Perdi Concentrazione" per rimuovere lo stato.`;
+    });
+
+    document.getElementById('conc-drop-btn').addEventListener('click', async () => {
+      character.conditions = (character.conditions || []).filter(c => !/conc\.?|concentrazione/i.test(c));
+      const saved = await GrimorioDB.saveCharacter(character);
+      closeUtilityModal();
+      showToast('Concentrazione Persa', 'Stato rimosso dalla scheda', 'psychology_alt', false);
+      if (typeof onUpdated === 'function') onUpdated(saved);
+    });
+  }
+
+  // ---------------- Upgraded Toast & Polyhedral Dice Cartouche ----------------
   let toastTimer = null;
+  let diceAnimTimer = null;
 
   function ensureToast() {
     let el = document.getElementById('grimorio-toast');
@@ -720,8 +1172,10 @@
     el.setAttribute('aria-live', 'polite');
     el.hidden = true;
     el.innerHTML = `
-      <span id="toast-icon" class="material-symbols-outlined icon-fill c-accent" style="font-size:24px" aria-hidden="true">casino</span>
-      <div>
+      <span id="toast-visual" class="toast-visual c-accent" aria-hidden="true">
+        <span id="toast-icon" class="material-symbols-outlined icon-fill" style="font-size:24px">casino</span>
+      </span>
+      <div style="flex:1;min-width:0;">
         <div id="toast-label" class="t-label-sm toast-label">TIRO DI DADO</div>
         <div id="toast-result" class="t-mono-lg">20</div>
       </div>
@@ -733,36 +1187,92 @@
     return el;
   }
 
-  function showToast(label, result, icon = 'casino', mono = true) {
+  function showToast(label, result, icon = 'casino', mono = true, opts = {}) {
     const el = ensureToast();
-    document.getElementById('toast-icon').textContent = icon;
+    el.classList.remove('toast-crit', 'toast-fumble', 'toast-rolling');
+    const vis = document.getElementById('toast-visual');
+    if (opts.dieSides) {
+      vis.innerHTML = getDieSvg(opts.dieSides);
+    } else {
+      vis.innerHTML = `<span id="toast-icon" class="material-symbols-outlined icon-fill" style="font-size:24px">${escapeHtml(icon)}</span>`;
+    }
     document.getElementById('toast-label').textContent = String(label || '').toUpperCase();
     const resEl = document.getElementById('toast-result');
     resEl.className = mono ? 't-mono-lg' : 't-body-lg';
-    resEl.textContent = result;
-    el.hidden = false;
+
+    clearInterval(diceAnimTimer);
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (opts.dieSides && !reduced) {
+      el.classList.add('toast-rolling');
+      let step = 0;
+      resEl.textContent = String(Math.floor(Math.random() * opts.dieSides) + 1);
+      el.hidden = false;
+      diceAnimTimer = setInterval(() => {
+        step++;
+        if (step < 5) {
+          resEl.textContent = String(Math.floor(Math.random() * opts.dieSides) + 1);
+        } else {
+          clearInterval(diceAnimTimer);
+          el.classList.remove('toast-rolling');
+          if (opts.html) resEl.innerHTML = opts.html; else resEl.textContent = result;
+          if (opts.outcome === 'crit') el.classList.add('toast-crit');
+          else if (opts.outcome === 'fumble') el.classList.add('toast-fumble');
+        }
+      }, 65);
+    } else {
+      if (opts.html) resEl.innerHTML = opts.html; else resEl.textContent = result;
+      if (opts.outcome === 'crit') el.classList.add('toast-crit');
+      else if (opts.outcome === 'fumble') el.classList.add('toast-fumble');
+      el.hidden = false;
+    }
+
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 5500);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 6200);
   }
 
   function hideToast() {
+    clearInterval(diceAnimTimer);
     const el = document.getElementById('grimorio-toast');
     if (el) el.hidden = true;
   }
 
-  function rollD20(label, mod = 0) {
+  function rollD20(label, mod = 0, modeOverride = null) {
+    const mode = modeOverride || getRollMode();
     const m = parseInt(mod, 10) || 0;
-    const d20 = Math.floor(Math.random() * 20) + 1;
+    const r1 = Math.floor(Math.random() * 20) + 1;
+    let d20 = r1;
+    let modeHtml = `${r1}`;
+    let modeText = `${r1}`;
+    let badge = '';
+    if (mode === 'adv' || mode === 'dis') {
+      const r2 = Math.floor(Math.random() * 20) + 1;
+      const picked = mode === 'adv' ? Math.max(r1, r2) : Math.min(r1, r2);
+      const dropped = picked === r1 ? r2 : r1;
+      d20 = picked;
+      modeHtml = `<span>${picked}</span> <span class="die-dropped">${dropped}</span>`;
+      modeText = `[${picked}, ${dropped}]`;
+      badge = mode === 'adv' ? 'Vantaggio' : 'Svantaggio';
+    }
     const total = d20 + m;
     const sign = m >= 0 ? '+' : '-';
+    let outcome = '';
     let suffix = '';
-    if (d20 === 20) suffix = ' • Critico!';
-    else if (d20 === 1) suffix = ' • Fallimento!';
-    const text = m === 0
-      ? `${d20}${suffix}`
-      : `${d20} ${sign} ${Math.abs(m)} = ${total}${suffix}`;
-    showToast(label, text, 'casino', true);
-    return { d20, total };
+    if (d20 === 20) { outcome = 'crit'; suffix = ' • Critico!'; sfx.crit(); }
+    else if (d20 === 1) { outcome = 'fumble'; suffix = ' • Fallimento!'; sfx.fumble(); }
+    else { sfx.dice(); }
+
+    const plainText = m === 0 ? `${modeText}${suffix}` : `${modeText} ${sign} ${Math.abs(m)} = ${total}${suffix}`;
+    const richHtml = m === 0
+      ? `${modeHtml}${suffix ? `<span class="toast-suffix">${suffix}</span>` : ''}`
+      : `${modeHtml} ${sign} ${Math.abs(m)} = <strong>${total}</strong>${suffix ? `<span class="toast-suffix">${suffix}</span>` : ''}`;
+
+    pushRollHistory(label, plainText, badge);
+    showToast(badge ? `${label} (${badge})` : label, plainText, 'casino', true, {
+      dieSides: 20,
+      outcome,
+      html: richHtml
+    });
+    return { d20, total, text: plainText, outcome };
   }
 
   function rollFormula(label, count, sides, mod = 0, unit = '') {
@@ -773,11 +1283,13 @@
       rolls.push(r);
       sum += r;
     }
+    sfx.dice();
     const unitStr = unit ? ` ${unit}` : '';
     const detail = count > 1 || mod !== 0
       ? `${sum}${unitStr} (${rolls.join('+')}${mod > 0 ? `+${mod}` : mod < 0 ? mod : ''})`
       : `${sum}${unitStr}`;
-    showToast(label, detail, 'casino', true);
+    pushRollHistory(label, detail, `${count}d${sides}`);
+    showToast(label, detail, 'casino', true, { dieSides: sides });
     return { rolls, total: sum };
   }
 
@@ -795,34 +1307,82 @@
     return rollFormula(label, count, sides, mod, trailing);
   }
 
-  // ---------------- Shared Rest Logic (IndexedDB) ----------------
+  // ---------------- Shared Rest Logic (Interactive Short Rest Hit Dice + Long Rest) ----------------
   async function triggerRest(kind, character, onAfter = null) {
     if (!character) return;
     if (kind === 'Riposo Lungo') {
       character.vitals.hp = character.vitals.maxHp;
+      character.deathSaves = { successes: 0, failures: 0 };
+      const maxHd = Math.max(1, parseInt(character.level, 10) || 1);
+      const curHd = character.hitDiceRemaining != null ? character.hitDiceRemaining : maxHd;
+      const recoveredHd = Math.max(1, Math.floor(maxHd / 2));
+      character.hitDiceRemaining = Math.min(maxHd, curHd + recoveredHd);
       Object.keys(character.spellcasting.slots).forEach(lvl => {
         character.spellcasting.slots[lvl] = character.spellcasting.slots[lvl].map(() => true);
       });
       const saved = await GrimorioDB.saveCharacter(character);
-      showToast('Riposo Lungo', 'PF e tutti gli slot incantesimo ripristinati', 'bedtime', false);
+      sfx.heal();
+      showToast('Riposo Lungo', `PF max, slot ripristinati e Dadi Vita ${saved.hitDiceRemaining}/${maxHd}`, 'bedtime', false);
       if (typeof onAfter === 'function') onAfter(saved);
     } else {
-      // Short rest: roll 1 Hit Die + CON mod
-      const dieMatch = String(character.hitDice || '1d8').match(/d(\d+)/i);
-      const dieSides = dieMatch ? parseInt(dieMatch[1], 10) : 8;
-      const conMod = abilityMod(character.abilities?.cos);
-      if (character.vitals.hp < character.vitals.maxHp) {
-        const roll = Math.floor(Math.random() * dieSides) + 1;
-        const heal = Math.max(1, roll + conMod);
-        character.vitals.hp = Math.min(character.vitals.maxHp, character.vitals.hp + heal);
-        const saved = await GrimorioDB.saveCharacter(character);
-        showToast('Riposo Breve', `1d${dieSides}${formatSigned(conMod)}: +${heal} PF (${saved.vitals.hp}/${saved.vitals.maxHp})`, 'wb_sunny', false);
-        if (typeof onAfter === 'function') onAfter(saved);
-      } else {
-        showToast('Riposo Breve', 'Riposo breve completato • PF già al massimo', 'wb_sunny', false);
-        if (typeof onAfter === 'function') onAfter(character);
-      }
+      openShortRestModal(character, onAfter);
     }
+  }
+
+  function openShortRestModal(character, onAfter = null) {
+    const maxHd = Math.max(1, parseInt(character.level, 10) || 1);
+    const dieMatch = String(character.hitDice || `${maxHd}d8`).match(/d(\d+)/i);
+    const dieSides = dieMatch ? parseInt(dieMatch[1], 10) : 8;
+    const conMod = abilityMod(character.abilities?.cos);
+
+    const renderModalBody = (c, lastMsg = '') => {
+      const rem = c.hitDiceRemaining != null ? c.hitDiceRemaining : maxHd;
+      openUtilityModal(`
+        <div class="row-between">
+          <div class="row-sm">
+            <span class="material-symbols-outlined c-accent">wb_sunny</span>
+            <h2 class="t-headline-md c-surface">Riposo Breve — Dadi Vita</h2>
+          </div>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="sub-panel row-between">
+          <div>
+            <div class="t-label-sm c-muted">PUNTI FERITA</div>
+            <div class="t-mono-lg ${hpColorClass(c.vitals.hp, c.vitals.maxHp)}">${c.vitals.hp} / ${c.vitals.maxHp}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="t-label-sm c-muted">DADI VITA RIMANENTI</div>
+            <div class="t-mono-lg c-primary">${rem} / ${maxHd} <span class="t-mono-sm c-muted">(d${dieSides})</span></div>
+          </div>
+        </div>
+        ${lastMsg ? `<div class="sub-panel t-body-sm c-success">${lastMsg}</div>` : ''}
+        <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+          <button type="button" id="spend-hd-btn" class="btn btn-primary" ${rem <= 0 || c.vitals.hp >= c.vitals.maxHp ? 'disabled' : ''}>
+            <span class="material-symbols-outlined">casino</span>
+            <span>Spendi 1 Dado Vita (1d${dieSides}${formatSigned(conMod)})</span>
+          </button>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" class="btn btn-secondary">Fine Riposo</button>
+        </div>
+      `);
+      const btn = document.getElementById('spend-hd-btn');
+      if (btn) {
+        btn.addEventListener('click', async () => {
+          const curRem = c.hitDiceRemaining != null ? c.hitDiceRemaining : maxHd;
+          if (curRem <= 0) return;
+          const roll = Math.floor(Math.random() * dieSides) + 1;
+          const heal = Math.max(1, roll + conMod);
+          c.hitDiceRemaining = curRem - 1;
+          c.vitals.hp = Math.min(c.vitals.maxHp, c.vitals.hp + heal);
+          if (c.vitals.hp > 0) c.deathSaves = { successes: 0, failures: 0 };
+          const saved = await GrimorioDB.saveCharacter(c);
+          sfx.heal();
+          pushRollHistory(`Riposo Breve (d${dieSides})`, `${roll}${formatSigned(conMod)} = +${heal} PF`, 'Dado Vita');
+          if (typeof onAfter === 'function') onAfter(saved);
+          renderModalBody(saved, `Tirato <strong>${roll}</strong> ${formatSigned(conMod)} → recuperati <strong>+${heal} PF</strong>!`);
+        });
+      }
+    };
+    renderModalBody(character);
   }
 
   function hpColorClass(cur, max) {
@@ -1625,6 +2185,8 @@
     ABILITIES_META,
     SKILLS_META,
     THEMES,
+    CONDITIONS_SRD,
+    sfx,
     rules: {
       abilityMod,
       proficiencyBonus,
@@ -1642,6 +2204,27 @@
     characterPortraitSrc,
     compressImageFile,
     formatRelativeDate,
+    getDieSvg,
+    acShieldSvg,
+    isSfxEnabled,
+    toggleSfx,
+    getRollMode,
+    setRollMode,
+    getRollHistory,
+    pushRollHistory,
+    clearRollHistory,
+    openRollHistoryModal,
+    openShortcutsModal,
+    openConditionInfo,
+    openRollContextMenu,
+    hideRollContextMenu,
+    openUtilityModal,
+    closeUtilityModal,
+    spawnFloatDelta,
+    hasConcentration,
+    applyHpChange,
+    openConcentrationPrompt,
+    openShortRestModal,
     getTheme,
     setTheme,
     toggleTheme,

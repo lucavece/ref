@@ -11,6 +11,44 @@
   let currentActionFilter = 'tutte';
   let actionSearchQuery = '';
   let saveTimer = null;
+  let keypadDigits = '';
+  let scrollListenerBound = false;
+
+  const MOBILE_SECTIONS = ['stats', 'skills', 'actions'];
+
+  function bindStickyAndSwipe() {
+    const scroller = document.getElementById('main-scroll');
+    if (scroller && !scrollListenerBound) {
+      scrollListenerBound = true;
+      scroller.addEventListener('scroll', () => {
+        const bar = document.getElementById('sticky-vitals-bar');
+        if (bar) bar.hidden = scroller.scrollTop < 210;
+      }, { passive: true });
+    }
+    const grid = document.getElementById('sheet-swipe-area');
+    if (!grid || grid.dataset.swipeBound) return;
+    grid.dataset.swipeBound = '1';
+    let sx = 0; let sy = 0;
+    grid.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    grid.addEventListener('touchend', (e) => {
+      if (window.innerWidth >= 900 || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+        const idx = MOBILE_SECTIONS.indexOf(mobileSection);
+        const nextIdx = dx < 0 ? Math.min(MOBILE_SECTIONS.length - 1, idx + 1) : Math.max(0, idx - 1);
+        if (nextIdx !== idx) {
+          mobileSection = MOBILE_SECTIONS[nextIdx];
+          Grimorio.haptic('tap');
+          render();
+        }
+      }
+    }, { passive: true });
+  }
 
   function setSaveStatus(saving) {
     const badge = document.getElementById('save-status-badge');
@@ -62,7 +100,21 @@
       char.alignment ? `Allin.: ${char.alignment}` : ''
     ].filter(Boolean);
 
+    const xpPct = Math.min(100, Math.round(((char.xp || 0) / Math.max(1, char.xpNext || 300)) * 100));
+    const hdRem = char.hitDiceRemaining != null ? char.hitDiceRemaining : char.level;
+    const hdDie = String(char.hitDice || `${char.level}d8`).replace(/^\d+/, '') || 'd8';
+
     rootEl.innerHTML = `
+      <!-- Smartphone Sticky Compact Vitals Bar (appears on scroll) -->
+      <div id="sticky-vitals-bar" class="sticky-vitals-bar" hidden>
+        <div class="row-sm">
+          <span class="t-mono-md ${Grimorio.hpColorClass(char.vitals.hp, char.vitals.maxHp)}">PF ${char.vitals.hp}/${char.vitals.maxHp}</span>
+          ${char.vitals.tempHp > 0 ? `<span class="t-mono-sm" style="color:var(--toast-accent);">+${char.vitals.tempHp}T</span>` : ''}
+          <span class="t-mono-sm" style="color:var(--leather-muted);">• CA ${char.vitals.ac}</span>
+        </div>
+        <button type="button" onclick="GrimorioViewScheda.openHpKeypadSheet()" class="btn btn-primary btn-sm" style="min-height:32px;padding:4px 10px;">PF ±</button>
+      </div>
+
       <!-- Identity Header -->
       <header class="card card-elevated page-header">
         <div class="header-identity" style="flex:1;min-width:0;">
@@ -89,8 +141,14 @@
               <p class="t-body-md c-muted">${Grimorio.escapeHtml(subParts.join(' • '))}</p>
               <div class="header-substats">
                 <span class="t-body-sm c-muted">PE: <strong class="t-mono-sm c-surface">${Number(char.xp || 0).toLocaleString('it-IT')} / ${Number(char.xpNext || 300).toLocaleString('it-IT')}</strong></span>
+                <button type="button" onclick="GrimorioViewScheda.openXpSheet()" class="t-label-sm c-primary">+ PE</button>
+                ${char.level < 20 && (char.xp || 0) >= (char.xpNext || 300) ? `<button type="button" onclick="GrimorioViewScheda.levelUpNow()" class="pill pill-sm pill-accent t-label-sm">★ Liv. ${char.level + 1}!</button>` : ''}
                 <span class="c-muted">•</span>
-                <span class="t-body-sm c-muted">Dadi Vita: <strong class="t-mono-sm c-surface">${Grimorio.escapeHtml(char.hitDice || `${char.level}d8`)}</strong></span>
+                <span class="t-body-sm c-muted">DV: <strong class="t-mono-sm c-surface">${hdRem}/${char.level} ${Grimorio.escapeHtml(hdDie)}</strong></span>
+              </div>
+              <div class="xp-bar-wrap">
+                <div class="xp-track"><div class="xp-fill" style="width:${xpPct}%;"></div></div>
+                <span class="t-mono-sm c-muted">${xpPct}%</span>
               </div>
             </div>
           `}
@@ -114,10 +172,13 @@
 
       <!-- Combat Vitals Strip -->
       <section aria-label="Parametri di combattimento" class="grid-vitals-5">
-        <article class="card card-between span-sm-2">
+        <article id="android-hp-card" class="card card-between span-sm-2">
           <div class="row-start-between" style="flex-wrap:wrap;gap:8px;">
             <div>
-              <div class="t-label-sm c-muted">PUNTI FERITA</div>
+              <div class="row-xs">
+                <span class="t-label-sm c-muted">PUNTI FERITA</span>
+                ${!editMode ? '<button type="button" onclick="GrimorioViewScheda.openHpKeypadSheet()" class="t-label-sm c-primary">Tastierino ▸</button>' : ''}
+              </div>
               ${editMode ? `
                 <div class="row-wrap" style="margin-top:6px;">
                   <label class="t-body-sm c-muted">Att. <input type="number" min="0" max="999" value="${char.vitals.hp}" oninput="GrimorioViewScheda.updateVital('hp', this.value)" class="inline-num-input"></label>
@@ -125,11 +186,11 @@
                   <label class="t-body-sm c-muted">Temp <input type="number" min="0" max="999" value="${char.vitals.tempHp}" oninput="GrimorioViewScheda.updateVital('tempHp', this.value)" class="inline-num-input"></label>
                 </div>
               ` : `
-                <div class="row-sm" style="margin-top:4px;align-items:baseline;">
+                <button type="button" onclick="GrimorioViewScheda.openHpKeypadSheet()" class="row-sm" style="margin-top:4px;align-items:baseline;text-align:left;">
                   <span class="t-mono-lg ${Grimorio.hpColorClass(char.vitals.hp, char.vitals.maxHp)}">${char.vitals.hp}</span>
                   <span class="t-mono-md c-muted">/ ${char.vitals.maxHp}</span>
                   ${char.vitals.tempHp > 0 ? `<span class="tag tag-primary-soft t-mono-sm">+${char.vitals.tempHp} Temp</span>` : ''}
-                </div>
+                </button>
               `}
             </div>
             <div class="row-xs">
@@ -144,21 +205,18 @@
           </div>
         </article>
 
-        <article class="card card-between">
-          <div class="row-between">
-            <span class="t-label-sm c-muted">CA</span>
-            <span class="material-symbols-outlined icon-fill c-primary">shield</span>
-          </div>
+        <article class="card card-between" style="align-items:center;text-align:center;">
+          <span class="t-label-sm c-muted">CA</span>
           ${editMode ? `
             <input type="number" min="1" max="40" value="${char.vitals.ac}" oninput="GrimorioViewScheda.updateVital('ac', this.value)" class="inline-num-input" aria-label="Classe Armatura">
             <input type="text" value="${Grimorio.escapeHtml(char.vitals.acDesc)}" oninput="GrimorioViewScheda.updateVitalText('acDesc', this.value)" placeholder="Armatura" class="inline-text-input t-body-sm">
           ` : `
-            <div class="t-mono-lg c-surface">${char.vitals.ac}</div>
+            ${Grimorio.acShieldSvg(char.vitals.ac)}
             <div class="t-body-sm c-muted">${Grimorio.escapeHtml(char.vitals.acDesc || 'Base')}</div>
           `}
         </article>
 
-        <article ${editMode ? '' : `role="button" tabindex="0" onclick="Grimorio.rollD20('Iniziativa', ${initMod})"`} class="card card-between${editMode ? '' : ' card-selectable'}">
+        <article ${editMode ? '' : `role="button" tabindex="0" data-roll-label="Iniziativa" data-roll-mod="${initMod}" onclick="Grimorio.rollD20('Iniziativa', ${initMod})"`} class="card card-between${editMode ? '' : ' card-selectable'}">
           <div class="row-between">
             <span class="t-label-sm c-muted">INIZ. &amp; VEL.</span>
             <span class="material-symbols-outlined c-primary">bolt</span>
@@ -188,6 +246,8 @@
         </article>
       </section>
 
+      ${char.vitals.hp === 0 ? renderDeathSavesBanner() : ''}
+
       <!-- Mobile-Only Quick Sub-Section Switcher (< 900px) -->
       <div class="sheet-subnav-mobile" role="tablist" aria-label="Sezioni scheda mobile">
         <button type="button" class="chip-filter" aria-pressed="${mobileSection === 'stats'}" onclick="GrimorioViewScheda.setMobileSection('stats')">Caratteristiche &amp; TS</button>
@@ -196,7 +256,7 @@
       </div>
 
       <!-- Adaptive 3-Column Sheet Grid -->
-      <div class="grid-sheet-3col">
+      <div id="sheet-swipe-area" class="grid-sheet-3col">
         <!-- Column 1: Abilities, Saves, Conditions -->
         <div class="stack-md${mobileSection !== 'stats' ? ' sheet-col-hidden-mobile' : ''}">
           <section class="card stack-md">
@@ -218,7 +278,7 @@
                   `;
                 }
                 return `
-                  <button type="button" onclick="Grimorio.rollD20('Prova di ${a.name}', ${mod})" class="ability-tile">
+                  <button type="button" data-roll-label="Prova di ${a.name}" data-roll-mod="${mod}" onclick="Grimorio.rollD20('Prova di ${a.name}', ${mod})" class="ability-tile">
                     <span class="t-label-sm c-muted">${a.short}</span>
                     <span class="t-mono-lg ${mod > 0 ? 'c-primary' : mod < 0 ? 'c-error' : 'c-surface'}">${r.formatSigned(mod)}</span>
                     <span class="ability-score-badge t-mono-sm">${score}</span>
@@ -245,11 +305,11 @@
                       <button type="button" onclick="GrimorioViewScheda.toggleSaveProf('${a.key}')" class="prof-dot-btn" aria-label="Competenza TS ${a.name}">
                         <span class="prof-dot${isProf ? ' filled' : ''}"></span>
                       </button>
-                      <button type="button" onclick="Grimorio.rollD20('TS ${a.name}', ${mod})" class="t-body-md c-surface" style="text-align:left;flex:1;min-height:36px;">
+                      <button type="button" data-roll-label="TS ${a.name}" data-roll-mod="${mod}" onclick="Grimorio.rollD20('TS ${a.name}', ${mod})" class="t-body-md c-surface" style="text-align:left;flex:1;min-height:36px;">
                         ${isProf ? `<strong>${a.name}</strong>` : a.name}
                       </button>
                     </span>
-                    <button type="button" onclick="Grimorio.rollD20('TS ${a.name}', ${mod})" class="t-mono-md ${isProf ? 'c-primary' : 'c-surface'}" style="min-width:44px;min-height:36px;text-align:right;">${r.formatSigned(mod)}</button>
+                    <button type="button" data-roll-label="TS ${a.name}" data-roll-mod="${mod}" onclick="Grimorio.rollD20('TS ${a.name}', ${mod})" class="t-mono-md ${isProf ? 'c-primary' : 'c-surface'}" style="min-width:44px;min-height:36px;text-align:right;">${r.formatSigned(mod)}</button>
                   </div>
                 `;
               }).join('')}
@@ -263,8 +323,8 @@
             </header>
             <div class="row-wrap">
               ${char.conditions.length ? char.conditions.map((c, i) => `
-                <span class="pill pill-warning t-label-sm">
-                  <span>${Grimorio.escapeHtml(c)}</span>
+                <span class="pill pill-warning t-label-sm${/conc\.?|concentrazione/i.test(c) ? ' pill-conc-pulse' : ''}">
+                  <button type="button" onclick="Grimorio.openConditionInfo('${Grimorio.escapeHtml(c).replace(/'/g, "\\'")}')">${Grimorio.escapeHtml(c)}</button>
                   <button type="button" onclick="GrimorioViewScheda.removeCondition(${i})" aria-label="Rimuovi ${Grimorio.escapeHtml(c)}" style="display:inline-flex;padding:2px;">
                     <span class="material-symbols-outlined" style="font-size:15px">close</span>
                   </button>
@@ -292,12 +352,12 @@
                     <button type="button" onclick="GrimorioViewScheda.cycleSkillProf('${s.key}')" class="prof-dot-btn" aria-label="Competenza ${s.name}">
                       <span class="${dotCls}"></span>
                     </button>
-                    <button type="button" onclick="Grimorio.rollD20('${safeName}', ${mod})" class="row-xs" style="flex:1;min-width:0;text-align:left;min-height:36px;">
+                    <button type="button" data-roll-label="${Grimorio.escapeHtml(s.name)}" data-roll-mod="${mod}" onclick="Grimorio.rollD20('${safeName}', ${mod})" class="row-xs" style="flex:1;min-width:0;text-align:left;min-height:36px;">
                       <span class="t-body-md c-surface" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lvl > 0 ? `<strong>${s.name}</strong>` : s.name}</span>
                       <span class="t-label-sm c-muted">${s.statShort}</span>
                     </button>
                   </span>
-                  <button type="button" onclick="Grimorio.rollD20('${safeName}', ${mod})" class="t-mono-md ${lvl === 2 ? 'c-accent' : lvl === 1 ? 'c-primary' : 'c-surface'}" style="min-width:44px;min-height:36px;text-align:right;">${r.formatSigned(mod)}</button>
+                  <button type="button" data-roll-label="${Grimorio.escapeHtml(s.name)}" data-roll-mod="${mod}" onclick="Grimorio.rollD20('${safeName}', ${mod})" class="t-mono-md ${lvl === 2 ? 'c-accent' : lvl === 1 ? 'c-primary' : 'c-surface'}" style="min-width:44px;min-height:36px;text-align:right;">${r.formatSigned(mod)}</button>
                 </div>
               `;
             }).join('')}
@@ -318,6 +378,7 @@
         </div>
       </div>
     `;
+    bindStickyAndSwipe();
   }
 
   function renderHeaderEdit() {
@@ -341,6 +402,7 @@
         </div>
       </div>
     `;
+    bindStickyAndSwipe();
   }
 
   function renderActiveTab() {
@@ -480,6 +542,7 @@
         ` : '<div class="card empty-state"><p class="t-body-md">Nessun privilegio ancora inserito.</p></div>'}
       </div>
     `;
+    bindStickyAndSwipe();
   }
 
   function buildActionsHtml() {
@@ -553,10 +616,153 @@
   }
   function updateVitalText(field, val) { char.vitals[field] = val; schedulePersist(false); }
   async function adjustHp(delta) {
-    char.vitals.hp = Math.max(0, Math.min(char.vitals.maxHp, char.vitals.hp + delta));
+    const card = document.getElementById('android-hp-card');
+    const res = Grimorio.applyHpChange(char, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
+    await persistNow(false);
+    render();
+    Grimorio.spawnFloatDelta(document.getElementById('android-hp-card') || card, delta < 0 ? -(res.totalDamage || Math.abs(delta)) : res.effectiveDelta);
+    if (res.concentrationDC) {
+      Grimorio.openConcentrationPrompt(char, res.concentrationDC, (u) => { char = u; render(); });
+    }
+  }
+
+  function openHpKeypadSheet() {
+    keypadDigits = '';
+    const draw = () => {
+      GrimorioApp.openSheet(`
+        <div class="row-between">
+          <div>
+            <h2 class="t-headline-md c-surface">Calcolatore PF</h2>
+            <p class="t-body-sm c-muted">PF ${char.vitals.hp}/${char.vitals.maxHp} • Temp ${char.vitals.tempHp || 0}</p>
+          </div>
+          <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div id="hp-kp-val" class="hp-keypad-display c-surface">${keypadDigits || '0'}</div>
+        <div class="hp-keypad-grid">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="hp-key-btn" onclick="GrimorioViewScheda._kpTap('${n}')">${n}</button>`).join('')}
+          <button type="button" class="hp-key-btn c-muted" onclick="GrimorioViewScheda._kpTap('C')">C</button>
+          <button type="button" class="hp-key-btn" onclick="GrimorioViewScheda._kpTap('0')">0</button>
+          <button type="button" class="hp-key-btn c-error" onclick="GrimorioViewScheda._kpTap('B')"><span class="material-symbols-outlined">backspace</span></button>
+        </div>
+        <div class="form-grid-2">
+          <button type="button" class="btn btn-danger" onclick="GrimorioViewScheda._kpApply('damage', false)">Danno</button>
+          <button type="button" class="btn btn-secondary" onclick="GrimorioViewScheda._kpApply('damage', true)">÷2 Dimezza</button>
+          <button type="button" class="btn btn-primary" onclick="GrimorioViewScheda._kpApply('heal', false)">Cura PF</button>
+          <button type="button" class="btn btn-secondary" onclick="GrimorioViewScheda._kpApply('temp', false)">PF Temp</button>
+        </div>
+      `);
+    };
+    draw();
+  }
+
+  function _kpTap(k) {
+    Grimorio.haptic('tap');
+    if (k === 'C') keypadDigits = '';
+    else if (k === 'B') keypadDigits = keypadDigits.slice(0, -1);
+    else if (keypadDigits.length < 3) keypadDigits += k;
+    const el = document.getElementById('hp-kp-val');
+    if (el) el.textContent = keypadDigits || '0';
+  }
+
+  async function _kpApply(kind, half) {
+    const val = parseInt(keypadDigits, 10) || 0;
+    if (val <= 0 && kind !== 'temp') return;
+    const res = Grimorio.applyHpChange(char, { kind, amount: val, half });
+    GrimorioApp.closeSheet();
+    await persistNow(false);
+    render();
+    const card = document.getElementById('android-hp-card');
+    if (kind === 'damage' && res.totalDamage) {
+      Grimorio.spawnFloatDelta(card, -res.totalDamage);
+      Grimorio.showToast('Danno Subito', `${res.totalDamage} danni${res.tempAbsorbed ? ` (${res.tempAbsorbed} da Temp)` : ''}`, 'heart_broken', false);
+    } else if (kind === 'heal' && res.effectiveDelta > 0) {
+      Grimorio.spawnFloatDelta(card, res.effectiveDelta);
+      Grimorio.showToast('Guarigione', `+${res.effectiveDelta} PF`, 'favorite', false);
+    } else if (kind === 'temp') {
+      Grimorio.showToast('PF Temporanei', `Impostati a ${val}`, 'shield', false);
+    }
+    if (res.concentrationDC) {
+      Grimorio.openConcentrationPrompt(char, res.concentrationDC, (u) => { char = u; render(); });
+    }
+  }
+
+  function renderDeathSavesBanner() {
+    const ds = char.deathSaves || { successes: 0, failures: 0 };
+    const status = ds.failures >= 3 ? 'Caduto' : ds.successes >= 3 ? 'Stabilizzato' : 'A Terra (0 PF)';
+    return `
+      <section class="card death-saves-banner stack-sm">
+        <div class="row-between">
+          <div class="row-xs"><span class="material-symbols-outlined icon-fill c-error">skull</span><strong class="t-title-md c-error">${status}</strong></div>
+          <button type="button" onclick="GrimorioViewScheda.resetDeathSaves()" class="t-label-sm c-muted">Reset</button>
+        </div>
+        <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+          <div class="row-xs"><span class="t-label-sm c-success">SUCC.</span>${[1,2,3].map(n => `<button type="button" onclick="GrimorioViewScheda.toggleDeathPip('successes', ${n})" class="death-pip succ${ds.successes >= n ? ' on' : ''}" aria-label="Successo ${n}"></button>`).join('')}</div>
+          <div class="row-xs"><span class="t-label-sm c-error">FALL.</span>${[1,2,3].map(n => `<button type="button" onclick="GrimorioViewScheda.toggleDeathPip('failures', ${n})" class="death-pip fail${ds.failures >= n ? ' on' : ''}" aria-label="Fallimento ${n}"></button>`).join('')}</div>
+        </div>
+        <button type="button" onclick="GrimorioViewScheda.rollDeathSave()" class="btn btn-danger btn-full">
+          <span class="material-symbols-outlined">casino</span>
+          <span>Tira TS contro la Morte (d20)</span>
+        </button>
+      </section>
+    `;
+  }
+
+  async function toggleDeathPip(kind, n) {
+    char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
+    char.deathSaves[kind] = char.deathSaves[kind] === n ? n - 1 : n;
     Grimorio.haptic('tap');
     await persistNow(false);
     render();
+  }
+  async function resetDeathSaves() { char.deathSaves = { successes: 0, failures: 0 }; await persistNow(false); render(); }
+  async function rollDeathSave() {
+    char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
+    const res = Grimorio.rollD20('TS contro la Morte', 0, 'normal');
+    if (res.d20 === 20) {
+      char.vitals.hp = 1;
+      char.deathSaves = { successes: 0, failures: 0 };
+      Grimorio.showToast('20 Naturale!', `${char.name} torna cosciente con 1 PF!`, 'auto_awesome', false);
+    } else if (res.d20 === 1) {
+      char.deathSaves.failures = Math.min(3, char.deathSaves.failures + 2);
+    } else if (res.d20 >= 10) {
+      char.deathSaves.successes = Math.min(3, char.deathSaves.successes + 1);
+    } else {
+      char.deathSaves.failures = Math.min(3, char.deathSaves.failures + 1);
+    }
+    await persistNow(false);
+    render();
+  }
+
+  function openXpSheet() {
+    GrimorioApp.openSheet(`
+      <div class="row-between"><h2 class="t-headline-md c-surface">Aggiungi PE</h2><button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()"><span class="material-symbols-outlined">close</span></button></div>
+      <div class="stack-xs"><label class="t-label-sm c-muted">PE DA AGGIUNGERE</label><input id="a-xp-inp" type="number" min="1" placeholder="Es. 350" class="input-field t-mono-lg" style="text-align:center;"></div>
+      <div class="chips-scroll">${[100,250,500,1000].map(v => `<button type="button" class="chip-filter" onclick="document.getElementById('a-xp-inp').value=${v}">+${v}</button>`).join('')}</div>
+      <button type="button" class="btn btn-primary btn-full" onclick="GrimorioViewScheda.confirmAddXp()">Aggiungi PE</button>
+    `);
+  }
+  async function confirmAddXp() {
+    const add = Math.max(0, parseInt(document.getElementById('a-xp-inp')?.value, 10) || 0);
+    if (!add) return;
+    char.xp = (parseInt(char.xp, 10) || 0) + add;
+    GrimorioApp.closeSheet();
+    await persistNow(false);
+    render();
+    Grimorio.sfx.coin();
+    Grimorio.showToast('PE Aggiunti', `+${add} PE (${char.xp.toLocaleString('it-IT')} totali)`, 'auto_awesome', false);
+  }
+  async function levelUpNow() {
+    if (char.level >= 20) return;
+    char.level += 1;
+    char.xpNext = GrimorioDB.XP_THRESHOLDS[Math.min(char.level, 19)] || 355000;
+    const diePart = String(char.hitDice || '1d8').replace(/^\d+/, '') || 'd8';
+    char.hitDice = `${char.level}${diePart}`;
+    char.hitDiceRemaining = Math.min(char.level, (char.hitDiceRemaining != null ? char.hitDiceRemaining : char.level - 1) + 1);
+    await persistNow(true);
+    render();
+    Grimorio.haptic('crit');
+    Grimorio.sfx.crit();
+    Grimorio.showToast('Level Up!', `${char.name} è ora di Livello ${char.level}!`, 'auto_awesome', false);
   }
   async function toggleInspiration() { char.vitals.inspiration = !char.vitals.inspiration; Grimorio.haptic('tap'); await persistNow(false); render(); }
   function updateAbility(key, val) {
@@ -585,7 +791,7 @@
         <input id="cond-inp" type="text" placeholder="Es. Concentrazione, Prono..." class="input-field" onkeydown="if(event.key==='Enter'){event.preventDefault();GrimorioViewScheda.addCondition();}">
       </div>
       <div class="row-wrap">
-        ${['Concentrazione', 'Prono', 'Avvelenato', 'Spaventato', 'Afferrato', 'Invisibile'].map(n => `<button type="button" class="chip-filter" onclick="GrimorioViewScheda.quickCondition('${n}')">${n}</button>`).join('')}
+        ${['Concentrazione', 'Prono', 'Avvelenato', 'Spaventato', 'Afferrato', 'Invisibile', 'Accecato', 'Paralizzato', 'Stordito', 'Trattenuto', 'Affascinato', 'Incapacitato'].map(n => `<button type="button" class="chip-filter" onclick="GrimorioViewScheda.quickCondition('${n}')">${n}</button>`).join('')}
       </div>
       <div class="row-between" style="justify-content:flex-end;">
         <button type="button" class="btn btn-secondary" onclick="GrimorioApp.closeModal()">Annulla</button>
@@ -620,6 +826,11 @@
       </div>
       <form id="m-action-form" class="stack-md">
         <input type="hidden" id="act-id" value="${a ? a.id : ''}">
+        <div class="chips-scroll">
+          <button type="button" class="chip-filter" onclick="GrimorioViewScheda.applyActionPreset('arma')">Preset: Arma</button>
+          <button type="button" class="chip-filter" onclick="GrimorioViewScheda.applyActionPreset('ts')">Preset: Incantesimo TS</button>
+          <button type="button" class="chip-filter" onclick="GrimorioViewScheda.applyActionPreset('bonus')">Preset: Bonus</button>
+        </div>
         <div class="form-grid-2">
           <div class="stack-xs"><label class="t-label-sm c-muted">NOME *</label><input id="act-name" type="text" required value="${Grimorio.escapeHtml(a?.name || '')}" placeholder="Spada Lunga..." class="input-field"></div>
           <div class="stack-xs"><label class="t-label-sm c-muted">TIPO</label><select id="act-type" class="input-field"><option value="azione" ${a?.type === 'azione' ? 'selected' : ''}>Azione</option><option value="bonus" ${a?.type === 'bonus' ? 'selected' : ''}>Azione Bonus</option><option value="reazione" ${a?.type === 'reazione' ? 'selected' : ''}>Reazione</option></select></div>
@@ -688,7 +899,29 @@
     }
   }
 
-  async function toggleSheetSlot(lvl, idx) { char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx]; Grimorio.haptic('tap'); await persistNow(false); render(); }
+  function applyActionPreset(kind) {
+    if (kind === 'arma') {
+      document.getElementById('act-name').value = 'Spada Lunga';
+      document.getElementById('act-type').value = 'azione';
+      document.getElementById('act-atk').value = Grimorio.rules.formatSigned(Grimorio.rules.abilityMod(char.abilities.for) + Grimorio.rules.proficiencyBonus(char.level));
+      document.getElementById('act-dmg').value = `1d8 ${Grimorio.rules.formatSigned(Grimorio.rules.abilityMod(char.abilities.for))} taglienti`;
+      document.getElementById('act-range').value = '1,5 m';
+    } else if (kind === 'ts') {
+      document.getElementById('act-name').value = 'Incantesimo ad Area';
+      document.getElementById('act-type').value = 'azione';
+      document.getElementById('act-atk').value = `CD ${Grimorio.rules.spellDC(char)}`;
+      document.getElementById('act-dmg').value = '3d6 fuoco';
+      document.getElementById('act-range').value = '18 m';
+    } else {
+      document.getElementById('act-name').value = 'Recuperare Energie';
+      document.getElementById('act-type').value = 'bonus';
+      document.getElementById('act-atk').value = '';
+      document.getElementById('act-dmg').value = `1d10 + ${char.level} PF`;
+      document.getElementById('act-range').value = 'Incantatore';
+    }
+  }
+
+  async function toggleSheetSlot(lvl, idx) { char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx]; Grimorio.haptic('tap'); Grimorio.sfx.slot(); await persistNow(false); render(); }
 
   function openFeatureModal(featId = null) {
     const f = featId ? char.features.find(x => x.id === featId) : null;
@@ -731,7 +964,9 @@
 
   window.GrimorioViewScheda = {
     mount, toggleEditMode, setMobileSection, switchTab, updateIdentity, updateLevel,
-    handlePortraitUpload, removePortrait, updateVital, updateVitalText, adjustHp, toggleInspiration,
+    handlePortraitUpload, removePortrait, updateVital, updateVitalText, adjustHp,
+    openHpKeypadSheet, _kpTap, _kpApply, toggleDeathPip, resetDeathSaves, rollDeathSave,
+    openXpSheet, confirmAddXp, levelUpNow, applyActionPreset, toggleInspiration,
     updateAbility, updateSaveExtra, toggleSaveProf, cycleSkillProf, openConditionModal,
     quickCondition, addCondition, removeCondition, onActionSearch, setActionFilter,
     openActionModal, deleteAction, executeAction, toggleSheetSlot, openFeatureModal, deleteFeature, handleRest

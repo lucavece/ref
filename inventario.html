@@ -64,6 +64,14 @@
       </div>
       <form id="item-form" class="stack-md">
         <input type="hidden" id="it-id">
+        <div class="row-wrap">
+          <span class="t-label-sm c-muted">PRESET 5E:</span>
+          <button type="button" onclick="applyItemPreset('pozione')" class="chip-filter">Pozione Guarigione</button>
+          <button type="button" onclick="applyItemPreset('pozione_sup')" class="chip-filter">Pozione Superiore</button>
+          <button type="button" onclick="applyItemPreset('torcia')" class="chip-filter">Torcia</button>
+          <button type="button" onclick="applyItemPreset('razioni')" class="chip-filter">Razioni (5g)</button>
+          <button type="button" onclick="applyItemPreset('corda')" class="chip-filter">Corda 15m</button>
+        </div>
         <div class="form-grid-3">
           <div class="stack-xs" style="grid-column:span 2;">
             <label for="it-name" class="t-label-sm c-muted">NOME OGGETTO *</label>
@@ -439,8 +447,30 @@
 
     async function addGold(delta) {
       char.coins.mo = Math.max(0, (parseInt(char.coins.mo, 10) || 0) + delta);
+      Grimorio.sfx.coin();
       await persist();
       renderPage();
+    }
+
+    function applyItemPreset(kind) {
+      const presets = {
+        pozione: { name: 'Pozione di Guarigione', cat: 'consumabile', qty: 1, w: 0.2, val: '50 MO', rar: 'Comune', props: 'Azione', formula: '2d4 + 2 PF', desc: 'Recupera 2d4 + 2 Punti Ferita quando bevuta.' },
+        pozione_sup: { name: 'Pozione di Guarigione Superiore', cat: 'consumabile', qty: 1, w: 0.2, val: '150 MO', rar: 'Non Comune', props: 'Azione', formula: '4d4 + 4 PF', desc: 'Recupera 4d4 + 4 Punti Ferita quando bevuta.' },
+        torcia: { name: 'Torcia', cat: 'zaino', qty: 5, w: 0.5, val: '1 MR', rar: 'Comune', props: 'Luce 6m / 12m (1 ora)', formula: '', desc: 'Illumina con luce intensa entro 6 metri e fioca per altri 6 metri.' },
+        razioni: { name: 'Razioni da Viaggio', cat: 'zaino', qty: 5, w: 1, val: '5 MA', rar: 'Comune', props: '1 giorno per razione', formula: '', desc: 'Cibo secco adatto a lunghi viaggi.' },
+        corda: { name: 'Corda di Canapa (15 m)', cat: 'zaino', qty: 1, w: 4.5, val: '1 MO', rar: 'Comune', props: '2 PF • CD 17 FOR per spezzare', formula: '', desc: 'Corda robusta da avventuriero.' }
+      };
+      const p = presets[kind];
+      if (!p) return;
+      document.getElementById('it-name').value = p.name;
+      document.getElementById('it-cat').value = p.cat;
+      document.getElementById('it-qty').value = p.qty;
+      document.getElementById('it-weight').value = p.w;
+      document.getElementById('it-value').value = p.val;
+      document.getElementById('it-rarity').value = p.rar;
+      document.getElementById('it-props').value = p.props;
+      document.getElementById('it-formula').value = p.formula;
+      document.getElementById('it-desc').value = p.desc;
     }
 
     function openCoinsModal() {
@@ -460,6 +490,7 @@
       await persist();
       closeModal('coins-modal');
       renderPage();
+      Grimorio.sfx.coin();
       Grimorio.showToast('Borsello Aggiornato', `${char.coins.mo} MO • ${char.coins.ma} MA • ${char.coins.mr} MR`, 'monetization_on', false);
     });
 

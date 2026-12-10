@@ -246,13 +246,15 @@
     const c = allCharacters.find(x => x.id === charId);
     if (!c) return;
     c.vitals.hp = Math.max(0, Math.min(c.vitals.maxHp, c.vitals.hp + delta));
+    if (c.vitals.hp > 0) c.deathSaves = { successes: 0, failures: 0 };
     Grimorio.haptic('tap');
+    if (delta < 0) Grimorio.sfx.damage(); else Grimorio.sfx.heal();
     await GrimorioDB.saveCharacter(c);
     render();
   }
   async function openMemberSheet(charId) { await GrimorioDB.setActiveCharacterId(charId); await GrimorioApp.navigate('scheda'); }
   async function updateMarchOrder(val) { party.marchOrder = val.trim(); await GrimorioDB.savePartyConfig(party); }
-  async function adjustCommonGold(delta) { party.commonGold = Math.max(0, (parseInt(party.commonGold, 10) || 0) + delta); Grimorio.haptic('tap'); await GrimorioDB.savePartyConfig(party); render(); }
+  async function adjustCommonGold(delta) { party.commonGold = Math.max(0, (parseInt(party.commonGold, 10) || 0) + delta); Grimorio.haptic('tap'); Grimorio.sfx.coin(); await GrimorioDB.savePartyConfig(party); render(); }
 
   function openWatchModal() {
     GrimorioApp.openModal(`

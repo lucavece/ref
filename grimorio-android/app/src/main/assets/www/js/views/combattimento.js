@@ -8,6 +8,28 @@
   let party = null;
   let combat = null;
   let activeCharId = null;
+  let turnSeconds = 0;
+  let turnTimerId = null;
+
+  function formatTimer(sec) {
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  function toggleTurnTimer() {
+    if (turnTimerId) { clearInterval(turnTimerId); turnTimerId = null; }
+    else {
+      turnTimerId = setInterval(() => {
+        turnSeconds++;
+        const el = document.getElementById('a-turn-timer');
+        if (el) el.textContent = formatTimer(turnSeconds);
+      }, 1000);
+    }
+    render();
+  }
+  function resetTurnTimer() {
+    turnSeconds = 0;
+    const el = document.getElementById('a-turn-timer');
+    if (el) el.textContent = '00:00';
+  }
 
   function getCharById(id) { return allCharacters.find(c => c.id === id) || null; }
 
@@ -89,7 +111,13 @@
 
       <section class="grid-vitals-5">
         <article class="card card-between">
-          <span class="t-label-sm c-muted">TURNO ATTUALE</span>
+          <div class="row-between">
+            <span class="t-label-sm c-muted">TURNO ATTUALE</span>
+            <button type="button" onclick="GrimorioViewCombattimento.toggleTurnTimer()" class="turn-timer-pill t-mono-sm">
+              <span class="material-symbols-outlined" style="font-size:15px">${turnTimerId ? 'pause' : 'timer'}</span>
+              <span id="a-turn-timer">${formatTimer(turnSeconds)}</span>
+            </button>
+          </div>
           <span class="t-title-lg c-primary">${activeComb ? Grimorio.escapeHtml(activeComb.name) : '—'}</span>
           <span class="t-body-sm c-muted">Round ${combat.round || 1}</span>
         </article>
@@ -130,10 +158,10 @@
             const conds = dbChar ? dbChar.conditions : (c.conditions || []);
 
             return `
-              <article class="card stack-sm${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
+              <article id="a-cb-card-${c.id}" class="card stack-sm${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
                 <div class="row-between">
                   <div class="row-sm" style="min-width:0;flex:1;">
-                    <div class="init-box t-mono-md">${c.init}</div>
+                    <button type="button" onclick="GrimorioViewCombattimento.editInit('${c.id}')" class="init-box t-mono-md" title="Modifica iniziativa">${c.init}</button>
                     ${avatar}
                     <div style="min-width:0;">
                       <div class="row-wrap">
@@ -141,7 +169,11 @@
                         ${roleBadge}
                         ${down ? '<span class="pill pill-sm pill-error t-label-sm">KO</span>' : ''}
                       </div>
-                      <div class="t-body-sm c-muted">CA <strong class="t-mono-sm c-surface">${st.ac}</strong>${c.note ? ` • ${Grimorio.escapeHtml(c.note)}` : ''}${conds.length ? ` • ${Grimorio.escapeHtml(conds.join(', '))}` : ''}</div>
+                      <div class="t-body-sm c-muted">CA <strong class="t-mono-sm c-surface">${st.ac}</strong>${c.note ? ` • ${Grimorio.escapeHtml(c.note)}` : ''}</div>
+                      <div class="row-wrap" style="margin-top:4px;">
+                        ${conds.map((tag, ci) => `<span class="pill pill-sm pill-warning t-label-sm${/conc\.?|concentrazione/i.test(tag) ? ' pill-conc-pulse' : ''}"><button type="button" onclick="Grimorio.openConditionInfo('${Grimorio.escapeHtml(tag).replace(/'/g, "\\'")}')">${Grimorio.escapeHtml(tag)}</button><button type="button" onclick="GrimorioViewCombattimento.removeCond('${c.id}', ${ci})" aria-label="Rimuovi" style="display:inline-flex;"><span class="material-symbols-outlined" style="font-size:13px">close</span></button></span>`).join('')}
+                        <button type="button" onclick="GrimorioViewCombattimento.openCondSheet('${c.id}')" class="t-label-sm c-primary">+ Stato</button>
+                      </div>
                     </div>
                   </div>
                   <button type="button" onclick="GrimorioViewCombattimento.removeCombatant('${c.id}')" class="icon-btn-sm icon-btn-danger" aria-label="Rimuovi"><span class="material-symbols-outlined">close</span></button>
@@ -306,7 +338,9 @@
     combat.activeTurn++;
     if (combat.activeTurn >= combat.combatants.length) { combat.activeTurn = 0; combat.round = (combat.round || 1) + 1; }
     combat.economy = { azione: true, bonus: true, reazione: true, movimento: false };
+    resetTurnTimer();
     Grimorio.haptic('tap');
+    Grimorio.sfx.round();
     await saveCombat();
     render();
   }
@@ -314,7 +348,9 @@
     if (!combat.combatants.length) return;
     combat.activeTurn--;
     if (combat.activeTurn < 0) { combat.activeTurn = combat.combatants.length - 1; combat.round = Math.max(1, (combat.round || 1) - 1); }
+    resetTurnTimer();
     Grimorio.haptic('tap');
+    Grimorio.sfx.round();
     await saveCombat();
     render();
   }
@@ -322,14 +358,95 @@
   async function adjustHp(combId, delta) {
     const c = combat.combatants.find(x => x.id === combId);
     if (!c) return;
+    const cardEl = document.getElementById(`a-cb-card-${combId}`);
+    let conds = c.conditions || [];
     if (c.characterId) {
       const ch = getCharById(c.characterId);
-      if (ch) { ch.vitals.hp = Math.max(0, Math.min(ch.vitals.maxHp, ch.vitals.hp + delta)); await GrimorioDB.saveCharacter(ch); }
+      if (ch) {
+        conds = ch.conditions || [];
+        ch.vitals.hp = Math.max(0, Math.min(ch.vitals.maxHp, ch.vitals.hp + delta));
+        if (ch.vitals.hp > 0) ch.deathSaves = { successes: 0, failures: 0 };
+        await GrimorioDB.saveCharacter(ch);
+      }
     } else {
       c.hp = Math.max(0, Math.min(c.maxHp, c.hp + delta));
       await saveCombat();
     }
-    Grimorio.haptic('tap');
+    Grimorio.haptic(delta < 0 ? 'tap' : 'tap');
+    if (delta < 0) Grimorio.sfx.damage(); else Grimorio.sfx.heal();
+
+    if (delta < 0 && conds.some(t => /conc\.?|concentrazione/i.test(t))) {
+      const dc = Math.max(10, Math.floor(Math.abs(delta) / 2));
+      Grimorio.haptic('alert');
+      Grimorio.showToast('Controllo Concentrazione', `${c.name}: TS Costituzione CD ${dc}`, 'psychology_alt', false);
+      combat.log = combat.log || [];
+      combat.log.unshift(`<strong>${Grimorio.escapeHtml(c.name)}</strong> deve superare TS Concentrazione (<strong class="t-mono-sm c-warning">CD ${dc}</strong>).`);
+      if (combat.log.length > 20) combat.log.pop();
+      await saveCombat();
+    }
+    render();
+    Grimorio.spawnFloatDelta(document.getElementById(`a-cb-card-${combId}`) || cardEl, delta);
+  }
+
+  function editInit(combId) {
+    const c = combat.combatants.find(x => x.id === combId);
+    if (!c) return;
+    GrimorioApp.openSheet(`
+      <div class="row-between"><h2 class="t-headline-md c-surface">Iniziativa: ${Grimorio.escapeHtml(c.name)}</h2><button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()"><span class="material-symbols-outlined">close</span></button></div>
+      <div class="stack-xs"><label class="t-label-sm c-muted">PUNTEGGIO INIZIATIVA</label><input id="a-cb-init" type="number" min="-5" max="40" value="${c.init}" class="input-field t-mono-lg" style="text-align:center;"></div>
+      <button type="button" class="btn btn-primary btn-full" onclick="GrimorioViewCombattimento.saveInit('${c.id}')">Aggiorna e Ordina</button>
+    `);
+  }
+  async function saveInit(combId) {
+    const c = combat.combatants.find(x => x.id === combId);
+    const val = parseInt(document.getElementById('a-cb-init')?.value, 10);
+    if (c && !Number.isNaN(val)) {
+      c.init = val;
+      combat.combatants.sort((a, b) => b.init - a.init);
+      await saveCombat();
+    }
+    GrimorioApp.closeSheet();
+    render();
+  }
+
+  function openCondSheet(combId) {
+    const c = combat.combatants.find(x => x.id === combId);
+    if (!c) return;
+    const presets = ['Concentrazione', 'Prono', 'Avvelenato', 'Spaventato', 'Paralizzato', 'Stordito', 'Accecato', 'Afferrato', 'Trattenuto', 'Invisibile'];
+    GrimorioApp.openSheet(`
+      <div class="row-between"><h2 class="t-headline-md c-surface">Stato: ${Grimorio.escapeHtml(c.name)}</h2><button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()"><span class="material-symbols-outlined">close</span></button></div>
+      <div class="row-xs">
+        <input id="a-cb-cond-inp" type="text" placeholder="Stato personalizzato..." class="input-field">
+        <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewCombattimento.addCond('${c.id}')">Aggiungi</button>
+      </div>
+      <div class="row-wrap">${presets.map(p => `<button type="button" class="chip-filter" onclick="GrimorioViewCombattimento.addCond('${c.id}', '${p}')">${p}</button>`).join('')}</div>
+    `);
+  }
+  async function addCond(combId, preset = '') {
+    const c = combat.combatants.find(x => x.id === combId);
+    const val = (preset || document.getElementById('a-cb-cond-inp')?.value || '').trim();
+    if (!c || !val) return;
+    if (c.characterId) {
+      const ch = getCharById(c.characterId);
+      if (ch) { ch.conditions = ch.conditions || []; if (!ch.conditions.includes(val)) ch.conditions.push(val); await GrimorioDB.saveCharacter(ch); }
+    } else {
+      c.conditions = c.conditions || [];
+      if (!c.conditions.includes(val)) c.conditions.push(val);
+      await saveCombat();
+    }
+    GrimorioApp.closeSheet();
+    render();
+  }
+  async function removeCond(combId, idx) {
+    const c = combat.combatants.find(x => x.id === combId);
+    if (!c) return;
+    if (c.characterId) {
+      const ch = getCharById(c.characterId);
+      if (ch && ch.conditions) { ch.conditions.splice(idx, 1); await GrimorioDB.saveCharacter(ch); }
+    } else if (c.conditions) {
+      c.conditions.splice(idx, 1);
+      await saveCombat();
+    }
     render();
   }
   async function removeCombatant(combId) {
@@ -381,6 +498,7 @@
   window.GrimorioViewCombattimento = {
     mount, updateEncounterName, openCombatantModal, _onSourceChange, _rollInit,
     importParty, sortByInitiative, clearEncounter, nextTurn, prevTurn, toggleEconomy,
-    adjustHp, removeCombatant, runQuickAction
+    adjustHp, removeCombatant, runQuickAction, toggleTurnTimer, editInit, saveInit,
+    openCondSheet, addCond, removeCond
   };
 })();

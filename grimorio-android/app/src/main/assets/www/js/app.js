@@ -21,6 +21,9 @@
   let diceMode = 'normal'; // 'normal' | 'adv' | 'dis'
   let pendingPortraitDataUrl = '';
   let createCharCallback = null;
+  let lastBackPressTs = 0;
+  let longPressTimer = null;
+  let suppressNextClick = false;
 
   function isMobileViewport() {
     return window.innerWidth < 720;
@@ -182,6 +185,16 @@
                 <span>Stampa</span>
               </button>
             </div>
+            <div class="sidebar-action-row">
+              <button type="button" class="sidebar-btn-leather" onclick="Grimorio.toggleSfx()">
+                <span class="material-symbols-outlined" style="font-size:15px">${Grimorio.isSfxEnabled() ? 'volume_up' : 'volume_off'}</span>
+                <span>${Grimorio.isSfxEnabled() ? 'Audio On' : 'Muto'}</span>
+              </button>
+              <button type="button" class="sidebar-btn-leather" onclick="Grimorio.toggleKeepScreenOn()">
+                <span class="material-symbols-outlined" style="font-size:15px">${Grimorio.isKeepScreenOn() ? 'light_mode' : 'bedtime'}</span>
+                <span>${Grimorio.isKeepScreenOn() ? 'Schermo On' : 'Auto Off'}</span>
+              </button>
+            </div>
             <div class="sidebar-box">
               <div class="row-between">
                 <span class="t-label-sm" style="color:var(--leather-muted);">LANCIO RAPIDO</span>
@@ -232,7 +245,10 @@
     const root = document.getElementById('view-root');
     const mod = getViewModule(currentRoute);
     if (mod && typeof mod.mount === 'function') {
+      root.classList.remove('view-enter');
       await mod.mount(root);
+      void root.offsetWidth;
+      root.classList.add('view-enter');
     }
   }
 
@@ -245,7 +261,54 @@
     renderShell();
   }
 
-  // ---------------- Bottom Sheets & Modals Layer ----------------
+  // ---------------- Bottom Sheets (with Real Touch Swipe-to-Dismiss) & Modals ----------------
+  function attachSwipeDismiss(backdropEl, sheetEl) {
+    if (!sheetEl) return;
+    let startY = 0;
+    let deltaY = 0;
+    let dragging = false;
+
+    sheetEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (sheetEl.scrollTop > 2) return;
+      startY = e.touches[0].clientY;
+      deltaY = 0;
+      dragging = true;
+    }, { passive: true });
+
+    sheetEl.addEventListener('touchmove', (e) => {
+      if (!dragging) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0) {
+        deltaY = dy;
+        sheetEl.classList.add('dragging');
+        sheetEl.style.transform = `translateY(${dy}px)`;
+        const opacity = Math.max(0.15, 0.64 - dy / 520);
+        backdropEl.style.background = `rgba(10, 6, 3, ${opacity.toFixed(2)})`;
+      } else {
+        dragging = false;
+        sheetEl.classList.remove('dragging');
+        sheetEl.style.transform = '';
+      }
+    }, { passive: true });
+
+    sheetEl.addEventListener('touchend', () => {
+      if (!dragging) return;
+      dragging = false;
+      sheetEl.classList.remove('dragging');
+      if (deltaY > 88) {
+        sheetEl.style.transition = 'transform 160ms ease-out';
+        sheetEl.style.transform = 'translateY(100%)';
+        setTimeout(() => closeSheet(), 155);
+      } else {
+        sheetEl.style.transition = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)';
+        sheetEl.style.transform = '';
+        backdropEl.style.background = '';
+        setTimeout(() => { sheetEl.style.transition = ''; }, 170);
+      }
+    });
+  }
+
   function openSheet(innerHtml, sheetId = 'active-sheet') {
     const layer = document.getElementById('sheet-layer');
     layer.innerHTML = `
@@ -256,6 +319,9 @@
         </div>
       </div>
     `;
+    const bd = layer.querySelector('.sheet-backdrop');
+    const sh = layer.querySelector('.bottom-sheet');
+    attachSwipeDismiss(bd, sh);
   }
 
   function closeSheet() {
@@ -285,7 +351,7 @@
     closeSheet();
   }
 
-  // Native Android Back Button Handler (invoked by MainActivity.kt)
+  // Native Android Back Button Handler with Double-Back Exit Confirmation
   function handleAndroidBack() {
     const modalLayer = document.getElementById('modal-layer');
     if (modalLayer && modalLayer.innerHTML.trim() !== '') {
@@ -306,7 +372,80 @@
       navigate('scheda', { skipStack: true });
       return 'handled';
     }
+    const now = Date.now();
+    if (now - lastBackPressTs > 2000) {
+      lastBackPressTs = now;
+      Grimorio.showToast('Uscita', 'Premi ancora Indietro per chiudere Grimorio', 'exit_to_app', false);
+      return 'handled';
+    }
     return 'exit';
+  }
+
+  // Contextual Advantage / Disadvantage Sheet (Long-Press or Right-Click)
+  function openRollModeSheet(label, mod = 0) {
+    const m = parseInt(mod, 10) || 0;
+    const safeLbl = Grimorio.escapeHtml(label).replace(/'/g, "\\'");
+    Grimorio.haptic('heavy');
+    openSheet(`
+      <div class="row-between">
+        <div>
+          <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(label)}</h2>
+          <p class="t-body-sm c-muted">Modificatore: <strong class="t-mono-sm c-primary">${Grimorio.rules.formatSigned(m)}</strong> • Scegli modalità tiro</p>
+        </div>
+        <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="stack-sm">
+        <button type="button" class="btn btn-primary btn-full" onclick="GrimorioApp.closeSheet(); Grimorio.rollD20('${safeLbl}', ${m}, 'adv')">
+          <span class="material-symbols-outlined">trending_up</span>
+          <span>Tira con Vantaggio (2d20 ↑)</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-full" onclick="GrimorioApp.closeSheet(); Grimorio.rollD20('${safeLbl}', ${m}, 'normal')">
+          <span class="material-symbols-outlined">casino</span>
+          <span>Tiro Normale (1d20 ${Grimorio.rules.formatSigned(m)})</span>
+        </button>
+        <button type="button" class="btn btn-danger btn-full" onclick="GrimorioApp.closeSheet(); Grimorio.rollD20('${safeLbl}', ${m}, 'dis')">
+          <span class="material-symbols-outlined">trending_down</span>
+          <span>Tira con Svantaggio (2d20 ↓)</span>
+        </button>
+      </div>
+    `);
+  }
+
+  function bindGlobalLongPressAndKeys() {
+    document.addEventListener('touchstart', (e) => {
+      const target = e.target.closest('[data-roll-label]');
+      if (!target) return;
+      clearTimeout(longPressTimer);
+      suppressNextClick = false;
+      longPressTimer = setTimeout(() => {
+        suppressNextClick = true;
+        openRollModeSheet(target.dataset.rollLabel, parseInt(target.dataset.rollMod, 10) || 0);
+      }, 420);
+    }, { passive: true });
+
+    const cancelLongPress = () => clearTimeout(longPressTimer);
+    document.addEventListener('touchmove', cancelLongPress, { passive: true });
+    document.addEventListener('touchend', cancelLongPress, { passive: true });
+    document.addEventListener('touchcancel', cancelLongPress, { passive: true });
+
+    document.addEventListener('click', (e) => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    document.addEventListener('contextmenu', (e) => {
+      const target = e.target.closest('[data-roll-label]');
+      if (!target) return;
+      e.preventDefault();
+      openRollModeSheet(target.dataset.rollLabel, parseInt(target.dataset.rollMod, 10) || 0);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllOverlays();
+    });
   }
 
   // ---------------- Global Sheets: More, Themes, Character Switcher, Dice ----------------
@@ -347,6 +486,24 @@
         <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); Grimorio.printPage('${currentRoute}')">
           <span class="material-symbols-outlined c-primary">print</span>
           <span class="t-label-sm">Stampa / PDF</span>
+        </button>
+      </div>
+
+      <div class="stack-xs">
+        <div class="t-label-sm c-primary">IMPOSTAZIONI AL TAVOLO</div>
+        <button type="button" class="setting-toggle-row" onclick="Grimorio.toggleKeepScreenOn(); GrimorioApp.openMoreSheet()">
+          <span class="row-sm">
+            <span class="material-symbols-outlined c-primary">${Grimorio.isKeepScreenOn() ? 'light_mode' : 'bedtime'}</span>
+            <span><strong class="t-title-md c-surface" style="display:block;">Mantieni schermo acceso</strong><span class="t-body-sm c-muted">Impedisce lo standby durante le sessioni</span></span>
+          </span>
+          <span class="setting-pill ${Grimorio.isKeepScreenOn() ? 'on' : 'off'}">${Grimorio.isKeepScreenOn() ? 'ATTIVO' : 'OFF'}</span>
+        </button>
+        <button type="button" class="setting-toggle-row" onclick="Grimorio.toggleSfx(); GrimorioApp.openMoreSheet()">
+          <span class="row-sm">
+            <span class="material-symbols-outlined c-primary">${Grimorio.isSfxEnabled() ? 'volume_up' : 'volume_off'}</span>
+            <span><strong class="t-title-md c-surface" style="display:block;">Audio procedurale</strong><span class="t-body-sm c-muted">Suoni sintetizzati per dadi, slot e round</span></span>
+          </span>
+          <span class="setting-pill ${Grimorio.isSfxEnabled() ? 'on' : 'off'}">${Grimorio.isSfxEnabled() ? 'ON' : 'MUTO'}</span>
         </button>
       </div>
 
@@ -487,13 +644,24 @@
       </div>
 
       <div class="dice-sheet-grid">
-        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(4)">d4</button>
-        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(6)">d6</button>
-        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(8)">d8</button>
-        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(10)">d10</button>
-        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(12)">d12</button>
-        <button type="button" class="dice-big-btn primary" style="grid-column:span 2;" onclick="GrimorioApp._rollTrayDie(20)">d20 ${diceMod !== 0 ? Grimorio.rules.formatSigned(diceMod) : ''}</button>
-        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(100)">d100</button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(4)">${Grimorio.getDieSvg(4)}<span>d4</span></button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(6)">${Grimorio.getDieSvg(6)}<span>d6</span></button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(8)">${Grimorio.getDieSvg(8)}<span>d8</span></button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(10)">${Grimorio.getDieSvg(10)}<span>d10</span></button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(12)">${Grimorio.getDieSvg(12)}<span>d12</span></button>
+        <button type="button" class="dice-big-btn primary" style="grid-column:span 2;" onclick="GrimorioApp._rollTrayDie(20)">${Grimorio.getDieSvg(20)}<span>d20 ${diceMod !== 0 ? Grimorio.rules.formatSigned(diceMod) : ''}</span></button>
+        <button type="button" class="dice-big-btn" onclick="GrimorioApp._rollTrayDie(100)">${Grimorio.getDieSvg(10)}<span>d100</span></button>
+      </div>
+
+      <div class="sub-panel stack-xs">
+        <span class="t-label-sm c-muted">FORMULA RAPIDA</span>
+        <div class="row-xs">
+          <input id="dice-custom-expr" type="text" placeholder="Es. 2d6 + 4 o 8d6" class="input-field t-mono-md" onkeydown="if(event.key==='Enter'){event.preventDefault();GrimorioApp._rollCustomFormula();}">
+          <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioApp._rollCustomFormula()">Tira</button>
+        </div>
+        <div class="chips-scroll">
+          ${['2d6', '3d6', '4d6', '2d8', '8d6'].map(f => `<button type="button" class="chip-filter t-mono-sm" onclick="GrimorioApp._rollCustomFormula('${f}')">${f}</button>`).join('')}
+        </div>
       </div>
 
       <div class="sub-panel stack-xs">
@@ -525,6 +693,13 @@
     } else {
       Grimorio.rollFormula(`Lancio d${sides}`, 1, sides, diceMod);
     }
+    openDiceSheet();
+  }
+
+  function _rollCustomFormula(preset = '') {
+    const expr = (preset || document.getElementById('dice-custom-expr')?.value || '').trim();
+    if (!expr) return;
+    Grimorio.rollDiceExpression(`Formula ${expr}`, expr);
     openDiceSheet();
   }
 
@@ -689,6 +864,7 @@
 
   // ---------------- Bootstrap ----------------
   function init() {
+    bindGlobalLongPressAndKeys();
     window.addEventListener('hashchange', () => {
       const h = (window.location.hash || '').replace('#', '');
       if (ROUTES.some(r => r.id === h) && h !== currentRoute) {
@@ -724,10 +900,12 @@
     openCharacterSwitcherSheet,
     selectActiveCharacter,
     openDiceSheet,
+    openRollModeSheet,
     _adjustDiceMod,
     _setDiceMod,
     _setDiceMode,
     _rollTrayDie,
+    _rollCustomFormula,
     openCreateCharacterModal,
     _applyCreateStats,
     _rollCreateStats

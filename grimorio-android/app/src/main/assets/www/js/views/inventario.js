@@ -246,7 +246,7 @@
 
   function onSearch(v) { searchQuery = v; renderListAndInspector(); }
   function setFilter(f) { currentFilter = f; render(); }
-  async function addGold(delta) { char.coins.mo = Math.max(0, (parseInt(char.coins.mo, 10) || 0) + delta); Grimorio.haptic('tap'); await persist(); render(); }
+  async function addGold(delta) { char.coins.mo = Math.max(0, (parseInt(char.coins.mo, 10) || 0) + delta); Grimorio.haptic('tap'); Grimorio.sfx.coin(); await persist(); render(); }
 
   function openCoinsModal() {
     GrimorioApp.openModal(`
@@ -276,6 +276,7 @@
       await persist();
       GrimorioApp.closeModal();
       render();
+      Grimorio.sfx.coin();
       Grimorio.showToast('Borsello', `${char.coins.mo} MO • ${char.coins.ma} MA • ${char.coins.mr} MR`, 'monetization_on', false);
     });
   }
@@ -290,6 +291,13 @@
       </div>
       <form id="m-item-form" class="stack-md">
         <input type="hidden" id="it-id" value="${it ? it.id : ''}">
+        <div class="chips-scroll">
+          <button type="button" class="chip-filter" onclick="GrimorioViewInventario.applyPreset('pozione')">Pozione 2d4+2</button>
+          <button type="button" class="chip-filter" onclick="GrimorioViewInventario.applyPreset('pozione_sup')">Pozione Sup.</button>
+          <button type="button" class="chip-filter" onclick="GrimorioViewInventario.applyPreset('torcia')">Torcia</button>
+          <button type="button" class="chip-filter" onclick="GrimorioViewInventario.applyPreset('razioni')">Razioni</button>
+          <button type="button" class="chip-filter" onclick="GrimorioViewInventario.applyPreset('corda')">Corda 15m</button>
+        </div>
         <div class="form-grid-2">
           <div class="stack-xs"><label class="t-label-sm c-muted">NOME *</label><input id="it-name" type="text" required value="${Grimorio.escapeHtml(it?.name || '')}" class="input-field"></div>
           <div class="stack-xs"><label class="t-label-sm c-muted">CATEGORIA</label><select id="it-cat" class="input-field"><option value="combattimento" ${it?.category === 'combattimento' ? 'selected' : ''}>Armi &amp; Armature</option><option value="consumabile" ${it?.category === 'consumabile' ? 'selected' : ''}>Pozioni &amp; Consumabili</option><option value="magico" ${it?.category === 'magico' ? 'selected' : ''}>Oggetti Magici</option><option value="zaino" ${it?.category === 'zaino' ? 'selected' : ''}>Zaino &amp; Varie</option></select></div>
@@ -415,8 +423,29 @@
     render();
   }
 
+  function applyPreset(kind) {
+    const presets = {
+      pozione: { name: 'Pozione di Guarigione', cat: 'consumabile', qty: 1, w: 0.2, val: '50 MO', rar: 'Comune', props: 'Azione', formula: '2d4 + 2 PF', desc: 'Recupera 2d4 + 2 Punti Ferita.' },
+      pozione_sup: { name: 'Pozione Superiore', cat: 'consumabile', qty: 1, w: 0.2, val: '150 MO', rar: 'Non Comune', props: 'Azione', formula: '4d4 + 4 PF', desc: 'Recupera 4d4 + 4 Punti Ferita.' },
+      torcia: { name: 'Torcia', cat: 'zaino', qty: 5, w: 0.5, val: '1 MR', rar: 'Comune', props: 'Luce 6m / 12m', formula: '', desc: 'Illumina per 1 ora.' },
+      razioni: { name: 'Razioni da Viaggio', cat: 'zaino', qty: 5, w: 1, val: '5 MA', rar: 'Comune', props: '1 giorno', formula: '', desc: 'Cibo secco da viaggio.' },
+      corda: { name: 'Corda di Canapa (15 m)', cat: 'zaino', qty: 1, w: 4.5, val: '1 MO', rar: 'Comune', props: '2 PF • CD 17 FOR', formula: '', desc: 'Corda robusta da avventuriero.' }
+    };
+    const p = presets[kind];
+    if (!p) return;
+    document.getElementById('it-name').value = p.name;
+    document.getElementById('it-cat').value = p.cat;
+    document.getElementById('it-qty').value = p.qty;
+    document.getElementById('it-weight').value = p.w;
+    document.getElementById('it-value').value = p.val;
+    document.getElementById('it-rarity').value = p.rar;
+    document.getElementById('it-props').value = p.props;
+    document.getElementById('it-formula').value = p.formula;
+    document.getElementById('it-desc').value = p.desc;
+  }
+
   window.GrimorioViewInventario = {
     mount, selectItem, onSearch, setFilter, addGold, openCoinsModal,
-    openItemModal, deleteItem, adjustQty, toggleEquip, toggleAttune, useConsumable
+    openItemModal, applyPreset, deleteItem, adjustQty, toggleEquip, toggleAttune, useConsumable
   };
 })();

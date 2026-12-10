@@ -90,6 +90,34 @@
     let party = null;
     let combat = null;
     let activeCharId = null;
+    let turnSeconds = 0;
+    let turnTimerId = null;
+
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function toggleTurnTimer() {
+      if (turnTimerId) {
+        clearInterval(turnTimerId);
+        turnTimerId = null;
+      } else {
+        turnTimerId = setInterval(() => {
+          turnSeconds++;
+          const el = document.getElementById('turn-timer-val');
+          if (el) el.textContent = formatTimer(turnSeconds);
+        }, 1000);
+      }
+      renderCombat();
+    }
+
+    function resetTurnTimer() {
+      turnSeconds = 0;
+      const el = document.getElementById('turn-timer-val');
+      if (el) el.textContent = '00:00';
+    }
 
     function closeModal(id) {
       document.getElementById(id).hidden = true;
@@ -195,7 +223,13 @@
         <!-- Encounter & Economy Strip -->
         <section aria-label="Stato del combattimento" class="grid-metrics-4">
           <article class="card card-between">
-            <span class="t-label-sm c-muted">ROUND ATTUALE</span>
+            <div class="row-between">
+              <span class="t-label-sm c-muted">ROUND ATTUALE</span>
+              <button type="button" onclick="toggleTurnTimer()" class="turn-timer-pill t-mono-sm" title="Avvia/Pausa timer di turno">
+                <span class="material-symbols-outlined" style="font-size:14px">${turnTimerId ? 'pause' : 'timer'}</span>
+                <span id="turn-timer-val">${formatTimer(turnSeconds)}</span>
+              </button>
+            </div>
             <span class="t-mono-lg c-primary">Round ${combat.round || 1}</span>
             <span class="t-body-sm c-muted">${activeComb ? `Turno di: ${Grimorio.escapeHtml(activeComb.name)}` : 'Nessun combattente'}</span>
           </article>
@@ -243,15 +277,16 @@
               const conds = dbChar ? dbChar.conditions : (c.conditions || []);
 
               return `
-                <article class="card row-between${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
+                <article id="cb-card-${c.id}" class="card row-between${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
                   <div class="row-md" style="min-width:0;flex:1;">
-                    <div class="init-box t-mono-md" title="Iniziativa">${c.init}</div>
+                    <button type="button" onclick="editCombatantInit('${c.id}')" class="init-box init-box-btn t-mono-md" title="Clicca per modificare l'iniziativa">${c.init}</button>
                     ${avatarHtml}
                     <div style="min-width:0;">
                       <div class="row-wrap">
                         <h2 class="t-title-md c-surface">${Grimorio.escapeHtml(c.name)}</h2>
                         ${roleBadge}
-                        ${conds.map(tag => `<span class="pill pill-sm pill-warning t-label-sm">${Grimorio.escapeHtml(tag)}</span>`).join('')}
+                        ${conds.map((tag, ci) => `<span class="pill pill-sm pill-warning t-label-sm cond-chip-btn${/conc\.?|concentrazione/i.test(tag) ? ' pill-conc-pulse' : ''}"><button type="button" onclick="Grimorio.openConditionInfo('${Grimorio.escapeHtml(tag).replace(/'/g, "\\'")}')">${Grimorio.escapeHtml(tag)}</button><button type="button" onclick="removeCombatantCond('${c.id}', ${ci})" aria-label="Rimuovi stato" style="display:inline-flex;"><span class="material-symbols-outlined" style="font-size:13px">close</span></button></span>`).join('')}
+                        <button type="button" onclick="openCombatantCondModal('${c.id}')" class="t-label-sm c-primary" title="Aggiungi condizione">+ Stato</button>
                         ${down ? '<span class="pill pill-sm pill-error t-label-sm">Sconfitto</span>' : ''}
                       </div>
                       <div class="t-body-sm c-muted" style="margin-top:2px;">
@@ -468,6 +503,8 @@
         combat.round = (combat.round || 1) + 1;
       }
       combat.economy = { azione: true, bonus: true, reazione: true, movimento: false };
+      resetTurnTimer();
+      Grimorio.sfx.round();
       await saveCombat();
       renderCombat();
     }
@@ -479,6 +516,8 @@
         combat.activeTurn = combat.combatants.length - 1;
         combat.round = Math.max(1, (combat.round || 1) - 1);
       }
+      resetTurnTimer();
+      Grimorio.sfx.round();
       await saveCombat();
       renderCombat();
     }
@@ -493,14 +532,115 @@
     async function adjustHp(combId, delta) {
       const c = combat.combatants.find(x => x.id === combId);
       if (!c) return;
+      const cardEl = document.getElementById(`cb-card-${combId}`);
+      let conds = c.conditions || [];
       if (c.characterId) {
         const ch = getCharById(c.characterId);
         if (ch) {
+          conds = ch.conditions || [];
           ch.vitals.hp = Math.max(0, Math.min(ch.vitals.maxHp, ch.vitals.hp + delta));
+          if (ch.vitals.hp > 0) ch.deathSaves = { successes: 0, failures: 0 };
           await GrimorioDB.saveCharacter(ch);
         }
       } else {
         c.hp = Math.max(0, Math.min(c.maxHp, c.hp + delta));
+        await saveCombat();
+      }
+      if (delta < 0) Grimorio.sfx.damage(); else Grimorio.sfx.heal();
+
+      if (delta < 0 && conds.some(t => /conc\.?|concentrazione/i.test(t))) {
+        const dc = Math.max(10, Math.floor(Math.abs(delta) / 2));
+        Grimorio.showToast('Controllo Concentrazione', `${c.name}: TS Costituzione CD ${dc}`, 'psychology_alt', false);
+        combat.log = combat.log || [];
+        combat.log.unshift(`<strong>${Grimorio.escapeHtml(c.name)}</strong> deve superare un TS Concentrazione (<strong class="t-mono-sm c-warning">CD ${dc}</strong>).`);
+        if (combat.log.length > 20) combat.log.pop();
+        await saveCombat();
+      }
+
+      renderCombat();
+      Grimorio.spawnFloatDelta(document.getElementById(`cb-card-${combId}`) || cardEl, delta);
+    }
+
+    function editCombatantInit(combId) {
+      const c = combat.combatants.find(x => x.id === combId);
+      if (!c) return;
+      Grimorio.openUtilityModal(`
+        <div class="row-between">
+          <h2 class="t-headline-md c-surface">Iniziativa: ${Grimorio.escapeHtml(c.name)}</h2>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="stack-xs">
+          <label for="cb-inline-init" class="t-label-sm c-muted">NUOVO PUNTEGGIO INIZIATIVA</label>
+          <input id="cb-inline-init" type="number" min="-5" max="40" value="${c.init}" class="input-field t-mono-lg" style="text-align:center;">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="Grimorio.closeUtilityModal()" class="btn btn-secondary">Annulla</button>
+          <button type="button" onclick="saveCombatantInit('${c.id}')" class="btn btn-primary">Aggiorna e Ordina</button>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('cb-inline-init')?.focus(), 40);
+    }
+
+    async function saveCombatantInit(combId) {
+      const c = combat.combatants.find(x => x.id === combId);
+      if (!c) return;
+      const val = parseInt(document.getElementById('cb-inline-init')?.value, 10);
+      if (!Number.isNaN(val)) {
+        c.init = val;
+        combat.combatants.sort((a, b) => b.init - a.init);
+        await saveCombat();
+      }
+      Grimorio.closeUtilityModal();
+      renderCombat();
+    }
+
+    function openCombatantCondModal(combId) {
+      const c = combat.combatants.find(x => x.id === combId);
+      if (!c) return;
+      const presets = ['Concentrazione', 'Prono', 'Avvelenato', 'Spaventato', 'Paralizzato', 'Stordito', 'Accecato', 'Afferrato', 'Trattenuto', 'Invisibile'];
+      Grimorio.openUtilityModal(`
+        <div class="row-between">
+          <h2 class="t-headline-md c-surface">Stato per ${Grimorio.escapeHtml(c.name)}</h2>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="row-xs">
+          <input id="cb-cond-inp" type="text" placeholder="Stato personalizzato..." class="input-field" onkeydown="if(event.key==='Enter'){event.preventDefault();addCombatantCond('${c.id}');}">
+          <button type="button" onclick="addCombatantCond('${c.id}')" class="btn btn-primary btn-sm">Aggiungi</button>
+        </div>
+        <div class="row-wrap">
+          ${presets.map(p => `<button type="button" onclick="addCombatantCond('${c.id}', '${p}')" class="chip-filter">${p}</button>`).join('')}
+        </div>
+      `);
+    }
+
+    async function addCombatantCond(combId, preset = '') {
+      const c = combat.combatants.find(x => x.id === combId);
+      const val = (preset || document.getElementById('cb-cond-inp')?.value || '').trim();
+      if (!c || !val) return;
+      if (c.characterId) {
+        const ch = getCharById(c.characterId);
+        if (ch) {
+          ch.conditions = ch.conditions || [];
+          if (!ch.conditions.includes(val)) ch.conditions.push(val);
+          await GrimorioDB.saveCharacter(ch);
+        }
+      } else {
+        c.conditions = c.conditions || [];
+        if (!c.conditions.includes(val)) c.conditions.push(val);
+        await saveCombat();
+      }
+      Grimorio.closeUtilityModal();
+      renderCombat();
+    }
+
+    async function removeCombatantCond(combId, idx) {
+      const c = combat.combatants.find(x => x.id === combId);
+      if (!c) return;
+      if (c.characterId) {
+        const ch = getCharById(c.characterId);
+        if (ch && ch.conditions) { ch.conditions.splice(idx, 1); await GrimorioDB.saveCharacter(ch); }
+      } else if (c.conditions) {
+        c.conditions.splice(idx, 1);
         await saveCombat();
       }
       renderCombat();

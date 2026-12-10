@@ -69,7 +69,14 @@
       xp: parseInt(overrides.xp, 10) || 0,
       xpNext: XP_THRESHOLDS[Math.min(level, 19)] || 355000,
       hitDice: overrides.hitDice || `${level}d8`,
+      hitDiceRemaining: overrides.hitDiceRemaining != null
+        ? Math.max(0, Math.min(level, parseInt(overrides.hitDiceRemaining, 10) || 0))
+        : level,
       portrait: overrides.portrait || '',
+      deathSaves: {
+        successes: Math.max(0, Math.min(3, parseInt(overrides.deathSaves?.successes, 10) || 0)),
+        failures: Math.max(0, Math.min(3, parseInt(overrides.deathSaves?.failures, 10) || 0))
+      },
       vitals: {
         hp: overrides.hp != null ? Math.max(0, Math.min(maxHp, parseInt(overrides.hp, 10))) : maxHp,
         maxHp,
@@ -120,6 +127,8 @@
       level: raw.level,
       xp: raw.xp,
       hitDice: raw.hitDice,
+      hitDiceRemaining: raw.hitDiceRemaining,
+      deathSaves: raw.deathSaves,
       portrait: raw.portrait,
       maxHp: raw.vitals?.maxHp ?? raw.maxHp ?? 10,
       hp: raw.vitals?.hp ?? raw.hp,

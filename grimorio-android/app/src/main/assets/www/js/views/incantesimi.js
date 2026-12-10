@@ -84,7 +84,7 @@
           <span class="t-body-sm c-muted">8 +${prof} ${r.formatSigned(statMod)}</span>
         </article>
 
-        <article role="button" tabindex="0" onclick="Grimorio.rollD20('Attacco Incantesimo', ${atk})" class="card card-between card-selectable">
+        <article role="button" tabindex="0" data-roll-label="Attacco Incantesimo" data-roll-mod="${atk}" onclick="Grimorio.rollD20('Attacco Incantesimo', ${atk})" class="card card-between card-selectable">
           <span class="t-label-sm c-muted">ATTACCO MAGICO</span>
           <span class="t-mono-lg c-primary">${r.formatSigned(atk)}</span>
           <span class="t-body-sm c-muted">Tocca = d20 ${r.formatSigned(atk)}</span>
@@ -228,7 +228,7 @@
   function onSearch(v) { searchQuery = v; renderListAndInspector(); }
   function setFilter(f) { currentFilter = f; render(); }
   async function changeSpellAbility(stat) { char.spellcasting.ability = stat; await persist(); render(); }
-  async function toggleSlot(lvl, idx) { char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx]; Grimorio.haptic('tap'); await persist(); render(); }
+  async function toggleSlot(lvl, idx) { char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx]; Grimorio.haptic('tap'); Grimorio.sfx.slot(); await persist(); render(); }
 
   function openSlotsModal() {
     GrimorioApp.openModal(`
@@ -337,6 +337,7 @@
     await persist();
     GrimorioApp.closeSheet();
     render();
+    Grimorio.sfx.slot();
   }
 
   async function castSpell(id) {
@@ -358,6 +359,7 @@
     await persist();
     GrimorioApp.closeSheet();
     render();
+    Grimorio.sfx.slot();
     if (s.formula && /\d+\s*d\s*\d+/i.test(s.formula)) {
       Grimorio.rollDiceExpression(`${s.name}${s.level > 0 ? ` (Slot ${s.level}°)` : ''}`, s.formula);
     } else {

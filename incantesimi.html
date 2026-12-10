@@ -223,7 +223,7 @@
             <span class="t-body-sm c-muted">8 + Comp (+${prof}) + ${statMeta.short} (${r.formatSigned(statMod)})</span>
           </article>
 
-          <article role="button" tabindex="0" onclick="Grimorio.rollD20('Attacco con Incantesimo', ${atk})" class="card card-between card-selectable">
+          <article role="button" tabindex="0" onclick="Grimorio.rollD20('Attacco con Incantesimo', ${atk})" oncontextmenu="Grimorio.openRollContextMenu(event, 'Attacco con Incantesimo', ${atk})" class="card card-between card-selectable" title="Clic = d20 • Clic destro = Vantaggio/Svantaggio">
             <span class="t-label-sm c-muted">ATTACCO INCANTESIMI</span>
             <span class="t-mono-lg c-primary">${r.formatSigned(atk)}</span>
             <span class="t-body-sm c-muted">Clicca per tirare d20 ${r.formatSigned(atk)}</span>
@@ -401,6 +401,7 @@
 
     async function toggleSlot(lvl, idx) {
       char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx];
+      Grimorio.sfx.slot();
       await persist();
       renderPage();
     }
@@ -523,6 +524,7 @@
 
       await persist();
       renderPage();
+      Grimorio.sfx.slot();
 
       if (s.formula && /\d+\s*d\s*\d+/i.test(s.formula)) {
         Grimorio.rollDiceExpression(`${s.name}${s.level > 0 ? ` (Slot ${s.level}°)` : ''}`, s.formula);
