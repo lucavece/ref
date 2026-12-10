@@ -1,4 +1,4 @@
-# Grimorio — App Android (Smartphone & Tablet)
+                                                                                                                            # Grimorio — App Android (Smartphone & Tablet)
 
 Applicazione Android completa per la gestione delle schede personaggio D&D 5e, progettata per **smartphone e tablet Android** con parità funzionale al 100% rispetto alla web app **Grimorio**.
 
