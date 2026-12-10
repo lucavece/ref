@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archivio Schede — Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-area">
+      <div class="page-container">
+
+        <!-- Header -->
+        <header class="card card-elevated page-header">
+          <div class="header-identity">
+            <div class="header-icon-box">
+              <span class="material-symbols-outlined icon-fill" aria-hidden="true">folder_managed</span>
+            </div>
+            <div class="header-meta">
+              <div class="header-title-row">
+                <h1 class="t-headline-lg c-surface">Archivio Schede</h1>
+                <span id="db-count-badge" class="pill pill-primary-soft t-mono-sm">0 schede in DB</span>
+              </div>
+              <p class="t-body-md c-muted">
+                Database locale IndexedDB • Crea, gestisci, duplica ed esporta le tue schede personaggio D&amp;D 5e
+              </p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" onclick="handleImport()" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+              <span>Importa JSON</span>
+            </button>
+            <button type="button" id="backup-db-btn" onclick="handleBackupDb()" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              <span>Backup DB</span>
+            </button>
+            <button type="button" onclick="handleCreateNew()" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+              <span>Nuova Scheda</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Filter bar (hidden when DB empty) -->
+        <section id="archive-filters" aria-label="Filtri archivio" class="card filter-bar" hidden>
+          <div class="search-wrap">
+            <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+            <input id="archive-search" type="text" oninput="renderGrid()" placeholder="Cerca per nome, razza o classe..." class="input-field input-search">
+          </div>
+          <div class="row-wrap">
+            <select id="archive-class-filter" onchange="renderGrid()" class="input-field" style="width:auto;min-width:170px;" aria-label="Filtra per classe">
+              <option value="">Tutte le classi</option>
+            </select>
+            <select id="archive-sort" onchange="renderGrid()" class="input-field" style="width:auto;min-width:170px;" aria-label="Ordina schede">
+              <option value="updated">Ultima modifica</option>
+              <option value="name">Nome (A–Z)</option>
+              <option value="level">Livello (decrescente)</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Dynamic Content Area -->
+        <div id="archive-content"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeDeleteModal()">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="row-between">
+        <h2 id="delete-modal-title" class="t-headline-md c-surface">Elimina Scheda</h2>
+        <button type="button" onclick="closeDeleteModal()" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p id="delete-modal-desc" class="t-body-md c-muted"></p>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button type="button" onclick="closeDeleteModal()" class="btn btn-secondary">Annulla</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          <span>Elimina dal Database</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let characters = [];
+    let activeId = null;
+    let pendingDeleteId = null;
+
+    async function loadArchive() {
+      [characters, activeId] = await Promise.all([
+        GrimorioDB.getAllCharacters(),
+        GrimorioDB.getActiveCharacterId()
+      ]);
+
+      document.getElementById('db-count-badge').textContent =
+        `${characters.length} ${characters.length === 1 ? 'scheda' : 'schede'} in DB`;
+      document.getElementById('backup-db-btn').disabled = characters.length === 0;
+      document.getElementById('backup-db-btn').style.opacity = characters.length === 0 ? '0.5' : '';
+
+      // Populate class filter
+      const clsSelect = document.getElementById('archive-class-filter');
+      const prevVal = clsSelect.value;
+      const classes = [...new Set(characters.map(c => c.className).filter(Boolean))].sort();
+      clsSelect.innerHTML = '<option value="">Tutte le classi</option>' +
+        classes.map(cls => `<option value="${Grimorio.escapeHtml(cls)}">${Grimorio.escapeHtml(cls)}</option>`).join('');
+      if (classes.includes(prevVal)) clsSelect.value = prevVal;
+
+      await Grimorio.renderSidebar('archivio', {
+        onCharacterChange: () => loadArchive()
+      });
+
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const container = document.getElementById('archive-content');
+      const filtersBar = document.getElementById('archive-filters');
+
+      if (!characters.length) {
+        filtersBar.hidden = true;
+        Grimorio.renderNoCharacterState(container, () => loadArchive());
+        return;
+      }
+
+      filtersBar.hidden = false;
+      const q = (document.getElementById('archive-search').value || '').toLowerCase().trim();
+      const clsFilter = document.getElementById('archive-class-filter').value;
+      const sortMode = document.getElementById('archive-sort').value;
+
+      let list = characters.filter(c => {
+        const hay = `${c.name} ${c.race} ${c.className} ${c.subclass}`.toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        const matchCls = !clsFilter || c.className === clsFilter;
+        return matchQ && matchCls;
+      });
+
+      if (sortMode === 'name') {
+        list.sort((a, b) => a.name.localeCompare(b.name, 'it'));
+      } else if (sortMode === 'level') {
+        list.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'it'));
+      } else {
+        list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      }
+
+      if (!list.length) {
+        container.innerHTML = '<div class="card empty-state t-body-md">Nessuna scheda corrisponde ai filtri di ricerca.</div>';
+        return;
+      }
+
+      container.innerHTML = `<section class="grid-archive" aria-label="Elenco schede personaggio">` + list.map(c => {
+        const isAct = c.id === activeId;
+        const pct = c.vitals.maxHp > 0 ? Math.round((c.vitals.hp / c.vitals.maxHp) * 100) : 0;
+        const prof = Grimorio.rules.proficiencyBonus(c.level);
+        const pp = Grimorio.rules.passivePerception(c);
+        const subtitleParts = [c.race, c.className + (c.subclass ? ` (${c.subclass})` : '')].filter(Boolean);
+        const subtitle = subtitleParts.length ? subtitleParts.join(' • ') : 'Scheda personalizzabile';
+
+        return `
+          <article class="card card-elevated card-between${isAct ? ' card-active-turn' : ''}" style="gap:16px;">
+            <div class="stack-md">
+              <header class="row-start-between">
+                <div class="row-md" style="min-width:0;">
+                  <img src="${Grimorio.characterPortraitSrc(c)}" alt="${Grimorio.escapeHtml(c.name)}" class="portrait">
+                  <div style="min-width:0;">
+                    <div class="row-wrap">
+                      <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(c.name)}</h2>
+                      ${isAct ? '<span class="pill pill-sm pill-primary t-label-sm">Attivo</span>' : ''}
+                    </div>
+                    <p class="t-body-sm c-muted">${Grimorio.escapeHtml(subtitle)}</p>
+                  </div>
+                </div>
+                <span class="pill pill-sm pill-primary-soft t-mono-sm">Liv. ${c.level}</span>
+              </header>
+
+              <div class="sub-panel stack-xs">
+                <div class="row-between">
+                  <span class="t-label-sm c-muted">PUNTI FERITA</span>
+                  <span class="t-mono-sm ${Grimorio.hpColorClass(c.vitals.hp, c.vitals.maxHp)}">${c.vitals.hp} / ${c.vitals.maxHp}</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill ${Grimorio.hpBarClass(c.vitals.hp, c.vitals.maxHp)}" style="width:${pct}%;"></div>
+                </div>
+              </div>
+
+              <div class="party-stats-4">
+                <div class="stat-mini">
+                  <div class="t-label-sm c-muted">CA</div>
+                  <div class="t-mono-md c-surface">${c.vitals.ac}</div>
+                </div>
+                <div class="stat-mini">
+                  <div class="t-label-sm c-muted">COMP.</div>
+                  <div class="t-mono-md c-primary">+${prof}</div>
+                </div>
+                <div class="stat-mini">
+                  <div class="t-label-sm c-muted">PERC.</div>
+                  <div class="t-mono-md c-surface">${pp}</div>
+                </div>
+                <div class="stat-mini">
+                  <div class="t-label-sm c-muted">INC.</div>
+                  <div class="t-mono-md c-surface">${(c.spells || []).length}</div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="stack-sm card-footer-line">
+              <div class="t-body-sm c-muted">Aggiornata: ${Grimorio.formatRelativeDate(c.updatedAt)}</div>
+              <div class="row-between">
+                <button type="button" onclick="openCharacter('${c.id}')" class="btn btn-primary btn-sm">
+                  <span class="material-symbols-outlined" style="font-size:15px">open_in_new</span>
+                  <span>Apri Scheda</span>
+                </button>
+                <div class="row-xs">
+                  <button type="button" onclick="duplicateCharacter('${c.id}')" class="icon-btn-sm" title="Duplica scheda" aria-label="Duplica ${Grimorio.escapeHtml(c.name)}">
+                    <span class="material-symbols-outlined" style="font-size:17px">content_copy</span>
+                  </button>
+                  <button type="button" onclick="exportCharacter('${c.id}')" class="icon-btn-sm" title="Esporta JSON" aria-label="Esporta ${Grimorio.escapeHtml(c.name)}">
+                    <span class="material-symbols-outlined" style="font-size:17px">download</span>
+                  </button>
+                  <button type="button" onclick="askDelete('${c.id}')" class="icon-btn-sm icon-btn-danger" title="Elimina scheda" aria-label="Elimina ${Grimorio.escapeHtml(c.name)}">
+                    <span class="material-symbols-outlined" style="font-size:17px">delete</span>
+                  </button>
+                </div>
+              </div>
+            </footer>
+          </article>
+        `;
+      }).join('') + `</section>`;
+    }
+
+    async function openCharacter(id) {
+      await GrimorioDB.setActiveCharacterId(id);
+      window.location.href = 'index.html';
+    }
+
+    function handleCreateNew() {
+      Grimorio.openCreateCharacterModal(async (created) => {
+        if (created) {
+          window.location.href = 'index.html';
+        } else {
+          await loadArchive();
+        }
+      });
+    }
+
+    async function duplicateCharacter(id) {
+      const copy = await GrimorioDB.duplicateCharacter(id);
+      if (copy) {
+        Grimorio.showToast('Scheda Duplicata', copy.name, 'content_copy', false);
+        await loadArchive();
+      }
+    }
+
+    function exportCharacter(id) {
+      const c = characters.find(x => x.id === id);
+      if (c) {
+        GrimorioDB.exportCharacterJson(c);
+        Grimorio.showToast('Esportazione JSON', `Scheda "${c.name}" scaricata`, 'download', false);
+      }
+    }
+
+    async function handleBackupDb() {
+      if (!characters.length) return;
+      await GrimorioDB.exportDatabaseJson();
+      Grimorio.showToast('Backup Database', `${characters.length} schede esportate in JSON`, 'download', false);
+    }
+
+    function handleImport() {
+      Grimorio.triggerJsonImport(() => loadArchive());
+    }
+
+    function askDelete(id) {
+      const c = characters.find(x => x.id === id);
+      if (!c) return;
+      pendingDeleteId = id;
+      document.getElementById('delete-modal-desc').textContent =
+        `Vuoi eliminare definitivamente "${c.name}" dal database locale? Puoi prima esportarla in JSON come backup.`;
+      document.getElementById('delete-modal').hidden = false;
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('delete-modal').hidden = true;
+    }
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      const c = characters.find(x => x.id === pendingDeleteId);
+      await GrimorioDB.deleteCharacter(pendingDeleteId);
+      closeDeleteModal();
+      Grimorio.showToast('Scheda Eliminata', c ? c.name : 'Rimossa dal database', 'delete', false);
+      await loadArchive();
+    });
+
+    loadArchive();
+  </script>
+</body>
+</html>

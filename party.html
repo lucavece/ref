@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panoramica del Party — La Corona d'Inverno | Grimorio</title>
+  <title>Panoramica del Party — Grimorio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
   <script src="js/grimorio.js"></script>
 </head>
 <body>
@@ -16,9 +17,133 @@
     <div id="sidebar-mount"></div>
 
     <main class="main-area">
-      <div class="page-container">
+      <div id="party-root" class="page-container"></div>
+    </main>
+  </div>
 
-        <!-- Row 1: Header -->
+  <!-- Manage Party Members Modal -->
+  <div id="members-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('members-modal')">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="members-modal-title">
+      <div class="row-between">
+        <h2 id="members-modal-title" class="t-headline-md c-surface">Seleziona Membri del Party</h2>
+        <button type="button" onclick="closeModal('members-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="t-body-sm c-muted">Scegli quali schede salvate nel database fanno parte del gruppo.</p>
+      <div id="members-checklist" class="stack-sm"></div>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button type="button" onclick="closeModal('members-modal')" class="btn btn-secondary">Annulla</button>
+        <button type="button" onclick="saveMembersSelection()" class="btn btn-primary">Salva Composizione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch Modal -->
+  <div id="watch-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('watch-modal')">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="watch-modal-title">
+      <div class="row-between">
+        <h2 id="watch-modal-title" class="t-headline-md c-surface">Nuovo Turno di Guardia</h2>
+        <button type="button" onclick="closeModal('watch-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="watch-form" class="stack-md">
+        <div class="stack-xs">
+          <label for="w-slot" class="t-label-sm c-muted">FASCIA ORARIA *</label>
+          <input id="w-slot" type="text" required placeholder="Es. 1° Turno (22:00 – 00:00)" class="input-field">
+        </div>
+        <div class="stack-xs">
+          <label for="w-guard" class="t-label-sm c-muted">PERSONAGGIO DI GUARDIA *</label>
+          <input id="w-guard" type="text" required placeholder="Es. Nome del personaggio" class="input-field">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('watch-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Aggiungi Turno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shared Loot Modal -->
+  <div id="loot-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('loot-modal')">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="loot-modal-title">
+      <div class="row-between">
+        <h2 id="loot-modal-title" class="t-headline-md c-surface">Nuovo Oggetto Condiviso</h2>
+        <button type="button" onclick="closeModal('loot-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="loot-form" class="stack-md">
+        <div class="stack-xs">
+          <label for="l-name" class="t-label-sm c-muted">NOME OGGETTO *</label>
+          <input id="l-name" type="text" required placeholder="Es. Pozioni di Guarigione, Chiave di Giada..." class="input-field">
+        </div>
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="l-note" class="t-label-sm c-muted">CUSTODE / NOTE</label>
+            <input id="l-note" type="text" placeholder="Es. Custodito da..." class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="l-qty" class="t-label-sm c-muted">QUANTITÀ / BADGE</label>
+            <input id="l-qty" type="text" placeholder="Es. ×3 o 1/3" value="×1" class="input-field t-mono-md">
+          </div>
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('loot-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Aggiungi al Bottino</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let allCharacters = [];
+    let activeId = null;
+    let party = null;
+
+    function closeModal(id) {
+      document.getElementById(id).hidden = true;
+    }
+
+    async function loadPage() {
+      [allCharacters, activeId, party] = await Promise.all([
+        GrimorioDB.getAllCharacters(),
+        GrimorioDB.getActiveCharacterId(),
+        GrimorioDB.getPartyConfig()
+      ]);
+      await Grimorio.renderSidebar('party', { onCharacterChange: () => loadPage() });
+      renderParty();
+    }
+
+    function getMembers() {
+      const byId = new Map(allCharacters.map(c => [c.id, c]));
+      return (party.memberIds || []).map(id => byId.get(id)).filter(Boolean);
+    }
+
+    function renderParty() {
+      const root = document.getElementById('party-root');
+      const members = getMembers();
+
+      if (!allCharacters.length) {
+        Grimorio.renderNoCharacterState(root, () => loadPage());
+        return;
+      }
+
+      const r = Grimorio.rules;
+      const totalCur = members.reduce((s, m) => s + m.vitals.hp, 0);
+      const totalMax = members.reduce((s, m) => s + m.vitals.maxHp, 0);
+      const groupPct = totalMax > 0 ? Math.round((totalCur / totalMax) * 100) : 0;
+
+      let bestPerc = { score: 0, name: '—' };
+      members.forEach(m => {
+        const pp = r.passivePerception(m);
+        if (pp >= bestPerc.score) bestPerc = { score: pp, name: m.name };
+      });
+
+      const defaultMarch = members.map(m => m.name.split(' ')[0]).join(' → ');
+
+      root.innerHTML = `
         <header class="card card-elevated page-header">
           <div class="header-identity">
             <div class="header-icon-box">
@@ -27,358 +152,328 @@
             <div class="header-meta">
               <div class="header-title-row">
                 <h1 class="t-headline-lg c-surface">Panoramica del Party</h1>
-                <span class="pill pill-primary-soft t-mono-sm">4 Avventurieri • Liv. 7</span>
+                <span class="pill pill-primary-soft t-mono-sm">${members.length} ${members.length === 1 ? 'Avventuriero' : 'Avventurieri'}</span>
               </div>
               <p class="t-body-md c-muted">
-                La Corona d'Inverno • Stato vitale, ordine di marcia, turni di guardia e cassa comune
+                Stato vitale sincronizzato con il database, ordine di marcia, turni di guardia e cassa comune
               </p>
             </div>
           </div>
 
           <div class="header-actions">
-            <button type="button" onclick="handleRest('Riposo Breve')" class="btn btn-secondary">
-              <span class="material-symbols-outlined" aria-hidden="true">wb_sunny</span>
-              <span>Riposo Breve</span>
+            <button type="button" onclick="openMembersModal()" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">group_add</span>
+              <span>Gestisci Membri</span>
             </button>
-            <button type="button" onclick="handleRest('Riposo Lungo')" class="btn btn-primary">
+            <button type="button" onclick="partyLongRest()" class="btn btn-primary" ${members.length ? '' : 'disabled style="opacity:0.5"'}>
               <span class="material-symbols-outlined" aria-hidden="true">bedtime</span>
-              <span>Riposo Lungo</span>
+              <span>Riposo Lungo Party</span>
             </button>
           </div>
         </header>
 
-        <!-- Row 2: Party Summary Metrics -->
         <section aria-label="Metriche del gruppo" class="grid-metrics-4">
           <article class="card card-between">
             <div class="row-between">
               <span class="t-label-sm c-muted">SALUTE DEL GRUPPO</span>
-              <span id="party-hp-pct" class="t-mono-sm c-success">80%</span>
+              <span class="t-mono-sm ${Grimorio.hpColorClass(totalCur, totalMax)}">${totalMax ? `${groupPct}%` : '—'}</span>
             </div>
             <div class="row-xs" style="align-items:baseline;">
-              <span id="party-hp-total" class="t-mono-lg c-success">164</span>
-              <span class="t-mono-md c-muted">/ 206 PF</span>
+              <span class="t-mono-lg ${Grimorio.hpColorClass(totalCur, totalMax)}">${totalCur}</span>
+              <span class="t-mono-md c-muted">/ ${totalMax} PF</span>
             </div>
             <div class="progress-track">
-              <div id="party-hp-bar" class="progress-fill" style="width: 80%;"></div>
+              <div class="progress-fill ${Grimorio.hpBarClass(totalCur, totalMax)}" style="width:${groupPct}%;"></div>
             </div>
           </article>
 
           <article class="card card-between">
             <span class="t-label-sm c-muted">PERCEZIONE PASSIVA MAX</span>
-            <span class="t-mono-lg c-primary">18</span>
-            <span class="t-body-sm c-muted">Elara Ventolesto (Esploratrice)</span>
+            <span class="t-mono-lg c-primary">${members.length ? bestPerc.score : '—'}</span>
+            <span class="t-body-sm c-muted">${Grimorio.escapeHtml(bestPerc.name)}</span>
           </article>
 
           <article class="card card-between">
             <span class="t-label-sm c-muted">ORDINE DI MARCIA</span>
-            <span class="t-title-md c-surface">Kaelen → Torin → Vespera → Elara</span>
-            <span class="t-body-sm c-muted">Formazione da montagna (3 m)</span>
+            <input type="text" value="${Grimorio.escapeHtml(party.marchOrder || defaultMarch)}" onchange="updateMarchOrder(this.value)" placeholder="Es. Guerriero → Chierico → Mago" class="input-field t-body-sm" aria-label="Ordine di marcia">
+            <span class="t-body-sm c-muted">Modificabile liberamente</span>
           </article>
 
           <article class="card card-between">
-            <span class="t-label-sm c-muted">CASSA COMUNE</span>
-            <span class="t-mono-lg c-tertiary">420 MO</span>
-            <span class="t-body-sm c-muted">3 Pozioni • 2/3 Frammenti Giada</span>
+            <div class="row-between">
+              <span class="t-label-sm c-muted">CASSA COMUNE</span>
+              <div class="row-xs">
+                <button type="button" onclick="adjustCommonGold(-10)" class="t-label-sm c-muted">-10</button>
+                <span class="c-muted">•</span>
+                <button type="button" onclick="adjustCommonGold(10)" class="t-label-sm c-primary">+10 MO</button>
+              </div>
+            </div>
+            <span class="t-mono-lg c-tertiary">${party.commonGold || 0} MO</span>
+            <span class="t-body-sm c-muted">${(party.sharedLoot || []).length} oggetti condivisi</span>
           </article>
         </section>
 
-        <!-- Row 3: Party Member Cards Grid -->
-        <section aria-label="Membri del party" class="grid-2" id="party-grid"></section>
+        <!-- Party Members Grid -->
+        ${members.length ? `
+          <section aria-label="Membri del party" class="grid-2">
+            ${members.map(m => {
+              const pct = m.vitals.maxHp > 0 ? Math.round((m.vitals.hp / m.vitals.maxHp) * 100) : 0;
+              const pp = r.passivePerception(m);
+              const init = r.initiativeMod(m);
+              const dc = r.spellDC(m);
+              const statusPill = m.vitals.hp === 0
+                ? '<span class="pill pill-sm pill-error t-label-sm">A terra (0%)</span>'
+                : pct <= 50
+                  ? `<span class="pill pill-sm pill-error t-label-sm">Ferito (${pct}%)</span>`
+                  : m.conditions.length
+                    ? `<span class="pill pill-sm pill-warning t-label-sm">${Grimorio.escapeHtml(m.conditions[0])}</span>`
+                    : '<span class="pill pill-sm pill-success t-label-sm">In forma</span>';
+              const sub = [m.race, m.className, `Liv. ${m.level}`].filter(Boolean).join(' • ');
 
-        <!-- Row 4: Watch Schedule & Shared Party Loot -->
+              return `
+                <article class="card card-elevated card-between" style="gap:16px;">
+                  <div class="stack-md">
+                    <header class="row-start-between">
+                      <div class="row-md" style="min-width:0;">
+                        <img src="${Grimorio.characterPortraitSrc(m)}" alt="${Grimorio.escapeHtml(m.name)}" class="portrait">
+                        <div style="min-width:0;">
+                          <div class="row-wrap">
+                            <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(m.name)}</h2>
+                            ${m.id === activeId ? '<span class="pill pill-sm pill-primary t-label-sm">Attivo</span>' : ''}
+                          </div>
+                          <p class="t-body-sm c-muted">${Grimorio.escapeHtml(sub)}</p>
+                        </div>
+                      </div>
+                      ${statusPill}
+                    </header>
+
+                    <div class="sub-panel stack-sm">
+                      <div class="row-between">
+                        <span class="t-label-sm c-muted">PUNTI FERITA</span>
+                        <div class="row-sm">
+                          <button type="button" onclick="adjustMemberHp('${m.id}', -2)" aria-label="Riduci PF ${Grimorio.escapeHtml(m.name)}" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft">
+                            <span class="material-symbols-outlined" style="font-size:16px">remove</span>
+                          </button>
+                          <span class="t-mono-md ${Grimorio.hpColorClass(m.vitals.hp, m.vitals.maxHp)}" style="min-width:64px;text-align:center;">${m.vitals.hp} / ${m.vitals.maxHp}</span>
+                          <button type="button" onclick="adjustMemberHp('${m.id}', 2)" aria-label="Aumenta PF ${Grimorio.escapeHtml(m.name)}" class="btn-icon-sq btn-icon-sq-sm btn-success-soft">
+                            <span class="material-symbols-outlined" style="font-size:16px">add</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="progress-track">
+                        <div class="progress-fill ${Grimorio.hpBarClass(m.vitals.hp, m.vitals.maxHp)}" style="width:${pct}%;"></div>
+                      </div>
+                    </div>
+
+                    <div class="party-stats-4">
+                      <div class="stat-mini">
+                        <div class="t-label-sm c-muted">CA</div>
+                        <div class="t-mono-md c-surface">${m.vitals.ac}</div>
+                      </div>
+                      <div class="stat-mini">
+                        <div class="t-label-sm c-muted">PERC.</div>
+                        <div class="t-mono-md c-primary">${pp}</div>
+                      </div>
+                      <div class="stat-mini">
+                        <div class="t-label-sm c-muted">INIZ.</div>
+                        <div class="t-mono-md c-surface">${r.formatSigned(init)}</div>
+                      </div>
+                      <div class="stat-mini">
+                        <div class="t-label-sm c-muted">CD INC.</div>
+                        <div class="t-mono-md c-primary">${dc}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <footer class="row-between card-footer-line">
+                    <span class="t-body-sm c-muted">Velocità ${Grimorio.escapeHtml(m.vitals.speed || '9 m')}</span>
+                    <button type="button" onclick="openMemberSheet('${m.id}')" class="btn btn-primary btn-sm">Apri Scheda</button>
+                  </footer>
+                </article>
+              `;
+            }).join('')}
+          </section>
+        ` : `
+          <section class="card empty-state stack-md" style="align-items:center;">
+            <p class="t-body-lg c-surface">Nessun personaggio selezionato nel Party.</p>
+            <p class="t-body-md c-muted">Hai ${allCharacters.length} ${allCharacters.length === 1 ? 'scheda salvata' : 'schede salvate'} nel database: aggiungile al gruppo per monitorarle insieme.</p>
+            <div class="row-wrap" style="justify-content:center;">
+              <button type="button" onclick="addAllCharactersToParty()" class="btn btn-primary btn-sm">Aggiungi tutti i PG dal DB</button>
+              <button type="button" onclick="openMembersModal()" class="btn btn-secondary btn-sm">Scegli Membri</button>
+            </div>
+          </section>
+        `}
+
+        <!-- Watch Schedule & Shared Loot -->
         <div class="grid-2">
           <section class="card stack-md">
             <header class="row-between">
-              <h2 class="t-headline-md c-surface">Turni di Guardia (Riposo Lungo)</h2>
-              <span class="t-body-sm c-muted">8 ore totali</span>
+              <h2 class="t-headline-md c-surface">Turni di Guardia</h2>
+              <button type="button" onclick="openWatchModal()" class="t-label-sm c-primary">+ Aggiungi Turno</button>
             </header>
             <div class="divide-list">
-              <div class="row-between" style="padding:8px 0;">
-                <span class="t-body-md c-surface">1° Turno (22:00 – 00:00)</span>
-                <span class="t-title-md c-primary">Elara Ventolesto (Perc. 18)</span>
-              </div>
-              <div class="row-between" style="padding:8px 0;">
-                <span class="t-body-md c-surface">2° Turno (00:00 – 02:00)</span>
-                <span class="t-title-md c-surface">Kaelen Albalunga</span>
-              </div>
-              <div class="row-between" style="padding:8px 0;">
-                <span class="t-body-md c-surface">3° Turno (02:00 – 04:00)</span>
-                <span class="t-title-md c-surface">Torin Forgiaferro</span>
-              </div>
-              <div class="row-between" style="padding-top:8px;">
-                <span class="t-body-md c-surface">4° Turno (04:00 – 06:00)</span>
-                <span class="t-title-md c-surface">Vespera Nottefonda</span>
-              </div>
+              ${(party.watches || []).length ? party.watches.map((w, idx) => `
+                <div class="row-between" style="padding:8px 0;">
+                  <span class="t-body-md c-surface">${Grimorio.escapeHtml(w.slot)}</span>
+                  <div class="row-sm">
+                    <span class="t-title-md c-primary">${Grimorio.escapeHtml(w.guard)}</span>
+                    <button type="button" onclick="removeWatch(${idx})" class="icon-btn-sm icon-btn-danger" aria-label="Rimuovi turno">
+                      <span class="material-symbols-outlined" style="font-size:15px">close</span>
+                    </button>
+                  </div>
+                </div>
+              `).join('') : '<p class="t-body-sm c-muted">Nessun turno di guardia pianificato.</p>'}
             </div>
           </section>
 
           <section class="card stack-md">
             <header class="row-between">
               <h2 class="t-headline-md c-surface">Bottino e Oggetti Condivisi</h2>
-              <span class="t-mono-sm c-tertiary">420 MO comuni</span>
+              <button type="button" onclick="openLootModal()" class="t-label-sm c-primary">+ Aggiungi Oggetto</button>
             </header>
             <div class="divide-list">
-              <div class="row-between" style="padding:8px 0;">
-                <div>
-                  <div class="t-title-md c-surface">Frammenti della Chiave di Giada</div>
-                  <div class="t-body-sm c-muted">Oggetto di missione • Custodito da Kaelen</div>
+              ${(party.sharedLoot || []).length ? party.sharedLoot.map((l, idx) => `
+                <div class="row-between" style="padding:8px 0;">
+                  <div>
+                    <div class="t-title-md c-surface">${Grimorio.escapeHtml(l.name)}</div>
+                    ${l.note ? `<div class="t-body-sm c-muted">${Grimorio.escapeHtml(l.note)}</div>` : ''}
+                  </div>
+                  <div class="row-sm">
+                    <span class="tag tag-primary-soft t-mono-sm">${Grimorio.escapeHtml(l.qty || '×1')}</span>
+                    <button type="button" onclick="removeLoot(${idx})" class="icon-btn-sm icon-btn-danger" aria-label="Rimuovi oggetto">
+                      <span class="material-symbols-outlined" style="font-size:15px">close</span>
+                    </button>
+                  </div>
                 </div>
-                <span class="pill pill-sm pill-warning t-mono-sm">2 / 3</span>
-              </div>
-              <div class="row-between" style="padding:8px 0;">
-                <div>
-                  <div class="t-title-md c-surface">Pergamena di Ristorare Superiore</div>
-                  <div class="t-body-sm c-muted">Supporto • Custodita da Torin</div>
-                </div>
-                <span class="t-mono-sm c-muted">×1</span>
-              </div>
-              <div class="row-between" style="padding-top:8px;">
-                <div>
-                  <div class="t-title-md c-surface">Pozioni di Guarigione (Comuni)</div>
-                  <div class="t-body-sm c-muted">2d4 + 2 PF • Riserva del gruppo</div>
-                </div>
-                <span class="t-mono-sm c-muted">×3</span>
-              </div>
+              `).join('') : '<p class="t-body-sm c-muted">Nessun oggetto condiviso registrato.</p>'}
             </div>
           </section>
         </div>
-
-      </div>
-    </main>
-  </div>
-
-  <!-- Companion Detail Modal -->
-  <div id="companion-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeCompanionModal()">
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="comp-modal-name">
-      <div class="row-between">
-        <div class="row-md">
-          <img id="comp-modal-img" alt="" class="portrait portrait-sm">
-          <div>
-            <h2 id="comp-modal-name" class="t-headline-md c-surface"></h2>
-            <p id="comp-modal-sub" class="t-body-sm c-muted"></p>
-          </div>
-        </div>
-        <button type="button" onclick="closeCompanionModal()" aria-label="Chiudi">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-      </div>
-      <div class="sub-panel stack-sm">
-        <div class="t-label-sm c-primary">RUOLO E CAPACITÀ CHIAVE</div>
-        <p id="comp-modal-summary" class="t-body-md c-surface"></p>
-      </div>
-      <div class="row-between" style="justify-content:flex-end;">
-        <button id="comp-modal-roll" type="button" class="btn btn-secondary">Tira Percezione</button>
-        <button type="button" onclick="closeCompanionModal()" class="btn btn-primary">Chiudi</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const MEMBERS = [
-      {
-        id: 'kaelen',
-        isSelf: true,
-        name: 'Kaelen Albalunga',
-        subtitle: 'Mezzelfo • Paladino degli Antichi • Liv. 7',
-        defaultBadge: { text: 'Benedizione', cls: 'pill-warning' },
-        stats: [
-          { label: 'CA', val: '19' },
-          { label: 'PERC.', val: '14' },
-          { label: 'CD', val: '15', primary: true },
-          { label: 'VEL.', val: '9 m' }
-        ],
-        footer: 'Aura di Protezione (+4 TS entro 3 m)'
-      },
-      {
-        id: 'elara',
-        isSelf: false,
-        name: 'Elara Ventolesto',
-        subtitle: 'Elfa dei Boschi • Ranger Cacciatore • Liv. 7',
-        defaultBadge: { text: 'In forma', cls: 'pill-success' },
-        stats: [
-          { label: 'CA', val: '16' },
-          { label: 'PERC.', val: '18', primary: true },
-          { label: 'INIZ.', val: '+4' },
-          { label: 'VEL.', val: '10,5 m' }
-        ],
-        footer: 'Arco Lungo +1 • Scurovisione 18 m',
-        detail: 'Esploratrice del gruppo. Eccelle in Furtività (+7), Percezione (+8) e Sopravvivenza (+7). Usa Marchio del Cacciatore e Colosso Sterminatore per infliggere danni elevati a distanza.',
-        percMod: 8
-      },
-      {
-        id: 'torin',
-        isSelf: false,
-        name: 'Torin Forgiaferro',
-        subtitle: 'Nano delle Montagne • Chierico della Forgia • Liv. 7',
-        defaultBadge: { text: 'Spirito Guardiano', cls: 'pill-primary-soft' },
-        stats: [
-          { label: 'CA', val: '20', primary: true },
-          { label: 'PERC.', val: '15' },
-          { label: 'CD', val: '15', primary: true },
-          { label: 'VEL.', val: '7,5 m' }
-        ],
-        footer: 'Resistenza al Fuoco • Slot 4° disp.',
-        detail: 'Guaritore e seconda linea corazzata. CD Incantesimi 15, Medicina +8, Benedizione della Forgia (+1 CA). Mantiene Spirito Guardiano nel mezzo della mischia.',
-        percMod: 5
-      },
-      {
-        id: 'vespera',
-        isSelf: false,
-        name: 'Vespera Nottefonda',
-        subtitle: 'Tiefling • Stregona dell\'Ombra • Liv. 7',
-        defaultBadge: { text: 'Ferita', cls: 'pill-error' },
-        stats: [
-          { label: 'CA', val: '15' },
-          { label: 'PERC.', val: '12' },
-          { label: 'CD', val: '16', primary: true },
-          { label: 'P. STR.', val: '5 / 7', primary: true }
-        ],
-        footer: 'Metamagia: Incantesimo Rapido, Gemello',
-        detail: 'Incantatrice arcana e controllo del campo. Controincantesimo, Palla di Fuoco e Oscurità pronti. 5/7 Punti Stregoneria disponibili.',
-        percMod: 2
-      }
-    ];
-
-    let state = Grimorio.loadState();
-
-    function getMemberHp(id) {
-      if (id === 'kaelen') return { cur: state.kaelen.hp, max: state.kaelen.maxHp };
-      return { cur: state.party[id].hp, max: state.party[id].maxHp };
+      `;
     }
 
-    function setMemberHp(id, nextCur) {
-      if (id === 'kaelen') {
-        state.kaelen.hp = Math.max(0, Math.min(state.kaelen.maxHp, nextCur));
-      } else {
-        state.party[id].hp = Math.max(0, Math.min(state.party[id].maxHp, nextCur));
-      }
-      Grimorio.saveState(state);
+    function openMembersModal() {
+      const box = document.getElementById('members-checklist');
+      const selectedSet = new Set(party.memberIds || []);
+      box.innerHTML = allCharacters.map(c => `
+        <label class="sub-panel check-row" style="justify-content:space-between;">
+          <span class="row-sm">
+            <input type="checkbox" class="party-member-cb" value="${c.id}" ${selectedSet.has(c.id) ? 'checked' : ''}>
+            <img src="${Grimorio.characterPortraitSrc(c)}" alt="" class="portrait portrait-sm">
+            <span>
+              <strong class="t-title-md c-surface" style="display:block;">${Grimorio.escapeHtml(c.name)}</strong>
+              <span class="t-body-sm c-muted">${Grimorio.escapeHtml([c.race, c.className, `Liv. ${c.level}`].filter(Boolean).join(' • '))}</span>
+            </span>
+          </span>
+          <span class="t-mono-sm c-muted">PF ${c.vitals.hp}/${c.vitals.maxHp}</span>
+        </label>
+      `).join('');
+      document.getElementById('members-modal').hidden = false;
     }
 
-    function statusBadge(m, cur, max) {
-      const pct = Math.round((cur / max) * 100);
-      if (cur === 0) return { text: 'A terra (0%)', cls: 'pill-error' };
-      if (pct <= 40) return { text: `Critico (${pct}%)`, cls: 'pill-error' };
-      if (m.id === 'vespera' && pct < 80) return { text: `Ferita (${pct}%)`, cls: 'pill-error' };
-      return m.defaultBadge;
-    }
-
-    function renderParty() {
-      let totalCur = 0;
-      let totalMax = 0;
-
-      const grid = document.getElementById('party-grid');
-      grid.innerHTML = MEMBERS.map(m => {
-        const hp = getMemberHp(m.id);
-        totalCur += hp.cur;
-        totalMax += hp.max;
-        const pct = Math.round((hp.cur / hp.max) * 100);
-        const badge = statusBadge(m, hp.cur, hp.max);
-        const hpColor = Grimorio.hpColorClass(hp.cur, hp.max);
-        const barColor = Grimorio.hpBarClass(hp.cur, hp.max);
-
-        return `
-          <article class="card card-elevated card-between" style="gap:16px;">
-            <div class="stack-md">
-              <header class="row-start-between">
-                <div class="row-md">
-                  <img data-portrait="${m.id}" alt="${m.name}" class="portrait">
-                  <div>
-                    <div class="row-wrap">
-                      <h2 class="t-headline-md c-surface">${m.name}</h2>
-                      ${m.isSelf ? '<span class="pill pill-sm pill-primary t-label-sm">Tu</span>' : ''}
-                    </div>
-                    <p class="t-body-sm c-muted">${m.subtitle}</p>
-                  </div>
-                </div>
-                <span class="pill pill-sm ${badge.cls} t-label-sm">${badge.text}</span>
-              </header>
-
-              <div class="sub-panel stack-sm">
-                <div class="row-between">
-                  <span class="t-label-sm c-muted">PUNTI FERITA</span>
-                  <div class="row-sm">
-                    <button type="button" onclick="adjustMemberHp('${m.id}', -2)" aria-label="Riduci PF ${m.name}" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft">
-                      <span class="material-symbols-outlined" style="font-size:16px">remove</span>
-                    </button>
-                    <span class="t-mono-md ${hpColor}" style="min-width:64px;text-align:center;">${hp.cur} / ${hp.max}</span>
-                    <button type="button" onclick="adjustMemberHp('${m.id}', 2)" aria-label="Aumenta PF ${m.name}" class="btn-icon-sq btn-icon-sq-sm btn-success-soft">
-                      <span class="material-symbols-outlined" style="font-size:16px">add</span>
-                    </button>
-                  </div>
-                </div>
-                <div class="progress-track">
-                  <div class="progress-fill ${barColor}" style="width: ${pct}%;"></div>
-                </div>
-              </div>
-
-              <div class="party-stats-4">
-                ${m.stats.map(st => `
-                  <div class="stat-mini">
-                    <div class="t-label-sm c-muted">${st.label}</div>
-                    <div class="t-mono-md ${st.primary ? 'c-primary' : 'c-surface'}">${st.val}</div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <footer class="row-between card-footer-line">
-              <span class="t-body-sm c-muted">${m.footer}</span>
-              ${m.isSelf
-                ? '<a href="index.html" class="btn btn-primary btn-sm">Apri Scheda</a>'
-                : `<button type="button" onclick="openCompanionModal('${m.id}')" class="btn btn-secondary btn-sm">Dettagli</button>`
-              }
-            </footer>
-          </article>
-        `;
-      }).join('');
-
-      Grimorio.bindPortraitFallbacks();
-
-      const groupPct = Math.round((totalCur / totalMax) * 100);
-      document.getElementById('party-hp-total').textContent = totalCur;
-      document.getElementById('party-hp-total').className = 't-mono-lg ' + Grimorio.hpColorClass(totalCur, totalMax);
-      document.getElementById('party-hp-pct').textContent = `${groupPct}%`;
-      document.getElementById('party-hp-pct').className = 't-mono-sm ' + Grimorio.hpColorClass(totalCur, totalMax);
-      const groupBar = document.getElementById('party-hp-bar');
-      groupBar.style.width = `${groupPct}%`;
-      groupBar.className = 'progress-fill ' + Grimorio.hpBarClass(totalCur, totalMax);
-    }
-
-    function adjustMemberHp(id, delta) {
-      const hp = getMemberHp(id);
-      setMemberHp(id, hp.cur + delta);
+    async function saveMembersSelection() {
+      const ids = [...document.querySelectorAll('.party-member-cb:checked')].map(el => el.value);
+      party.memberIds = ids;
+      await GrimorioDB.savePartyConfig(party);
+      closeModal('members-modal');
       renderParty();
     }
 
-    function openCompanionModal(id) {
-      const m = MEMBERS.find(x => x.id === id);
-      if (!m) return;
-      const img = document.getElementById('comp-modal-img');
-      img.src = Grimorio.PORTRAITS[id] || Grimorio.FALLBACKS[id];
-      img.onerror = function () { this.onerror = null; this.src = Grimorio.FALLBACKS[id]; };
-      document.getElementById('comp-modal-name').textContent = m.name;
-      document.getElementById('comp-modal-sub').textContent = m.subtitle;
-      document.getElementById('comp-modal-summary').textContent = m.detail;
-      const rollBtn = document.getElementById('comp-modal-roll');
-      rollBtn.textContent = `Tira Percezione (+${m.percMod})`;
-      rollBtn.onclick = () => Grimorio.rollD20(`Percezione — ${m.name}`, m.percMod);
-      document.getElementById('companion-modal').hidden = false;
+    async function addAllCharactersToParty() {
+      party.memberIds = allCharacters.map(c => c.id);
+      await GrimorioDB.savePartyConfig(party);
+      renderParty();
     }
 
-    function closeCompanionModal() {
-      document.getElementById('companion-modal').hidden = true;
+    async function adjustMemberHp(charId, delta) {
+      const c = allCharacters.find(x => x.id === charId);
+      if (!c) return;
+      c.vitals.hp = Math.max(0, Math.min(c.vitals.maxHp, c.vitals.hp + delta));
+      await GrimorioDB.saveCharacter(c);
+      renderParty();
     }
 
-    function handleRest(kind) {
-      Grimorio.triggerRest(kind, 'party', (updated) => {
-        state = updated;
-        renderParty();
+    async function openMemberSheet(charId) {
+      await GrimorioDB.setActiveCharacterId(charId);
+      window.location.href = 'index.html';
+    }
+
+    async function updateMarchOrder(val) {
+      party.marchOrder = val.trim();
+      await GrimorioDB.savePartyConfig(party);
+    }
+
+    async function adjustCommonGold(delta) {
+      party.commonGold = Math.max(0, (parseInt(party.commonGold, 10) || 0) + delta);
+      await GrimorioDB.savePartyConfig(party);
+      renderParty();
+    }
+
+    function openWatchModal() {
+      document.getElementById('watch-form').reset();
+      document.getElementById('watch-modal').hidden = false;
+      document.getElementById('w-slot').focus();
+    }
+
+    document.getElementById('watch-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      party.watches = party.watches || [];
+      party.watches.push({
+        slot: document.getElementById('w-slot').value.trim(),
+        guard: document.getElementById('w-guard').value.trim()
       });
+      await GrimorioDB.savePartyConfig(party);
+      closeModal('watch-modal');
+      renderParty();
+    });
+
+    async function removeWatch(idx) {
+      party.watches.splice(idx, 1);
+      await GrimorioDB.savePartyConfig(party);
+      renderParty();
     }
 
-    Grimorio.renderSidebar('party');
-    renderParty();
+    function openLootModal() {
+      document.getElementById('loot-form').reset();
+      document.getElementById('l-qty').value = '×1';
+      document.getElementById('loot-modal').hidden = false;
+      document.getElementById('l-name').focus();
+    }
+
+    document.getElementById('loot-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      party.sharedLoot = party.sharedLoot || [];
+      party.sharedLoot.push({
+        name: document.getElementById('l-name').value.trim(),
+        note: document.getElementById('l-note').value.trim(),
+        qty: document.getElementById('l-qty').value.trim() || '×1'
+      });
+      await GrimorioDB.savePartyConfig(party);
+      closeModal('loot-modal');
+      renderParty();
+    });
+
+    async function removeLoot(idx) {
+      party.sharedLoot.splice(idx, 1);
+      await GrimorioDB.savePartyConfig(party);
+      renderParty();
+    }
+
+    async function partyLongRest() {
+      const members = getMembers();
+      if (!members.length) return;
+      for (const m of members) {
+        m.vitals.hp = m.vitals.maxHp;
+        Object.keys(m.spellcasting.slots).forEach(lvl => {
+          m.spellcasting.slots[lvl] = m.spellcasting.slots[lvl].map(() => true);
+        });
+        await GrimorioDB.saveCharacter(m);
+      }
+      Grimorio.showToast('Riposo Lungo Party', `PF e slot ripristinati per ${members.length} avventurieri`, 'bedtime', false);
+      await loadPage();
+    }
+
+    loadPage();
   </script>
 </body>
 </html>

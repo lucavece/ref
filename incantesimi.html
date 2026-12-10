@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lista Incantesimi — Kaelen Albalunga | Grimorio</title>
+  <title>Lista Incantesimi — Grimorio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
   <script src="js/grimorio.js"></script>
 </head>
 <body>
@@ -16,405 +17,524 @@
     <div id="sidebar-mount"></div>
 
     <main class="main-area">
-      <div class="page-container">
+      <div id="spells-root" class="page-container"></div>
+    </main>
+  </div>
 
-        <!-- Row 1: Header -->
+  <!-- Configure Slots Modal -->
+  <div id="slots-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('slots-modal')">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="slots-modal-title">
+      <div class="row-between">
+        <h2 id="slots-modal-title" class="t-headline-md c-surface">Configura Slot Incantesimo</h2>
+        <button type="button" onclick="closeModal('slots-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="t-body-sm c-muted">Imposta il numero massimo di slot per ciascun livello (da 1° a 9°).</p>
+      <form id="slots-form" class="stack-md">
+        <div class="form-grid-3" id="slots-form-grid"></div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('slots-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva Slot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Spell CRUD Modal -->
+  <div id="spell-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('spell-modal')">
+    <div class="modal-panel modal-panel-lg" role="dialog" aria-modal="true" aria-labelledby="spell-modal-title">
+      <div class="row-between">
+        <h2 id="spell-modal-title" class="t-headline-md c-surface">Nuovo Incantesimo</h2>
+        <button type="button" onclick="closeModal('spell-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="spell-form" class="stack-md">
+        <input type="hidden" id="sp-id">
+        <div class="form-grid-3">
+          <div class="stack-xs" style="grid-column:span 2;">
+            <label for="sp-name" class="t-label-sm c-muted">NOME INCANTESIMO *</label>
+            <input id="sp-name" type="text" required placeholder="Es. Dardo Incantato, Cura Ferite..." class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="sp-level" class="t-label-sm c-muted">LIVELLO</label>
+            <select id="sp-level" class="input-field">
+              <option value="0">Trucchetto (0°)</option>
+              <option value="1">1° Livello</option>
+              <option value="2">2° Livello</option>
+              <option value="3">3° Livello</option>
+              <option value="4">4° Livello</option>
+              <option value="5">5° Livello</option>
+              <option value="6">6° Livello</option>
+              <option value="7">7° Livello</option>
+              <option value="8">8° Livello</option>
+              <option value="9">9° Livello</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="stack-xs">
+            <label for="sp-school" class="t-label-sm c-muted">SCUOLA</label>
+            <input id="sp-school" type="text" placeholder="Es. Invocazione, Abiurazione..." class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="sp-cast" class="t-label-sm c-muted">TEMPO DI LANCIO</label>
+            <input id="sp-cast" type="text" placeholder="1 Azione" class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="sp-range" class="t-label-sm c-muted">GITTATA</label>
+            <input id="sp-range" type="text" placeholder="18 metri" class="input-field">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="stack-xs">
+            <label for="sp-comp" class="t-label-sm c-muted">COMPONENTI</label>
+            <input id="sp-comp" type="text" placeholder="V, S, M (...)" class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="sp-dur" class="t-label-sm c-muted">DURATA</label>
+            <input id="sp-dur" type="text" placeholder="Istantanea / 1 minuto" class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="sp-formula" class="t-label-sm c-muted">FORMULA DADI (opz.)</label>
+            <input id="sp-formula" type="text" placeholder="Es. 3d6 fuoco / 1d8+4 PF" class="input-field t-mono-md">
+          </div>
+        </div>
+        <div class="row-wrap">
+          <label class="check-row t-body-sm c-surface">
+            <input type="checkbox" id="sp-conc">
+            <span>Concentrazione</span>
+          </label>
+          <label class="check-row t-body-sm c-surface">
+            <input type="checkbox" id="sp-prepared" checked>
+            <span>Preparato</span>
+          </label>
+          <input id="sp-tag" type="text" placeholder="Tag extra (es. Rituale, Dominio)" class="input-field" style="width:220px;">
+        </div>
+        <div class="stack-xs">
+          <label for="sp-desc" class="t-label-sm c-muted">DESCRIZIONE *</label>
+          <textarea id="sp-desc" rows="3" required placeholder="Effetto completo dell'incantesimo..." class="textarea-field"></textarea>
+        </div>
+        <div class="stack-xs">
+          <label for="sp-higher" class="t-label-sm c-muted">AI LIVELLI SUPERIORI (opz.)</label>
+          <textarea id="sp-higher" rows="2" placeholder="Effetti quando lanciato con slot di livello superiore..." class="textarea-field"></textarea>
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('spell-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva Incantesimo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let char = null;
+    let selectedSpellId = null;
+    let currentFilter = 'tutti';
+
+    function closeModal(id) {
+      document.getElementById(id).hidden = true;
+    }
+
+    async function persist() {
+      char = await GrimorioDB.saveCharacter(char);
+    }
+
+    async function initPage() {
+      await Grimorio.renderSidebar('incantesimi', {
+        onCharacterChange: (next) => {
+          char = next;
+          selectedSpellId = char?.spells?.[0]?.id || null;
+          renderPage();
+        }
+      });
+      char = await GrimorioDB.getActiveCharacter();
+      selectedSpellId = char?.spells?.[0]?.id || null;
+      renderPage();
+    }
+
+    function renderPage() {
+      const root = document.getElementById('spells-root');
+      if (!char) {
+        document.title = 'Lista Incantesimi — Grimorio';
+        Grimorio.renderNoCharacterState(root, () => initPage());
+        return;
+      }
+
+      document.title = `Lista Incantesimi — ${char.name} | Grimorio`;
+      const r = Grimorio.rules;
+      const spellStat = char.spellcasting?.ability || 'car';
+      const statMeta = Grimorio.ABILITIES_META.find(a => a.key === spellStat) || Grimorio.ABILITIES_META[5];
+      const statMod = r.abilityMod(char.abilities[spellStat]);
+      const prof = r.proficiencyBonus(char.level);
+      const dc = r.spellDC(char);
+      const atk = r.spellAttack(char);
+      const activeLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(lvl => (char.spellcasting.slots[lvl] || []).length > 0);
+      const preparedCount = char.spells.filter(s => s.level > 0 && s.prepared).length;
+
+      const prevSearch = document.getElementById('spell-search')?.value || '';
+
+      root.innerHTML = `
         <header class="card card-elevated page-header">
           <div class="header-identity">
-            <img data-portrait="kaelen" alt="Ritratto di Kaelen Albalunga, paladino mezzelfo" class="portrait">
+            <img src="${Grimorio.characterPortraitSrc(char)}" alt="${Grimorio.escapeHtml(char.name)}" class="portrait">
             <div class="header-meta">
               <div class="header-title-row">
                 <h1 class="t-headline-lg c-surface">Lista Incantesimi</h1>
-                <span class="pill pill-primary-soft t-mono-sm">Kaelen Albalunga • Liv. 7</span>
+                <span class="pill pill-primary-soft t-mono-sm">${Grimorio.escapeHtml(char.name)} • Liv. ${char.level}</span>
               </div>
               <p class="t-body-md c-muted">
-                Paladino (Giuramento degli Antichi) • Incantesimi preparati e di Giuramento
+                ${Grimorio.escapeHtml([char.className, char.subclass].filter(Boolean).join(' • ') || 'Incantatore')} • Trucchetti, incantesimi preparati e slot
               </p>
             </div>
           </div>
 
           <div class="header-actions">
-            <button type="button" onclick="handleRest('Riposo Breve')" class="btn btn-secondary">
-              <span class="material-symbols-outlined" aria-hidden="true">wb_sunny</span>
-              <span>Riposo Breve</span>
+            <button type="button" onclick="openSpellModal()" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              <span>Nuovo Incantesimo</span>
             </button>
-            <button type="button" onclick="handleRest('Riposo Lungo')" class="btn btn-primary">
+            <button type="button" onclick="handleRest('Riposo Lungo')" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">bedtime</span>
-              <span>Riposo Lungo</span>
+              <span>Ripristina Slot</span>
             </button>
           </div>
         </header>
 
-        <!-- Row 2: Spellcasting Metrics & Slots -->
         <section aria-label="Statistiche incantatore e slot" class="grid-vitals-5">
           <article class="card card-between">
             <span class="t-label-sm c-muted">CARATTERISTICA</span>
-            <span class="t-title-lg c-surface">Carisma</span>
-            <span class="t-mono-sm c-primary">Modificatore +4</span>
+            <select onchange="changeSpellAbility(this.value)" class="input-field t-title-md" aria-label="Caratteristica da incantatore">
+              <option value="int" ${spellStat === 'int' ? 'selected' : ''}>Intelligenza</option>
+              <option value="sag" ${spellStat === 'sag' ? 'selected' : ''}>Saggezza</option>
+              <option value="car" ${spellStat === 'car' ? 'selected' : ''}>Carisma</option>
+            </select>
+            <span class="t-mono-sm c-primary">Modificatore ${r.formatSigned(statMod)}</span>
           </article>
 
           <article class="card card-between">
             <span class="t-label-sm c-muted">CD TIRI SALVEZZA</span>
-            <span class="t-mono-lg c-primary">15</span>
-            <span class="t-body-sm c-muted">8 + Comp (+3) + CAR (+4)</span>
+            <span class="t-mono-lg c-primary">${dc}</span>
+            <span class="t-body-sm c-muted">8 + Comp (+${prof}) + ${statMeta.short} (${r.formatSigned(statMod)})</span>
           </article>
 
-          <article role="button" tabindex="0" onclick="Grimorio.rollD20('Attacco con Incantesimo', 7)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();Grimorio.rollD20('Attacco con Incantesimo', 7)}" class="card card-between card-selectable">
+          <article role="button" tabindex="0" onclick="Grimorio.rollD20('Attacco con Incantesimo', ${atk})" class="card card-between card-selectable">
             <span class="t-label-sm c-muted">ATTACCO INCANTESIMI</span>
-            <span class="t-mono-lg c-primary">+7</span>
-            <span class="t-body-sm c-muted">Clicca per tirare d20 + 7</span>
+            <span class="t-mono-lg c-primary">${r.formatSigned(atk)}</span>
+            <span class="t-body-sm c-muted">Clicca per tirare d20 ${r.formatSigned(atk)}</span>
           </article>
 
           <article class="card card-between span-sm-2">
             <div class="row-between">
               <span class="t-label-sm c-muted">SLOT INCANTESIMO DISPONIBILI</span>
-              <span class="t-body-sm c-muted">Preparati: <strong class="t-mono-sm c-surface">7 / 7</strong></span>
+              <div class="row-sm">
+                <span class="t-body-sm c-muted">Preparati: <strong class="t-mono-sm c-surface">${preparedCount}</strong></span>
+                <button type="button" onclick="openSlotsModal()" class="t-label-sm c-primary">Configura</button>
+              </div>
             </div>
             <div class="stack-sm">
-              <div class="row-between">
-                <span class="t-body-md c-surface">1° Livello <span id="slot-count-1" class="t-mono-sm c-muted">(3/4)</span></span>
-                <div class="row-sm" id="slot-pips-1"></div>
-              </div>
-              <div class="row-between">
-                <span class="t-body-md c-surface">2° Livello <span id="slot-count-2" class="t-mono-sm c-muted">(3/3)</span></span>
-                <div class="row-sm" id="slot-pips-2"></div>
-              </div>
+              ${activeLevels.length ? activeLevels.map(lvl => {
+                const arr = char.spellcasting.slots[lvl];
+                const avail = arr.filter(Boolean).length;
+                return `
+                  <div class="row-between">
+                    <span class="t-body-md c-surface">${lvl}° Livello <span class="t-mono-sm c-muted">(${avail}/${arr.length})</span></span>
+                    <div class="row-xs" style="flex-wrap:wrap;">
+                      ${arr.map((on, idx) => `<button type="button" onclick="toggleSlot(${lvl}, ${idx})" aria-pressed="${on}" aria-label="Slot ${lvl}° livello ${idx + 1}" class="slot-pip"></button>`).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('') : `
+                <div class="row-between">
+                  <span class="t-body-sm c-muted">Nessuno slot configurato.</span>
+                  <button type="button" onclick="openSlotsModal()" class="btn btn-secondary btn-sm">Imposta Slot</button>
+                </div>
+              `}
             </div>
           </article>
         </section>
 
-        <!-- Row 3: Search & Filter Bar -->
         <section aria-label="Filtri incantesimi" class="card filter-bar">
           <div class="search-wrap">
             <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
-            <input id="spell-search" type="text" oninput="filterSpells()" placeholder="Cerca incantesimo per nome o scuola..." class="input-field input-search">
+            <input id="spell-search" type="text" value="${Grimorio.escapeHtml(prevSearch)}" oninput="renderSpellListAndInspector()" placeholder="Cerca incantesimo per nome o scuola..." class="input-field input-search">
           </div>
-          <div class="row-wrap" role="group" aria-label="Filtra per livello o stato">
-            <button type="button" onclick="setSpellFilter('tutti', this)" aria-pressed="true" class="chip-filter spell-filter-chip">Tutti</button>
-            <button type="button" onclick="setSpellFilter('1', this)" aria-pressed="false" class="chip-filter spell-filter-chip">1° Livello</button>
-            <button type="button" onclick="setSpellFilter('2', this)" aria-pressed="false" class="chip-filter spell-filter-chip">2° Livello</button>
-            <button type="button" onclick="setSpellFilter('giuramento', this)" aria-pressed="false" class="chip-filter spell-filter-chip">Giuramento</button>
-            <button type="button" onclick="setSpellFilter('conc', this)" aria-pressed="false" class="chip-filter spell-filter-chip">Concentrazione</button>
+          <div class="row-wrap" role="group" aria-label="Filtra incantesimi">
+            ${[
+              { k: 'tutti', l: 'Tutti' },
+              { k: '0', l: 'Trucchetti' },
+              { k: 'preparati', l: 'Preparati' },
+              { k: 'conc', l: 'Concentrazione' }
+            ].map(f => `<button type="button" onclick="setSpellFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
           </div>
         </section>
 
-        <!-- Row 4: Spell List + Sticky Detail Inspector -->
         <div class="grid-master-detail">
           <div class="col-lg-7 stack-md" id="spells-list"></div>
-
-          <aside class="col-lg-5 sticky-inspector card card-elevated stack-lg" aria-label="Dettaglio incantesimo">
-            <header class="stack-xs inspector-header">
-              <div class="row-between">
-                <span id="detail-meta" class="t-label-sm c-primary">1° LIVELLO • AMMALIAMENTO</span>
-                <span id="detail-badge" class="pill pill-sm pill-warning t-label-sm">Concentrazione</span>
-              </div>
-              <h2 id="detail-title" class="t-headline-lg c-surface">Benedizione</h2>
-            </header>
-
-            <dl class="sub-panel dl-grid-2">
-              <div>
-                <dt class="t-label-sm c-muted">TEMPO DI LANCIO</dt>
-                <dd id="detail-cast" class="t-body-md c-surface" style="margin-top:4px;">1 Azione</dd>
-              </div>
-              <div>
-                <dt class="t-label-sm c-muted">GITTATA</dt>
-                <dd id="detail-range" class="t-body-md c-surface" style="margin-top:4px;">9 metri</dd>
-              </div>
-              <div>
-                <dt class="t-label-sm c-muted">COMPONENTI</dt>
-                <dd id="detail-comp" class="t-body-md c-surface" style="margin-top:4px;">V, S, M (acqua santa)</dd>
-              </div>
-              <div>
-                <dt class="t-label-sm c-muted">DURATA</dt>
-                <dd id="detail-duration" class="t-body-md c-surface" style="margin-top:4px;">Fino a 1 minuto</dd>
-              </div>
-            </dl>
-
-            <div class="stack-sm">
-              <p id="detail-desc" class="t-body-md c-surface" style="line-height:1.6;"></p>
-              <div class="sub-panel">
-                <div class="t-label-sm c-primary" style="margin-bottom:4px;">AI LIVELLI SUPERIORI</div>
-                <p id="detail-higher" class="t-body-sm c-muted"></p>
-              </div>
-            </div>
-
-            <footer>
-              <button type="button" onclick="castSelectedSpell()" class="btn btn-primary btn-full">
-                <span class="material-symbols-outlined icon-fill" aria-hidden="true">auto_awesome</span>
-                <span id="cast-btn-label">Lancia Benedizione (Slot 1°)</span>
-              </button>
-            </footer>
-          </aside>
+          <aside class="col-lg-5 sticky-inspector card card-elevated stack-lg" id="spell-inspector" aria-label="Dettaglio incantesimo"></aside>
         </div>
+      `;
 
-      </div>
-    </main>
-  </div>
-
-  <script>
-    const SPELLS = [
-      {
-        id: 'benedizione',
-        level: 1,
-        oath: false,
-        conc: true,
-        title: 'Benedizione',
-        school: 'Ammaliamento',
-        meta: '1° LIVELLO • AMMALIAMENTO',
-        badge: 'Concentrazione',
-        badgeClass: 'pill-warning',
-        castShort: '1 Azione • 9 m',
-        summary: 'Ammaliamento • Fino a 3 creature aggiungono 1d4 ai tiri per colpire e ai tiri salvezza.',
-        cast: '1 Azione',
-        range: '9 metri',
-        comp: 'V, S, M (acqua santa)',
-        duration: 'Fino a 1 minuto',
-        desc: 'Benedici fino a tre creature a tua scelta entro gittata. Ogni volta che un bersaglio effettua un tiro per colpire o un tiro salvezza prima che l\'incantesimo termini, può tirare un d4 e aggiungere il risultato al tiro.',
-        higher: 'Quando lanci questo incantesimo usando uno slot di 2° livello o superiore, puoi bersagliare una creatura aggiuntiva per ogni livello dello slot superiore al 1°.'
-      },
-      {
-        id: 'scudo-fede',
-        level: 1,
-        oath: false,
-        conc: true,
-        title: 'Scudo della Fede',
-        school: 'Abiurazione',
-        meta: '1° LIVELLO • ABIURAZIONE',
-        badge: 'Concentrazione',
-        badgeClass: 'pill-warning',
-        castShort: '1 Azione Bonus • 18 m',
-        summary: 'Abiurazione • Concede +2 alla Classe Armatura a una creatura entro gittata per 10 minuti.',
-        cast: '1 Azione Bonus',
-        range: '18 metri',
-        comp: 'V, S, M (pergamena)',
-        duration: 'Fino a 10 minuti',
-        desc: 'Un campo luccicante appare e avvolge una creatura a tua scelta entro gittata, concedendole un bonus di +2 alla Classe Armatura per la durata dell\'incantesimo.',
-        higher: 'Nessun effetto aggiuntivo ai livelli superiori.'
-      },
-      {
-        id: 'punizione-tonante',
-        level: 1,
-        oath: false,
-        conc: true,
-        title: 'Punizione Tonante',
-        school: 'Invocazione',
-        meta: '1° LIVELLO • INVOCAZIONE',
-        badge: 'Concentrazione',
-        badgeClass: 'pill-warning',
-        castShort: '1 Azione Bonus • Incantatore',
-        summary: 'Invocazione • Il prossimo colpo in mischia infligge 2d6 danni da tuono e spinge di 3 m.',
-        cast: '1 Azione Bonus',
-        range: 'Incantatore',
-        comp: 'V',
-        duration: 'Fino a 1 minuto',
-        desc: 'La prima volta che colpisci con un attacco con arma da mischia durante la durata, la tua arma risuona con un tuono udibile entro 90 metri e l\'attacco infligge 2d6 danni da tuono extra. Se il bersaglio è una creatura, deve superare un TS su Forza CD 15 o essere spinto di 3 metri e cadere prono.',
-        higher: 'Nessun effetto aggiuntivo ai livelli superiori.',
-        roll: { count: 2, sides: 6, mod: 0, unit: 'danni tuono' }
-      },
-      {
-        id: 'cura-ferite',
-        level: 1,
-        oath: false,
-        conc: false,
-        title: 'Cura Ferite',
-        school: 'Invocazione',
-        meta: '1° LIVELLO • INVOCAZIONE',
-        badge: 'Istantaneo',
-        badgeClass: 'pill-primary-soft',
-        castShort: '1 Azione • Contatto',
-        summary: 'Invocazione • La creatura toccata recupera 1d8 + 4 Punti Ferita.',
-        cast: '1 Azione',
-        range: 'Contatto',
-        comp: 'V, S',
-        duration: 'Istantanea',
-        desc: 'Una creatura che tocchi recupera un ammontare di Punti Ferita pari a 1d8 + il tuo modificatore di Carisma (+4). Non ha effetto su non morti o costrutti.',
-        higher: 'La guarigione aumenta di 1d8 per ogni livello dello slot superiore al 1°.',
-        roll: { count: 1, sides: 8, mod: 4, unit: 'PF curati' }
-      },
-      {
-        id: 'passo-velato',
-        level: 2,
-        oath: true,
-        conc: false,
-        title: 'Passo Velato',
-        school: 'Evocazione',
-        meta: '2° LIVELLO • EVOCAZIONE',
-        badge: 'Giuramento',
-        badgeClass: 'pill-success',
-        castShort: '1 Azione Bonus • Incantatore',
-        summary: 'Evocazione • Avvolto da una nebbia argentea, ti teletrasporti fino a 9 m in uno spazio libero visibile.',
-        cast: '1 Azione Bonus',
-        range: 'Incantatore',
-        comp: 'V',
-        duration: 'Istantanea',
-        desc: 'Avvolto per un istante da una nebbia argentea, ti teletrasporti fino a 9 metri in uno spazio libero che puoi vedere.',
-        higher: 'Sempre preparato grazie al Giuramento degli Antichi.'
-      },
-      {
-        id: 'raggio-lunare',
-        level: 2,
-        oath: true,
-        conc: true,
-        title: 'Raggio Lunare',
-        school: 'Invocazione',
-        meta: '2° LIVELLO • INVOCAZIONE',
-        badge: 'Giuramento • Conc.',
-        badgeClass: 'pill-warning',
-        castShort: '1 Azione • 36 m',
-        summary: 'Invocazione • Un fascio di luce argentea infligge 2d10 danni radiosi (TS Costituzione CD 15 per dimezzare).',
-        cast: '1 Azione',
-        range: '36 metri',
-        comp: 'V, S, M (semi di lunaria)',
-        duration: 'Fino a 1 minuto',
-        desc: 'Un raggio argenteo di luce pallida illumina un cilindro del raggio di 1,5 m e alto 12 m. Quando una creatura entra nell\'area o vi inizia il turno, subisce 2d10 danni radiosi (TS Costituzione CD 15 per dimezzare). Puoi spostare il raggio di 18 m con un\'Azione.',
-        higher: 'I danni aumentano di 1d10 per ogni livello dello slot superiore al 2°.',
-        roll: { count: 2, sides: 10, mod: 0, unit: 'danni radiosi' }
-      },
-      {
-        id: 'ristorare-inferiore',
-        level: 2,
-        oath: false,
-        conc: false,
-        title: 'Ristorare Inferiore',
-        school: 'Abiurazione',
-        meta: '2° LIVELLO • ABIURAZIONE',
-        badge: 'Supporto',
-        badgeClass: 'pill-primary-soft',
-        castShort: '1 Azione • Contatto',
-        summary: 'Abiurazione • Termina una malattia o una condizione tra accecato, assordato, paralizzato o avvelenato.',
-        cast: '1 Azione',
-        range: 'Contatto',
-        comp: 'V, S',
-        duration: 'Istantanea',
-        desc: 'Tocchi una creatura e puoi porre fine a una malattia o a una condizione che la affligge tra accecato, assordato, paralizzato o avvelenato.',
-        higher: 'Nessun effetto aggiuntivo ai livelli superiori.'
-      }
-    ];
-
-    let state = Grimorio.loadState();
-    let selectedSpellId = 'benedizione';
-    let currentFilter = 'tutti';
-
-    function renderSlots() {
-      [1, 2].forEach(lvl => {
-        const arr = state.kaelen.slots[lvl];
-        const avail = arr.filter(Boolean).length;
-        document.getElementById(`slot-count-${lvl}`).textContent = `(${avail}/${arr.length})`;
-        document.getElementById(`slot-pips-${lvl}`).innerHTML = arr.map((on, idx) => `
-          <button type="button" onclick="toggleSlot(${lvl}, ${idx})" aria-pressed="${on}" aria-label="Slot ${lvl}° livello ${idx + 1}" class="slot-pip"></button>
-        `).join('');
-      });
+      renderSpellListAndInspector();
     }
 
-    function toggleSlot(lvl, idx) {
-      state.kaelen.slots[lvl][idx] = !state.kaelen.slots[lvl][idx];
-      Grimorio.saveState(state);
-      renderSlots();
-    }
-
-    function renderSpellsList() {
-      const q = (document.getElementById('spell-search').value || '').toLowerCase().trim();
-      const filtered = SPELLS.filter(s => {
-        const matchText = `${s.title} ${s.school} ${s.summary}`.toLowerCase().includes(q);
-        let matchFilter = true;
-        if (currentFilter === '1' || currentFilter === '2') matchFilter = String(s.level) === currentFilter;
-        else if (currentFilter === 'giuramento') matchFilter = s.oath;
-        else if (currentFilter === 'conc') matchFilter = s.conc;
-        return matchText && matchFilter;
+    function renderSpellListAndInspector() {
+      const q = (document.getElementById('spell-search')?.value || '').toLowerCase().trim();
+      const sorted = [...char.spells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'it'));
+      const filtered = sorted.filter(s => {
+        const txt = `${s.name} ${s.school} ${s.description} ${s.specialTag}`.toLowerCase();
+        const matchQ = !q || txt.includes(q);
+        let matchF = true;
+        if (currentFilter === '0') matchF = s.level === 0;
+        else if (currentFilter === 'preparati') matchF = s.level === 0 || !!s.prepared;
+        else if (currentFilter === 'conc') matchF = !!s.concentration;
+        return matchQ && matchF;
       });
 
       const listEl = document.getElementById('spells-list');
-      if (!filtered.length) {
+      if (!char.spells.length) {
+        listEl.innerHTML = `
+          <div class="card empty-state stack-sm" style="align-items:center;">
+            <p class="t-body-md">Nessun incantesimo presente per ${Grimorio.escapeHtml(char.name)}.</p>
+            <button type="button" onclick="openSpellModal()" class="btn btn-primary btn-sm">+ Aggiungi il primo Incantesimo</button>
+          </div>
+        `;
+      } else if (!filtered.length) {
         listEl.innerHTML = '<div class="card empty-state t-body-md">Nessun incantesimo corrisponde ai filtri selezionati.</div>';
+      } else {
+        if (!filtered.some(s => s.id === selectedSpellId)) {
+          selectedSpellId = filtered[0].id;
+        }
+        listEl.innerHTML = filtered.map(s => `
+          <article role="button" tabindex="0" onclick="selectSpell('${s.id}')" class="card card-selectable stack-sm${s.id === selectedSpellId ? ' selected' : ''}">
+            <header class="row-between">
+              <div class="row-wrap">
+                <span class="tag tag-primary-soft t-mono-sm">${s.level === 0 ? 'Trucchetto' : `${s.level}° Liv`}</span>
+                <h2 class="t-title-lg c-surface">${Grimorio.escapeHtml(s.name)}</h2>
+                ${s.specialTag ? `<span class="pill pill-sm pill-success t-label-sm">${Grimorio.escapeHtml(s.specialTag)}</span>` : ''}
+                ${s.concentration ? '<span class="pill pill-sm pill-warning t-label-sm">Conc.</span>' : ''}
+              </div>
+              <span class="t-body-sm c-muted" style="white-space:nowrap;">${Grimorio.escapeHtml([s.castTime, s.range].filter(Boolean).join(' • '))}</span>
+            </header>
+            <p class="t-body-md c-muted">${Grimorio.escapeHtml([s.school, s.description].filter(Boolean).join(' • '))}</p>
+          </article>
+        `).join('');
+      }
+
+      const insp = document.getElementById('spell-inspector');
+      const s = char.spells.find(x => x.id === selectedSpellId);
+      if (!s) {
+        insp.innerHTML = '<div class="empty-state t-body-md">Seleziona o crea un incantesimo per leggerne i dettagli e lanciarlo.</div>';
         return;
       }
 
-      listEl.innerHTML = filtered.map(s => `
-        <article role="button" tabindex="0" onclick="selectSpell('${s.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectSpell('${s.id}')}" class="card card-selectable stack-sm${s.id === selectedSpellId ? ' selected' : ''}">
-          <header class="row-between">
-            <div class="row-wrap">
-              <span class="tag tag-primary-soft t-mono-sm">${s.level}° Liv</span>
-              <h2 class="t-title-lg c-surface">${s.title}</h2>
-              ${s.oath ? '<span class="pill pill-sm pill-success t-label-sm">Giuramento</span>' : ''}
-              ${s.conc ? '<span class="pill pill-sm pill-warning t-label-sm">Conc.</span>' : ''}
+      const lvlMeta = s.level === 0 ? 'TRUCCHETTO' : `${s.level}° LIVELLO`;
+      insp.innerHTML = `
+        <header class="stack-xs inspector-header">
+          <div class="row-between">
+            <span class="t-label-sm c-primary">${lvlMeta}${s.school ? ` • ${Grimorio.escapeHtml(s.school.toUpperCase())}` : ''}</span>
+            <div class="row-xs">
+              <button type="button" onclick="openSpellModal('${s.id}')" class="icon-btn-sm" title="Modifica incantesimo">
+                <span class="material-symbols-outlined" style="font-size:17px">edit</span>
+              </button>
+              <button type="button" onclick="deleteSpell('${s.id}')" class="icon-btn-sm icon-btn-danger" title="Elimina incantesimo">
+                <span class="material-symbols-outlined" style="font-size:17px">delete</span>
+              </button>
             </div>
-            <span class="t-body-sm c-muted" style="white-space:nowrap;">${s.castShort}</span>
-          </header>
-          <p class="t-body-md c-muted">${s.summary}</p>
-        </article>
-      `).join('');
+          </div>
+          <h2 class="t-headline-lg c-surface">${Grimorio.escapeHtml(s.name)}</h2>
+          <div class="row-wrap">
+            ${s.concentration ? '<span class="pill pill-sm pill-warning t-label-sm">Concentrazione</span>' : ''}
+            ${s.specialTag ? `<span class="pill pill-sm pill-success t-label-sm">${Grimorio.escapeHtml(s.specialTag)}</span>` : ''}
+            ${s.formula ? `<span class="tag tag-primary-soft t-mono-sm">${Grimorio.escapeHtml(s.formula)}</span>` : ''}
+          </div>
+        </header>
+
+        <dl class="sub-panel dl-grid-2">
+          <div>
+            <dt class="t-label-sm c-muted">TEMPO DI LANCIO</dt>
+            <dd class="t-body-md c-surface" style="margin-top:4px;">${Grimorio.escapeHtml(s.castTime || '—')}</dd>
+          </div>
+          <div>
+            <dt class="t-label-sm c-muted">GITTATA</dt>
+            <dd class="t-body-md c-surface" style="margin-top:4px;">${Grimorio.escapeHtml(s.range || '—')}</dd>
+          </div>
+          <div>
+            <dt class="t-label-sm c-muted">COMPONENTI</dt>
+            <dd class="t-body-md c-surface" style="margin-top:4px;">${Grimorio.escapeHtml(s.components || '—')}</dd>
+          </div>
+          <div>
+            <dt class="t-label-sm c-muted">DURATA</dt>
+            <dd class="t-body-md c-surface" style="margin-top:4px;">${Grimorio.escapeHtml(s.duration || '—')}</dd>
+          </div>
+        </dl>
+
+        <div class="stack-sm">
+          <p class="t-body-md c-surface" style="line-height:1.6;">${Grimorio.escapeHtml(s.description)}</p>
+          ${s.higherLevels ? `
+            <div class="sub-panel">
+              <div class="t-label-sm c-primary" style="margin-bottom:4px;">AI LIVELLI SUPERIORI</div>
+              <p class="t-body-sm c-muted">${Grimorio.escapeHtml(s.higherLevels)}</p>
+            </div>
+          ` : ''}
+        </div>
+
+        <footer>
+          <button type="button" onclick="castSelectedSpell()" class="btn btn-primary btn-full">
+            <span class="material-symbols-outlined icon-fill" aria-hidden="true">auto_awesome</span>
+            <span>Lancia ${Grimorio.escapeHtml(s.name)} ${s.level === 0 ? '(Trucchetto)' : `(Slot ${s.level}°)`}</span>
+          </button>
+        </footer>
+      `;
     }
 
-    function renderInspector() {
-      const s = SPELLS.find(x => x.id === selectedSpellId) || SPELLS[0];
-      document.getElementById('detail-meta').textContent = s.meta;
-      const badge = document.getElementById('detail-badge');
-      badge.textContent = s.badge;
-      badge.className = `pill pill-sm ${s.badgeClass} t-label-sm`;
-      document.getElementById('detail-title').textContent = s.title;
-      document.getElementById('detail-cast').textContent = s.cast;
-      document.getElementById('detail-range').textContent = s.range;
-      document.getElementById('detail-comp').textContent = s.comp;
-      document.getElementById('detail-duration').textContent = s.duration;
-      document.getElementById('detail-desc').textContent = s.desc;
-      document.getElementById('detail-higher').textContent = s.higher;
-      document.getElementById('cast-btn-label').textContent = `Lancia ${s.title} (Slot ${s.level}°)`;
+    async function changeSpellAbility(stat) {
+      char.spellcasting.ability = stat;
+      await persist();
+      renderPage();
+    }
+
+    async function toggleSlot(lvl, idx) {
+      char.spellcasting.slots[lvl][idx] = !char.spellcasting.slots[lvl][idx];
+      await persist();
+      renderPage();
+    }
+
+    function openSlotsModal() {
+      const grid = document.getElementById('slots-form-grid');
+      grid.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(lvl => {
+        const curMax = (char.spellcasting.slots[lvl] || []).length;
+        return `
+          <div class="stack-xs">
+            <label for="slot-max-${lvl}" class="t-label-sm c-muted">${lvl}° LIVELLO</label>
+            <input id="slot-max-${lvl}" type="number" min="0" max="9" value="${curMax}" class="input-field t-mono-md">
+          </div>
+        `;
+      }).join('');
+      document.getElementById('slots-modal').hidden = false;
+    }
+
+    document.getElementById('slots-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(lvl => {
+        const count = Math.max(0, Math.min(9, parseInt(document.getElementById(`slot-max-${lvl}`).value, 10) || 0));
+        const prev = char.spellcasting.slots[lvl] || [];
+        const next = [];
+        for (let i = 0; i < count; i++) {
+          next.push(i < prev.length ? prev[i] : true);
+        }
+        char.spellcasting.slots[lvl] = next;
+      });
+      await persist();
+      closeModal('slots-modal');
+      renderPage();
+      Grimorio.showToast('Slot Aggiornati', 'Configurazione slot salvata nel database', 'auto_awesome', false);
+    });
+
+    function openSpellModal(spellId = null) {
+      const s = spellId ? char.spells.find(x => x.id === spellId) : null;
+      document.getElementById('spell-modal-title').textContent = s ? 'Modifica Incantesimo' : 'Nuovo Incantesimo';
+      document.getElementById('sp-id').value = s ? s.id : '';
+      document.getElementById('sp-name').value = s ? s.name : '';
+      document.getElementById('sp-level').value = s ? String(s.level) : '1';
+      document.getElementById('sp-school').value = s ? s.school : '';
+      document.getElementById('sp-cast').value = s ? s.castTime : '1 Azione';
+      document.getElementById('sp-range').value = s ? s.range : '';
+      document.getElementById('sp-comp').value = s ? s.components : 'V, S';
+      document.getElementById('sp-dur').value = s ? s.duration : 'Istantanea';
+      document.getElementById('sp-formula').value = s ? s.formula : '';
+      document.getElementById('sp-conc').checked = s ? !!s.concentration : false;
+      document.getElementById('sp-prepared').checked = s ? !!s.prepared : true;
+      document.getElementById('sp-tag').value = s ? s.specialTag : '';
+      document.getElementById('sp-desc').value = s ? s.description : '';
+      document.getElementById('sp-higher').value = s ? s.higherLevels : '';
+      document.getElementById('spell-modal').hidden = false;
+      document.getElementById('sp-name').focus();
+    }
+
+    document.getElementById('spell-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('sp-id').value || GrimorioDB.uid('sp');
+      const entry = {
+        id,
+        name: document.getElementById('sp-name').value.trim(),
+        level: parseInt(document.getElementById('sp-level').value, 10) || 0,
+        school: document.getElementById('sp-school').value.trim(),
+        castTime: document.getElementById('sp-cast').value.trim(),
+        range: document.getElementById('sp-range').value.trim(),
+        components: document.getElementById('sp-comp').value.trim(),
+        duration: document.getElementById('sp-dur').value.trim(),
+        formula: document.getElementById('sp-formula').value.trim(),
+        concentration: document.getElementById('sp-conc').checked,
+        prepared: document.getElementById('sp-prepared').checked,
+        specialTag: document.getElementById('sp-tag').value.trim(),
+        description: document.getElementById('sp-desc').value.trim(),
+        higherLevels: document.getElementById('sp-higher').value.trim()
+      };
+      const idx = char.spells.findIndex(x => x.id === id);
+      if (idx >= 0) char.spells[idx] = entry;
+      else char.spells.push(entry);
+      selectedSpellId = id;
+      await persist();
+      closeModal('spell-modal');
+      renderPage();
+    });
+
+    async function deleteSpell(id) {
+      char.spells = char.spells.filter(x => x.id !== id);
+      if (selectedSpellId === id) selectedSpellId = char.spells[0]?.id || null;
+      await persist();
+      renderPage();
     }
 
     function selectSpell(id) {
       selectedSpellId = id;
-      renderSpellsList();
-      renderInspector();
+      renderSpellListAndInspector();
     }
 
-    function setSpellFilter(filter, btn) {
-      currentFilter = filter;
-      document.querySelectorAll('.spell-filter-chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-      btn.setAttribute('aria-pressed', 'true');
-      renderSpellsList();
+    function setSpellFilter(f) {
+      currentFilter = f;
+      renderPage();
     }
 
-    function filterSpells() {
-      renderSpellsList();
-    }
+    async function castSelectedSpell() {
+      const s = char.spells.find(x => x.id === selectedSpellId);
+      if (!s) return;
 
-    function castSelectedSpell() {
-      const s = SPELLS.find(x => x.id === selectedSpellId);
-      const arr = state.kaelen.slots[s.level];
-      const idx = arr.lastIndexOf(true);
-      if (idx === -1) {
-        Grimorio.showToast('Slot Esauriti', `Nessuno slot di ${s.level}° livello rimasto`, 'warning', false);
-        return;
-      }
-      arr[idx] = false;
-      if (s.conc) {
-        const label = `${s.title} (Conc.)`;
-        if (!state.kaelen.conditions.includes(label)) {
-          state.kaelen.conditions.push(label);
+      if (s.level > 0) {
+        const arr = char.spellcasting.slots[s.level] || [];
+        const idx = arr.lastIndexOf(true);
+        if (idx === -1) {
+          Grimorio.showToast('Slot Esauriti', `Nessuno slot di ${s.level}° livello disponibile`, 'warning', false);
+          return;
         }
+        arr[idx] = false;
       }
-      Grimorio.saveState(state);
-      renderSlots();
 
-      if (s.roll) {
-        Grimorio.rollFormula(`${s.title} (Slot ${s.level}°)`, s.roll.count, s.roll.sides, s.roll.mod, s.roll.unit);
+      if (s.concentration) {
+        const label = `${s.name} (Conc.)`;
+        if (!char.conditions.includes(label)) char.conditions.push(label);
+      }
+
+      await persist();
+      renderPage();
+
+      if (s.formula && /\d+\s*d\s*\d+/i.test(s.formula)) {
+        Grimorio.rollDiceExpression(`${s.name}${s.level > 0 ? ` (Slot ${s.level}°)` : ''}`, s.formula);
       } else {
-        Grimorio.showToast('Incantesimo Lanciato', `${s.title} (Slot ${s.level}° consumato)`, 'auto_awesome', false);
+        Grimorio.showToast('Incantesimo Lanciato', s.level === 0 ? `${s.name} (Trucchetto)` : `${s.name} (Slot ${s.level}° consumato)`, 'auto_awesome', false);
       }
     }
 
-    function handleRest(kind) {
-      Grimorio.triggerRest(kind, 'kaelen', (updated) => {
-        state = updated;
-        renderSlots();
+    async function handleRest(kind) {
+      await Grimorio.triggerRest(kind, char, (updated) => {
+        char = updated;
+        renderPage();
       });
     }
 
-    Grimorio.renderSidebar('incantesimi');
-    Grimorio.bindPortraitFallbacks();
-    renderSlots();
-    renderSpellsList();
-    renderInspector();
+    initPage();
   </script>
 </body>
 </html>
