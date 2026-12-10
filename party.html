@@ -161,6 +161,10 @@
           </div>
 
           <div class="header-actions">
+            <button type="button" onclick="Grimorio.printPage('party')" class="btn btn-secondary" ${members.length ? '' : 'disabled style="opacity:0.5"'} title="Stampa la panoramica del party con lo stile selezionato">
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Stampa Party</span>
+            </button>
             <button type="button" onclick="openMembersModal()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">group_add</span>
               <span>Gestisci Membri</span>

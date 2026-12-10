@@ -151,6 +151,10 @@
           </div>
 
           <div class="header-actions">
+            <button type="button" onclick="Grimorio.printPage('combattimento')" class="btn btn-secondary" ${list.length ? '' : 'disabled style="opacity:0.5"'} title="Stampa lo scontro e il registro di combattimento">
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Stampa Scontro</span>
+            </button>
             <button type="button" onclick="prevTurn()" class="btn btn-secondary" ${list.length ? '' : 'disabled style="opacity:0.5"'}>
               <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
               <span>Turno Prec.</span>

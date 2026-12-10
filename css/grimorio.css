@@ -2625,6 +2625,20 @@ ul {
   align-items: start;
 }
 
+.print-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.print-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
 .print-card {
   background: linear-gradient(180deg, var(--color-surface-container-lowest) 0%, var(--color-surface) 100%);
   border: 1px solid var(--color-outline-variant);
@@ -2643,12 +2657,22 @@ ul {
   border-collapse: collapse;
 }
 
+.print-table th {
+  text-align: left;
+  padding: 4px 4px 6px;
+  border-bottom: 1.5px solid var(--color-outline-variant);
+  font-family: var(--font-headline);
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  color: var(--color-on-surface-variant);
+}
+
 .print-table tr + tr td {
   border-top: 1px solid var(--color-outline-subtle);
 }
 
 .print-table td {
-  padding: 4px 2px;
+  padding: 5px 4px;
   vertical-align: top;
 }
 

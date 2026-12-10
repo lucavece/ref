@@ -41,6 +41,10 @@
               <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
               <span>Importa JSON</span>
             </button>
+            <button type="button" id="print-archive-btn" onclick="Grimorio.printPage('archivio')" class="btn btn-secondary" title="Stampa l'archivio schede con lo stile selezionato">
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Stampa Archivio</span>
+            </button>
             <button type="button" id="backup-db-btn" onclick="handleBackupDb()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">download</span>
               <span>Backup DB</span>
@@ -112,6 +116,8 @@
         `${characters.length} ${characters.length === 1 ? 'scheda' : 'schede'} in DB`;
       document.getElementById('backup-db-btn').disabled = characters.length === 0;
       document.getElementById('backup-db-btn').style.opacity = characters.length === 0 ? '0.5' : '';
+      document.getElementById('print-archive-btn').disabled = characters.length === 0;
+      document.getElementById('print-archive-btn').style.opacity = characters.length === 0 ? '0.5' : '';
 
       // Populate class filter
       const clsSelect = document.getElementById('archive-class-filter');
