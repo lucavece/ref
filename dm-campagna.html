@@ -16,7 +16,7 @@
 <body>
   <div class="app-shell">
     <div id="sidebar-mount"></div>
-    <main class="main-content">
+    <main class="main-area">
       <div class="page-container">
         <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
           <div>
@@ -56,7 +56,7 @@
     }
 
     async function selectCampaign(id) {
-      GrimorioDB.setActiveCampaignId(id);
+      await GrimorioDB.setActiveCampaignId(id);
       await loadAndRender();
     }
 
@@ -96,7 +96,7 @@
         createdAt: new Date().toISOString()
       };
       await GrimorioDB.saveDmRecord(camp);
-      GrimorioDB.setActiveCampaignId(camp.id);
+      await GrimorioDB.setActiveCampaignId(camp.id);
       Grimorio.closeUtilityModal();
       await loadAndRender();
     }
@@ -134,18 +134,12 @@
 
     async function invitePlayers() {
       if (!activeCamp) return;
-      const pkt = await GrimorioSync.buildCampaignInvitePacket(activeCamp);
-      const encoded = await GrimorioSync.encodePacket(pkt);
-      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(encoded, { size: 220 }) : '';
-      Grimorio.openUtilityModal(`Invita in "${activeCamp.name}"`, `
-        <p class="t-body-sm c-muted" style="margin-bottom:10px;">Fai scansionare il QR o condividi il codice con i giocatori (Sync → Ricevi).</p>
-        ${qrSvg ? `<div class="qr-box" style="margin-bottom:12px;">${qrSvg}</div>` : ''}
-        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
-        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Invito copiato','content_copy',false);">Copia codice</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync.exportPacketFile(${JSON.stringify(pkt)})">Esporta file</button>
-        </div>
-      `);
+      const pkt = await GrimorioSync.buildCampaignInvitePacket(activeCamp, activeCamp.dmName || 'Dungeon Master');
+      await GrimorioSync.presentPacket(
+        `Invita in "${activeCamp.name}"`,
+        pkt,
+        'Fai scansionare il QR o condividi il codice con i giocatori (Sync → Ricevi).'
+      );
     }
 
     async function distributeRewards(e) {
@@ -160,30 +154,19 @@
       const hTitle = (document.getElementById('dist-ho-title').value || '').trim();
       const hText = (document.getElementById('dist-ho-text').value || '').trim();
 
-      const payload = { targetCharacterId: target };
-      if (split.perCharacter > 0) payload.xp = split.perCharacter;
-      if (gp > 0 || item) {
-        payload.loot = { coins: gp > 0 ? { mo: gp } : {}, items: item ? [{ name: item, qty: 1 }] : [] };
-      }
-      if (hTitle || hText) {
-        payload.handouts = [{ id: 'ho_' + Date.now().toString(36), title: hTitle || 'Handout del Master', text: hText, createdAt: new Date().toISOString() }];
-      }
-      const pkt = await GrimorioSync.buildMasterPushPacket(activeCamp.id, payload);
-      const encoded = await GrimorioSync.encodePacket(pkt);
-      const chunks = GrimorioSync.splitForQr(encoded, 550);
-      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
-      Grimorio.openUtilityModal('Pacchetto Distribuzione Pronto', `
-        <p class="t-body-sm c-muted" style="margin-bottom:8px;">
-          ${split.perCharacter > 0 ? `<strong>+${split.perCharacter} PE</strong> a testa (totale ${split.total} ÷ ${split.count}, resto ${split.remainder}). ` : ''}
-          Filtrato da <code>sanitizeForPlayers()</code>.
-        </p>
-        ${qrSvg ? `<div class="qr-box" style="margin-bottom:10px;">${qrSvg}</div>` : ''}
-        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
-        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Codice copiato','content_copy',false);">Copia codice</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync.exportPacketFile(${JSON.stringify(pkt)})">Esporta file</button>
-        </div>
-      `);
+      const pkt = await GrimorioSync.buildMasterPushPacket({
+        campaignId: activeCamp.id,
+        recipient: target === '*' ? 'all' : target,
+        xp: split.perCharacter,
+        coins: gp > 0 ? { mo: gp } : null,
+        loot: item ? [{ name: item, qty: 1 }] : [],
+        handout: (hTitle || hText) ? { title: hTitle || 'Handout del Master', body: hText } : null
+      });
+      await GrimorioSync.presentPacket(
+        'Pacchetto Distribuzione Pronto',
+        pkt,
+        `${split.perCharacter > 0 ? `<strong>+${split.perCharacter} PE</strong> a testa (totale ${split.total} ÷ ${split.count}, resto ${split.remainder}). ` : ''}Filtrato da <code>sanitizeForPlayers()</code>.`
+      );
     }
 
     function updateSplitPreview() {

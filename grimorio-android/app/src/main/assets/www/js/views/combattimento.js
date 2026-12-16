@@ -588,18 +588,12 @@
   }
   async function publishPublic() {
     const camp = await GrimorioDM.ensureDefaultCampaign();
-    const pkt = await GrimorioSync.buildPublicEncounterPacket(camp.id, combat);
-    const encoded = await GrimorioSync.encodePacket(pkt);
-    const chunks = GrimorioSync.splitForQr(encoded, 550);
-    const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
-    GrimorioApp.openSheet('Stato Incontro Pubblico', `
-      <div class="stack-md">
-        <p class="t-body-sm c-muted">Filtrato da sanitizeForPlayers(): combattenti nascosti esclusi.</p>
-        ${qrSvg ? `<div class="qr-box">${qrSvg}</div>` : ''}
-        <div class="sync-code-box">${Grimorio.escapeHtml(encoded)}</div>
-        <button type="button" class="btn btn-primary" onclick="GrimorioSync.sharePacketText('Stato Incontro', ${JSON.stringify(encoded)})">Condividi</button>
-      </div>
-    `);
+    const pkt = await GrimorioSync.buildPublicEncounterPacket(combat, allCharacters, camp.id);
+    await GrimorioSync.presentPacket(
+      'Stato Incontro Pubblico',
+      pkt,
+      'Filtrato da sanitizeForPlayers(): combattenti nascosti esclusi.'
+    );
   }
 
   window.GrimorioViewCombattimento = {

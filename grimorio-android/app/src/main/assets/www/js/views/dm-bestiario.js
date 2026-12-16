@@ -40,7 +40,7 @@
     await GrimorioDB.saveDmRecord({
       id: 'npc_' + Date.now().toString(36),
       type: 'npc',
-      campaignId: GrimorioDB.getActiveCampaignId(),
+      campaignId: await GrimorioDB.getActiveCampaignId(),
       name: document.getElementById('an-name').value.trim(),
       role: document.getElementById('an-role').value.trim(),
       faction: document.getElementById('an-fac').value.trim(),

@@ -16,7 +16,7 @@
 <body>
   <div class="app-shell">
     <div id="sidebar-mount"></div>
-    <main class="main-content">
+    <main class="main-area">
       <div class="page-container">
         <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
           <div>
@@ -93,7 +93,7 @@
       const rec = {
         id: 'enc_' + Date.now().toString(36),
         type: 'encounter',
-        campaignId: GrimorioDB.getActiveCampaignId(),
+        campaignId: await GrimorioDB.getActiveCampaignId(),
         name: (draftName || '').trim() || 'Incontro senza nome',
         monsters: draftMonsters.map(d => {
           const m = monMap.get(d.monsterId) || {};

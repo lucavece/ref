@@ -299,7 +299,18 @@
     return pkt;
   }
 
-  async function buildPublicEncounterPacket(combat, allCharacters, campaignId) {
+  async function buildPublicEncounterPacket(arg1, arg2, arg3) {
+    // Support both (combat, allCharacters, campaignId) and (campaignId, combat)
+    let combat, allCharacters, campaignId;
+    if (typeof arg1 === 'string' || arg1 == null) {
+      campaignId = arg1 || (await GrimorioDB.getActiveCampaignId());
+      combat = arg2 || (await GrimorioDB.getCombatState());
+      allCharacters = Array.isArray(arg3) ? arg3 : (await GrimorioDB.getAllCharacters());
+    } else {
+      combat = arg1;
+      allCharacters = Array.isArray(arg2) ? arg2 : (await GrimorioDB.getAllCharacters());
+      campaignId = arg3 || (await GrimorioDB.getActiveCampaignId());
+    }
     const byId = new Map((allCharacters || []).map(c => [c.id, c]));
     const rawCombatants = (combat.combatants || []).map(c => {
       const ch = c.characterId ? byId.get(c.characterId) : null;
@@ -308,7 +319,7 @@
         characterId: c.characterId || null,
         name: c.name,
         role: c.role,
-        init: c.init,
+        init: c.init ?? c.initiative ?? 0,
         hp: ch ? ch.vitals.hp : c.hp,
         maxHp: ch ? ch.vitals.maxHp : c.maxHp,
         conditions: ch ? (ch.conditions || []) : (c.conditions || []),
@@ -336,12 +347,33 @@
     return pkt;
   }
 
-  async function buildMasterPushPacket({ campaignId, recipient = 'all', xp = 0, coins = null, loot = [], handout = null, condition = null, damage = 0 }) {
+  async function buildMasterPushPacket(arg1, arg2) {
+    // Support both ({ campaignId, recipient, xp, coins, loot, handout, ... }) and (campaignId, payloadObj)
+    let opts = arg1 || {};
+    if (typeof arg1 === 'string' || arg1 == null) {
+      const p = arg2 || {};
+      const lootItems = Array.isArray(p.loot) ? p.loot : (p.loot && Array.isArray(p.loot.items) ? p.loot.items : []);
+      const coins = p.coins || (p.loot && p.loot.coins ? p.loot.coins : null);
+      const handout = p.handout || (Array.isArray(p.handouts) && p.handouts[0] ? { title: p.handouts[0].title, body: p.handouts[0].body || p.handouts[0].text || '' } : null);
+      opts = {
+        campaignId: arg1 || (await GrimorioDB.getActiveCampaignId()),
+        recipient: p.recipient || (p.targetCharacterId === '*' || !p.targetCharacterId ? 'all' : p.targetCharacterId),
+        xp: p.xp || 0,
+        coins,
+        loot: lootItems,
+        handout,
+        condition: p.condition || null,
+        damage: p.damage || 0
+      };
+    }
+    const { campaignId, recipient = 'all', xp = 0, coins = null, loot = [], handout = null, condition = null, damage = 0 } = opts;
     const payload = {};
     if (xp > 0) payload.xp = parseInt(xp, 10);
     if (coins && (coins.mo || coins.ma || coins.mr)) payload.coins = coins;
     if (Array.isArray(loot) && loot.length) payload.loot = loot;
-    if (handout && (handout.title || handout.body)) payload.handout = handout;
+    if (handout && (handout.title || handout.body || handout.text)) {
+      payload.handout = { title: handout.title || 'Handout', body: handout.body || handout.text || '' };
+    }
     if (condition) payload.condition = condition;
     if (damage > 0) payload.damage = parseInt(damage, 10);
     return createPacket('master-push', payload, { campaignId, senderRole: 'master', recipient });
@@ -388,14 +420,14 @@
         if (window.Grimorio) {
           window.Grimorio.showToast('QR Multi-parte', `Scansionata parte ${decoded.received}/${decoded.total}. Inquadra la prossima.`, 'qr_code_scanner', false);
         }
-        return decoded;
+        return Object.assign({ ok: true }, decoded);
       }
       const res = await receivePacketObject(decoded, { ignoreCampaignMismatch: true });
       if (window.GrimorioApp) window.GrimorioApp.navigate('sync');
-      return res;
+      return Object.assign({ ok: true }, res);
     } catch (err) {
       if (window.Grimorio) window.Grimorio.showToast('Errore Pacchetto', err.message, 'error', false);
-      throw err;
+      return { ok: false, error: err.message };
     }
   }
 
@@ -513,7 +545,7 @@
 
     markPacketApplied(pkt.checksum);
     await GrimorioDB.deleteInboxPacket(pkt.id);
-    return summary;
+    return { ok: true, summary, packet: pkt };
   }
 
   // ---------------- QR Chunking & Delivery Helpers ----------------
@@ -555,16 +587,104 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function sharePacketText(packet) {
-    const code = await encodeText(packet);
+  async function sharePacketText(packetOrTitle, maybeCode) {
+    let title = 'Pacchetto Grimorio';
+    let code = '';
+    if (typeof packetOrTitle === 'string') {
+      title = packetOrTitle || title;
+      code = String(maybeCode || '');
+    } else if (packetOrTitle) {
+      title = `Pacchetto Grimorio (${packetOrTitle.type || 'sync'})`;
+      code = await encodeText(packetOrTitle);
+    }
+    if (!code) return '';
     if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
-      window.AndroidBridge.shareText(`Pacchetto Grimorio (${packet.type})`, code);
+      window.AndroidBridge.shareText(title, code);
       return code;
     }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: code });
+        return code;
+      } catch {}
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(code);
+      try {
+        await navigator.clipboard.writeText(code);
+        if (window.Grimorio) window.Grimorio.showToast('Copiato', 'Codice GRM copiato negli appunti', 'content_copy', false);
+      } catch {}
     }
     return code;
+  }
+
+  // Safe, quote-free packet presenter modal/sheet (avoids JSON.stringify inside onclick)
+  let _presented = null;
+  function _renderPresentedModal() {
+    if (!_presented) return;
+    const { title, subtitle, encoded, chunks, idx } = _presented;
+    const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[idx], 210) : '';
+    const esc = window.Grimorio ? window.Grimorio.escapeHtml : (s => String(s ?? ''));
+    const body = `
+      <div class="stack-md">
+        ${subtitle ? `<p class="t-body-sm c-muted">${subtitle}</p>` : ''}
+        <div class="qr-box">
+          ${qrSvg || '<div class="t-body-sm">Usa il codice o il file JSON per pacchetti grandi.</div>'}
+          ${chunks.length > 1 ? `
+            <div class="row-sm">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._stepPresented(-1)">◀</button>
+              <span class="t-label-sm">Parte ${idx + 1} di ${chunks.length}</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._stepPresented(1)">▶</button>
+            </div>
+          ` : `<div class="t-label-sm">QR Singolo (${chunks[0].length} caratteri)</div>`}
+        </div>
+        <div class="sync-code-box">${esc(encoded)}</div>
+        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioSync._copyPresented()">Copia codice</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._sharePresented()">Condividi</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._exportPresented()">Esporta file</button>
+        </div>
+      </div>
+    `;
+    if (window.GrimorioApp && window.GrimorioApp.openSheet) {
+      window.GrimorioApp.openSheet(title, body);
+    } else if (window.Grimorio && window.Grimorio.openUtilityModal) {
+      window.Grimorio.openUtilityModal(title, body);
+    }
+  }
+
+  async function presentPacket(title, packet, subtitle = '') {
+    const encoded = await encodeText(packet);
+    const chunks = splitForQr(encoded);
+    _presented = { title, subtitle, packet, encoded, chunks, idx: 0 };
+    _renderPresentedModal();
+    return _presented;
+  }
+
+  function _stepPresented(delta) {
+    if (!_presented) return;
+    const len = _presented.chunks.length;
+    _presented.idx = (_presented.idx + delta + len) % len;
+    _renderPresentedModal();
+  }
+
+  async function _copyPresented() {
+    if (!_presented) return;
+    try {
+      await navigator.clipboard.writeText(_presented.encoded);
+      if (window.Grimorio) window.Grimorio.showToast('Copiato', 'Codice GRM copiato negli appunti', 'content_copy', false);
+    } catch {
+      if (window.Grimorio) window.Grimorio.showToast('Copia manuale', 'Seleziona il codice dal riquadro', 'info', false);
+    }
+  }
+
+  async function _sharePresented() {
+    if (!_presented) return;
+    await sharePacketText(_presented.title, _presented.encoded);
+  }
+
+  function _exportPresented() {
+    if (!_presented) return;
+    exportPacketFile(_presented.packet);
   }
 
   // Optional QR Scan hook (Web BarcodeDetector or AndroidBridge.scanQr)
@@ -603,6 +723,7 @@
     sanitizeCharacterForMaster,
     createPacket,
     encodeText,
+    encodePacket: encodeText,
     decodeText,
     validatePacket,
     buildCampaignInvitePacket,
@@ -616,7 +737,13 @@
     splitForQr,
     exportPacketFile,
     sharePacketText,
+    presentPacket,
+    _stepPresented,
+    _copyPresented,
+    _sharePresented,
+    _exportPresented,
     canScanQr,
+    isQrScanAvailable: canScanQr,
     startQrScan,
     onQrScanned
   };

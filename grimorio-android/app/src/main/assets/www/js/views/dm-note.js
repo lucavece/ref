@@ -33,7 +33,7 @@
     await GrimorioDB.saveDmRecord({
       id: 'dmn_' + Date.now().toString(36),
       type: 'dmNote',
-      campaignId: GrimorioDB.getActiveCampaignId(),
+      campaignId: await GrimorioDB.getActiveCampaignId(),
       title: document.getElementById('adn-title').value.trim(),
       category: document.getElementById('adn-cat').value,
       content: document.getElementById('adn-content').value.trim(),

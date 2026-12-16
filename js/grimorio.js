@@ -999,8 +999,20 @@
     return el;
   }
 
-  function openUtilityModal(htmlContent) {
+  function openUtilityModal(htmlOrTitle, maybeBodyHtml) {
     const el = ensureUtilityModal();
+    let htmlContent = htmlOrTitle;
+    if (typeof maybeBodyHtml === 'string') {
+      htmlContent = `
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 class="t-headline-md c-surface">${escapeHtml(htmlOrTitle)}</h2>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        ${maybeBodyHtml}
+      `;
+    }
     document.getElementById('grimorio-util-panel').innerHTML = htmlContent;
     el.hidden = false;
   }
@@ -2223,7 +2235,7 @@
         GrimorioDB.getDmRecordsByType('campaign'),
         GrimorioDB.getDmRecordsByType('dmNote')
       ]);
-      const activeId = GrimorioDB.getActiveCampaignId();
+      const activeId = await GrimorioDB.getActiveCampaignId();
       const camp = campaigns.find(c => c.id === activeId) || campaigns[0];
       html = `
         <div class="print-sheet">

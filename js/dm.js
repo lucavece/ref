@@ -521,10 +521,10 @@
     if (!global.GrimorioDB) return null;
     const campaigns = await global.GrimorioDB.getDmRecordsByType('campaign');
     if (campaigns.length > 0) {
-      let activeId = global.GrimorioDB.getActiveCampaignId();
+      let activeId = await global.GrimorioDB.getActiveCampaignId();
       if (!activeId || !campaigns.some(c => c.id === activeId)) {
         activeId = campaigns[0].id;
-        global.GrimorioDB.setActiveCampaignId(activeId);
+        await global.GrimorioDB.setActiveCampaignId(activeId);
       }
       return campaigns.find(c => c.id === activeId) || campaigns[0];
     }
@@ -539,7 +539,7 @@
       createdAt: new Date().toISOString()
     };
     await global.GrimorioDB.saveDmRecord(camp);
-    global.GrimorioDB.setActiveCampaignId(camp.id);
+    await global.GrimorioDB.setActiveCampaignId(camp.id);
     return camp;
   }
 

@@ -39,7 +39,7 @@
     await GrimorioDB.saveDmRecord({
       id: 'enc_' + Date.now().toString(36),
       type: 'encounter',
-      campaignId: GrimorioDB.getActiveCampaignId(),
+      campaignId: await GrimorioDB.getActiveCampaignId(),
       name: (draftName || '').trim() || 'Incontro',
       monsters: draft.map(d => {
         const m = monMap.get(d.monsterId) || {};

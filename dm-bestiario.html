@@ -16,7 +16,7 @@
 <body>
   <div class="app-shell">
     <div id="sidebar-mount"></div>
-    <main class="main-content">
+    <main class="main-area">
       <div class="page-container">
         <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
           <div>
@@ -179,7 +179,7 @@
       await GrimorioDB.saveDmRecord({
         id,
         type: 'npc',
-        campaignId: GrimorioDB.getActiveCampaignId(),
+        campaignId: await GrimorioDB.getActiveCampaignId(),
         name: document.getElementById('n-name').value.trim(),
         role: document.getElementById('n-role').value.trim(),
         faction: document.getElementById('n-faction').value.trim(),

@@ -16,7 +16,7 @@
 <body>
   <div class="app-shell">
     <div id="sidebar-mount"></div>
-    <main class="main-content">
+    <main class="main-area">
       <div class="page-container">
         <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
           <div>
@@ -75,7 +75,7 @@
     async function quickDeltaHp(delta) {
       const c = await GrimorioDB.getActiveCharacter();
       if (!c) return;
-      await Grimorio.applyHpChange(c, delta);
+      await Grimorio.applyHpChange(c, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
       await renderSessionView();
     }
 
@@ -85,20 +85,11 @@
       c.syncVersion = (parseInt(c.syncVersion, 10) || 0) + 1;
       await GrimorioDB.saveCharacter(c);
       const pkt = await GrimorioSync.buildPlayerSyncPacket(c);
-      const encoded = await GrimorioSync.encodePacket(pkt);
-      const chunks = GrimorioSync.splitForQr(encoded, 550);
-      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 200 }) : '';
-      Grimorio.openUtilityModal(`Invia ${c.name} al Master`, `
-        <p class="t-body-sm c-muted" style="margin-bottom:10px;">
-          Pacchetto v${c.syncVersion} pronto (note private e diario privato esclusi).
-        </p>
-        ${qrSvg ? `<div class="qr-box" style="margin-bottom:12px;">${qrSvg}${chunks.length > 1 ? `<div class="t-label-sm">Pacchetto multi-parte (${chunks.length} QR): usa il Centro Sync o copia il codice.</div>` : ''}</div>` : ''}
-        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
-        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Codice copiato','content_copy',false);">Copia codice</button>
-          <a href="sync.html" class="btn btn-secondary btn-sm">Apri Centro Sync</a>
-        </div>
-      `);
+      await GrimorioSync.presentPacket(
+        `Invia ${c.name} al Master`,
+        pkt,
+        `Pacchetto v${c.syncVersion} pronto (note private e diario privato esclusi).`
+      );
     }
 
     async function announceRoll(label, mod) {
@@ -117,12 +108,12 @@
       ]);
 
       if (!char) {
-        root.innerHTML = Grimorio.renderNoCharacterState();
+        Grimorio.renderNoCharacterState(root, () => renderSessionView());
         return;
       }
 
       const combatants = (pubEnc && Array.isArray(pubEnc.combatants)) ? pubEnc.combatants : [];
-      const turnIdx = pubEnc ? (pubEnc.turnIndex || 0) : 0;
+      const turnIdx = pubEnc ? (pubEnc.activeTurn ?? pubEnc.turnIndex ?? 0) : 0;
       const activeCombatant = combatants[turnIdx] || null;
       const isMyTurn = activeCombatant && (
         activeCombatant.characterId === char.id ||
@@ -213,12 +204,12 @@
               <div style="display:flex;flex-direction:column;gap:8px;">
                 ${combatants.map((cb, idx) => {
                   const isTurn = idx === turnIdx;
-                  const hpLabel = cb.hpExact != null ? `${cb.hpExact}/${cb.maxHp || '?'} PF` : (cb.hpDescriptor || '—');
+                  const hpLabel = cb.hp != null ? `${cb.hp}/${cb.maxHp || '?'} PF` : (cb.hpStatus || cb.hpDescriptor || '—');
                   return `
                     <div class="row-between" style="padding:10px 12px;border-radius:10px;border:1px solid ${isTurn ? 'var(--color-primary)' : 'var(--color-outline-variant)'};background:${isTurn ? 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-container-low))' : 'var(--color-surface-container-low)'};">
                       <div>
                         <strong>${isTurn ? '▶ ' : ''}${Grimorio.escapeHtml(cb.name)}</strong>
-                        <span class="t-body-sm c-muted" style="margin-left:6px;">Init ${cb.initiative ?? '—'}</span>
+                        <span class="t-body-sm c-muted" style="margin-left:6px;">Init ${cb.init ?? cb.initiative ?? '—'}</span>
                         ${(cb.conditions && cb.conditions.length) ? `<div class="t-body-sm c-muted">${cb.conditions.map(x => Grimorio.escapeHtml(x)).join(', ')}</div>` : ''}
                       </div>
                       <span class="badge">${Grimorio.escapeHtml(hpLabel)}</span>

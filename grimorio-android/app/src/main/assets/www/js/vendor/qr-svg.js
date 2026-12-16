@@ -236,7 +236,10 @@
     return mat;
   }
 
-  function toSvg(text, px = 216) {
+  function toSvg(text, pxOrOpts = 216) {
+    const px = (typeof pxOrOpts === 'object' && pxOrOpts !== null)
+      ? (parseInt(pxOrOpts.size, 10) || 216)
+      : (parseInt(pxOrOpts, 10) || 216);
     const mat = encodeMatrix(text);
     if (!mat) return null;
     const n = mat.length;

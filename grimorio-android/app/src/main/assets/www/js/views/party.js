@@ -213,7 +213,7 @@
       </div>
     `;
     GrimorioDB.getAllInboxPackets().then(items => {
-      const pending = (items || []).filter(i => i.status !== 'applied' && i.packet && i.packet.type === 'player-sync').length;
+      const pending = (items || []).filter(i => i.type === 'player-sync').length;
       const slot = document.getElementById('android-party-inbox-slot');
       if (slot && pending > 0) {
         slot.innerHTML = `

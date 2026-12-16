@@ -120,7 +120,7 @@
         GrimorioDB.getAllInboxPackets(),
         Grimorio.renderSidebar('party', { allowedRoles: ['master'], onCharacterChange: () => loadPage() })
       ]);
-      pendingSyncCount = (inbox || []).filter(i => i.status !== 'applied' && i.packet && i.packet.type === 'player-sync').length;
+      pendingSyncCount = (inbox || []).filter(i => i.type === 'player-sync').length;
       renderParty();
     }
 

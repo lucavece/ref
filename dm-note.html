@@ -16,7 +16,7 @@
 <body>
   <div class="app-shell">
     <div id="sidebar-mount"></div>
-    <main class="main-content">
+    <main class="main-area">
       <div class="page-container">
         <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
           <div>
@@ -95,7 +95,7 @@
       const rec = {
         id: 'dmn_' + Date.now().toString(36),
         type: 'dmNote',
-        campaignId: GrimorioDB.getActiveCampaignId(),
+        campaignId: await GrimorioDB.getActiveCampaignId(),
         title: document.getElementById('dn-title').value.trim(),
         category: document.getElementById('dn-cat').value,
         tags: document.getElementById('dn-tags').value.trim(),

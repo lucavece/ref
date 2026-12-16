@@ -28,7 +28,7 @@
   async function quickDeltaHp(delta) {
     const c = await GrimorioDB.getActiveCharacter();
     if (!c) return;
-    await Grimorio.applyHpChange(c, delta);
+    await Grimorio.applyHpChange(c, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
     await render(document.getElementById('view-root'));
   }
 
@@ -39,20 +39,11 @@
     c.lastSyncedAt = new Date().toISOString();
     await GrimorioDB.saveCharacter(c);
     const pkt = await GrimorioSync.buildPlayerSyncPacket(c);
-    const encoded = await GrimorioSync.encodePacket(pkt);
-    const chunks = GrimorioSync.splitForQr(encoded, 550);
-    const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
-    GrimorioApp.openSheet(`Invia ${c.name} al Master`, `
-      <div class="stack-md">
-        <p class="t-body-sm c-muted">Pacchetto v${c.syncVersion} pronto (note private e diario privato esclusi).</p>
-        ${qrSvg ? `<div class="qr-box">${qrSvg}${chunks.length > 1 ? `<div class="t-label-sm">Multi-parte (${chunks.length} QR): usa il Centro Sync o condividi il codice.</div>` : ''}</div>` : ''}
-        <div class="sync-code-box">${Grimorio.escapeHtml(encoded)}</div>
-        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioSync.sharePacketText('Scheda ${Grimorio.escapeHtml(c.name)}', ${JSON.stringify(encoded)})">Condividi codice</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioApp.closeSheet(); GrimorioApp.navigate('sync');">Centro Sync</button>
-        </div>
-      </div>
-    `);
+    await GrimorioSync.presentPacket(
+      `Invia ${c.name} al Master`,
+      pkt,
+      `Pacchetto v${c.syncVersion} pronto (note private e diario privato esclusi).`
+    );
   }
 
   async function announceRoll(label, mod) {
@@ -76,7 +67,7 @@
     }
 
     const combatants = (pubEnc && Array.isArray(pubEnc.combatants)) ? pubEnc.combatants : [];
-    const turnIdx = pubEnc ? (pubEnc.turnIndex || 0) : 0;
+    const turnIdx = pubEnc ? (pubEnc.activeTurn ?? pubEnc.turnIndex ?? 0) : 0;
     const activeCombatant = combatants[turnIdx] || null;
     const isMyTurn = activeCombatant && (
       activeCombatant.characterId === char.id ||
@@ -155,12 +146,12 @@
           <div class="t-body-sm c-muted">${pubEnc && pubEnc.updatedAt ? `Round ${pubEnc.round || 1} · Aggiornato ${Grimorio.formatRelativeDate(pubEnc.updatedAt)}` : 'Nessuno scontro ricevuto dal Master.'}</div>
           ${combatants.map((cb, idx) => {
             const isTurn = idx === turnIdx;
-            const hpLabel = cb.hpExact != null ? `${cb.hpExact}/${cb.maxHp || '?'} PF` : (cb.hpDescriptor || '—');
+            const hpLabel = cb.hp != null ? `${cb.hp}/${cb.maxHp || '?'} PF` : (cb.hpStatus || cb.hpDescriptor || '—');
             return `
               <div class="row-between" style="padding:9px 10px;border-radius:10px;border:1px solid ${isTurn ? 'var(--color-primary)' : 'var(--color-outline-variant)'};background:${isTurn ? 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-container-low))' : 'var(--color-surface-container-low)'};">
                 <div>
                   <strong>${isTurn ? '▶ ' : ''}${Grimorio.escapeHtml(cb.name)}</strong>
-                  <span class="t-body-sm c-muted"> (Init ${cb.initiative ?? '—'})</span>
+                  <span class="t-body-sm c-muted"> (Init ${cb.init ?? cb.initiative ?? '—'})</span>
                 </div>
                 <span class="badge">${Grimorio.escapeHtml(hpLabel)}</span>
               </div>

@@ -4,7 +4,7 @@
 
 (function () {
   async function selectCampaign(id) {
-    GrimorioDB.setActiveCampaignId(id);
+    await GrimorioDB.setActiveCampaignId(id);
     render(document.getElementById('view-root'));
   }
 
@@ -33,22 +33,14 @@
       createdAt: new Date().toISOString()
     };
     await GrimorioDB.saveDmRecord(camp);
-    GrimorioDB.setActiveCampaignId(camp.id);
+    await GrimorioDB.setActiveCampaignId(camp.id);
     render(document.getElementById('view-root'));
   }
 
   async function invitePlayers() {
     const camp = await GrimorioDM.ensureDefaultCampaign();
-    const pkt = await GrimorioSync.buildCampaignInvitePacket(camp);
-    const encoded = await GrimorioSync.encodePacket(pkt);
-    const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(encoded, { size: 210 }) : '';
-    GrimorioApp.openSheet(`Invita in "${camp.name}"`, `
-      <div class="stack-md">
-        ${qrSvg ? `<div class="qr-box">${qrSvg}</div>` : ''}
-        <div class="sync-code-box">${Grimorio.escapeHtml(encoded)}</div>
-        <button type="button" class="btn btn-primary" onclick="GrimorioSync.sharePacketText('Invito Campagna', ${JSON.stringify(encoded)})">Condividi Invito</button>
-      </div>
-    `);
+    const pkt = await GrimorioSync.buildCampaignInvitePacket(camp, camp.dmName || 'Dungeon Master');
+    await GrimorioSync.presentPacket(`Invita in "${camp.name}"`, pkt, 'Fai scansionare il QR o condividi il codice con i giocatori.');
   }
 
   async function distribute(e) {
@@ -61,21 +53,20 @@
     const item = (document.getElementById('ad-item').value || '').trim();
     const hTitle = (document.getElementById('ad-ho-title').value || '').trim();
     const hText = (document.getElementById('ad-ho-text').value || '').trim();
-    const payload = { targetCharacterId: document.getElementById('ad-target').value };
-    if (split.perCharacter > 0) payload.xp = split.perCharacter;
-    if (gp > 0 || item) payload.loot = { coins: gp > 0 ? { mo: gp } : {}, items: item ? [{ name: item, qty: 1 }] : [] };
-    if (hTitle || hText) payload.handouts = [{ id: 'ho_' + Date.now().toString(36), title: hTitle || 'Handout', text: hText, createdAt: new Date().toISOString() }];
-    const pkt = await GrimorioSync.buildMasterPushPacket(camp.id, payload);
-    const encoded = await GrimorioSync.encodePacket(pkt);
-    const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(GrimorioSync.splitForQr(encoded, 550)[0], { size: 210 }) : '';
-    GrimorioApp.openSheet('Pacchetto Distribuzione', `
-      <div class="stack-md">
-        <p class="t-body-sm c-muted">${split.perCharacter > 0 ? `+${split.perCharacter} PE a testa (totale ${split.total} ÷ ${split.count}). ` : ''}Filtrato da sanitizeForPlayers().</p>
-        ${qrSvg ? `<div class="qr-box">${qrSvg}</div>` : ''}
-        <div class="sync-code-box">${Grimorio.escapeHtml(encoded)}</div>
-        <button type="button" class="btn btn-primary" onclick="GrimorioSync.sharePacketText('Ricompense Master', ${JSON.stringify(encoded)})">Condividi</button>
-      </div>
-    `);
+    const target = document.getElementById('ad-target').value;
+    const pkt = await GrimorioSync.buildMasterPushPacket({
+      campaignId: camp.id,
+      recipient: target === '*' ? 'all' : target,
+      xp: split.perCharacter,
+      coins: gp > 0 ? { mo: gp } : null,
+      loot: item ? [{ name: item, qty: 1 }] : [],
+      handout: (hTitle || hText) ? { title: hTitle || 'Handout', body: hText } : null
+    });
+    await GrimorioSync.presentPacket(
+      'Pacchetto Distribuzione',
+      pkt,
+      `${split.perCharacter > 0 ? `+${split.perCharacter} PE a testa (totale ${split.total} ÷ ${split.count}). ` : ''}Filtrato da sanitizeForPlayers().`
+    );
   }
 
   async function render(root) {

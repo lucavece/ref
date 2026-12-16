@@ -107,7 +107,7 @@
       GrimorioDB.getAllInboxPackets(),
       GrimorioDB.getAllCharacters()
     ]);
-    const pendingCount = inbox.filter(i => i.status !== 'applied').length;
+    const pendingCount = inbox.length;
     const charMap = new Map(chars.map(c => [c.id, c]));
 
     let bodyHtml = '';
@@ -165,8 +165,7 @@
     } else {
       bodyHtml = `
         <div class="stack-sm">
-          ${inbox.map(rec => {
-            const pkt = rec.packet || {};
+          ${inbox.map(pkt => {
             let info = '';
             if (pkt.type === 'player-sync' && pkt.payload && pkt.payload.character) {
               const inc = pkt.payload.character;
@@ -177,12 +176,13 @@
                 ${diffs.length ? `
                   <table class="diff-table" style="margin-top:6px;">
                     <thead><tr><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead>
-                    <tbody>${diffs.map(d => `<tr><td>${Grimorio.escapeHtml(d.label)}</td><td class="diff-old">${Grimorio.escapeHtml(d.before)}</td><td class="diff-new">${Grimorio.escapeHtml(d.after)}</td></tr>`).join('')}</tbody>
+                    <tbody>${diffs.map(d => `<tr><td>${Grimorio.escapeHtml(d.field || d.label || '')}</td><td class="diff-old">${Grimorio.escapeHtml(d.before)}</td><td class="diff-new">${Grimorio.escapeHtml(d.after)}</td></tr>`).join('')}</tbody>
                   </table>
                 ` : '<div class="t-body-sm c-muted">Nessuna differenza.</div>'}
               `;
             } else if (pkt.type === 'campaign-invite') {
-              info = `<div class="t-body-sm">Invito campagna: <strong>${Grimorio.escapeHtml(pkt.payload.campaignName || '')}</strong></div>`;
+              const cname = (pkt.payload && pkt.payload.campaign && pkt.payload.campaign.name) || (pkt.payload && pkt.payload.campaignName) || '';
+              info = `<div class="t-body-sm">Invito campagna: <strong>${Grimorio.escapeHtml(cname)}</strong></div>`;
             } else if (pkt.type === 'master-push') {
               info = `<div class="t-body-sm">Aggiornamento Master (PE / Bottino / Handout / Incontro)</div>`;
             }
@@ -190,12 +190,11 @@
               <div class="card stack-xs" style="padding:14px;">
                 <div class="row-between">
                   <span class="badge">${Grimorio.escapeHtml(pkt.type || 'packet')}</span>
-                  ${rec.status === 'applied' ? '<span class="badge" style="background:#2e7d32;color:#fff;">Applicato</span>' : ''}
                 </div>
                 ${info}
                 <div class="row-sm" style="margin-top:6px;">
-                  ${rec.status !== 'applied' ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSync.applyItem('${Grimorio.escapeHtml(rec.id)}')">Conferma e Applica</button>` : ''}
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSync.removeItem('${Grimorio.escapeHtml(rec.id)}')">Elimina</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSync.applyItem('${Grimorio.escapeHtml(pkt.id)}')">Conferma e Applica</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSync.removeItem('${Grimorio.escapeHtml(pkt.id)}')">Elimina</button>
                 </div>
               </div>
             `;

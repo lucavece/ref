@@ -125,58 +125,64 @@
   }
 
   function showRoleGate(onChosen) {
-    removeOverlay('grimorio-role-gate');
-    const el = document.createElement('div');
-    el.id = 'grimorio-role-gate';
-    el.className = 'role-gate-backdrop';
-    el.innerHTML = `
-      <div class="role-gate-panel" role="dialog" aria-modal="true" aria-labelledby="role-gate-title">
-        <div class="empty-hero-icon" style="margin:0 auto;">
-          <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
-        </div>
-        <h1 id="role-gate-title" class="t-display-lg c-surface">Chi sei al tavolo?</h1>
-        <p class="t-body-md c-muted" style="max-width:440px;margin:0 auto;">
-          Scegli il tuo ruolo per adattare Grimorio alla tua sessione D&amp;D 5e. Potrai cambiarlo in qualsiasi momento dalle impostazioni.
-        </p>
-        <div class="role-cards-grid">
-          <button type="button" id="choose-player-btn" class="card card-elevated card-interactive role-choice-card">
-            <div class="role-choice-icon player">
-              <span class="material-symbols-outlined icon-fill" style="font-size:34px">casino</span>
-            </div>
-            <h2 class="t-headline-md c-surface">Giocatore</h2>
-            <p class="t-body-sm c-muted">Scheda personaggio, incantesimi, zaino, diario privato, vista sessione e invio al Master.</p>
-          </button>
-          <button type="button" id="choose-master-btn" class="card card-elevated card-interactive role-choice-card">
-            <div class="role-choice-icon master">
-              <span class="material-symbols-outlined icon-fill" style="font-size:34px">shield_person</span>
-            </div>
-            <h2 class="t-headline-md c-surface">Dungeon Master</h2>
-            <p class="t-body-sm c-muted">Campagna, dashboard party, bestiario &amp; PNG segreti, costruttore incontri 5e, iniziativa e push ai giocatori.</p>
-          </button>
-        </div>
-        <p class="t-body-sm c-muted" style="opacity:0.85;">100% offline • Scambio dati tra dispositivi tramite codice, QR o file JSON</p>
-      </div>
-    `;
-    document.body.appendChild(el);
-
-    document.getElementById('choose-player-btn').addEventListener('click', () => {
-      setRole('player');
+    return new Promise((resolve) => {
       removeOverlay('grimorio-role-gate');
-      if (typeof onChosen === 'function') onChosen('player');
-    });
+      const done = (role) => {
+        if (typeof onChosen === 'function') onChosen(role);
+        resolve(role);
+      };
+      const el = document.createElement('div');
+      el.id = 'grimorio-role-gate';
+      el.className = 'role-gate-backdrop';
+      el.innerHTML = `
+        <div class="role-gate-panel" role="dialog" aria-modal="true" aria-labelledby="role-gate-title">
+          <div class="empty-hero-icon" style="margin:0 auto;">
+            <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
+          </div>
+          <h1 id="role-gate-title" class="t-display-lg c-surface">Chi sei al tavolo?</h1>
+          <p class="t-body-md c-muted" style="max-width:440px;margin:0 auto;">
+            Scegli il tuo ruolo per adattare Grimorio alla tua sessione D&amp;D 5e. Potrai cambiarlo in qualsiasi momento dalle impostazioni.
+          </p>
+          <div class="role-cards-grid">
+            <button type="button" id="choose-player-btn" class="card card-elevated card-interactive role-choice-card">
+              <div class="role-choice-icon player">
+                <span class="material-symbols-outlined icon-fill" style="font-size:34px">casino</span>
+              </div>
+              <h2 class="t-headline-md c-surface">Giocatore</h2>
+              <p class="t-body-sm c-muted">Scheda personaggio, incantesimi, zaino, diario privato, vista sessione e invio al Master.</p>
+            </button>
+            <button type="button" id="choose-master-btn" class="card card-elevated card-interactive role-choice-card">
+              <div class="role-choice-icon master">
+                <span class="material-symbols-outlined icon-fill" style="font-size:34px">shield_person</span>
+              </div>
+              <h2 class="t-headline-md c-surface">Dungeon Master</h2>
+              <p class="t-body-sm c-muted">Campagna, dashboard party, bestiario &amp; PNG segreti, costruttore incontri 5e, iniziativa e push ai giocatori.</p>
+            </button>
+          </div>
+          <p class="t-body-sm c-muted" style="opacity:0.85;">100% offline • Scambio dati tra dispositivi tramite codice, QR o file JSON</p>
+        </div>
+      `;
+      document.body.appendChild(el);
 
-    document.getElementById('choose-master-btn').addEventListener('click', () => {
-      if (hasMasterPin() && !isMasterUnlocked()) {
-        openPinPrompt(() => {
+      document.getElementById('choose-player-btn').addEventListener('click', () => {
+        setRole('player');
+        removeOverlay('grimorio-role-gate');
+        done('player');
+      });
+
+      document.getElementById('choose-master-btn').addEventListener('click', () => {
+        if (hasMasterPin() && !isMasterUnlocked()) {
+          openPinPrompt(() => {
+            setRole('master');
+            removeOverlay('grimorio-role-gate');
+            done('master');
+          });
+        } else {
           setRole('master');
           removeOverlay('grimorio-role-gate');
-          if (typeof onChosen === 'function') onChosen('master');
-        });
-      } else {
-        setRole('master');
-        removeOverlay('grimorio-role-gate');
-        if (typeof onChosen === 'function') onChosen('master');
-      }
+          done('master');
+        }
+      });
     });
   }
 
@@ -344,33 +350,57 @@
     });
   }
 
-  // Guard helper for Web MPA pages
-  function enforceRoleOnPage(allowedRoles, onReady) {
-    const role = getRole();
+  // Promise-friendly PIN modal wrapper & role switcher
+  function showPinModal() {
+    return new Promise((resolve) => {
+      openPinPrompt(() => resolve(true), () => resolve(false));
+    });
+  }
+
+  async function switchRole(target) {
+    const dest = target === 'master' ? 'master' : 'player';
+    if (dest === 'master' && hasMasterPin() && !isMasterUnlocked()) {
+      const ok = await showPinModal();
+      if (!ok) return false;
+    }
+    setRole(dest);
+    if (window.GrimorioApp && typeof window.GrimorioApp.onRoleSwitched === 'function') {
+      await window.GrimorioApp.onRoleSwitched(dest);
+    } else if (!window.GrimorioApp) {
+      window.location.href = dest === 'master' ? 'dm-campagna.html' : 'index.html';
+    }
+    return true;
+  }
+
+  // Guard helper for Web MPA pages (returns Promise<boolean>)
+  async function enforceRoleOnPage(allowedRoles, onReady) {
+    const allowed = Array.isArray(allowedRoles) ? allowedRoles : ['player', 'master'];
+    let role = getRole();
     if (!role) {
-      showRoleGate((chosen) => {
-        if (!allowedRoles.includes(chosen)) {
-          window.location.href = chosen === 'master' ? 'dm-campagna.html' : 'index.html';
-        } else if (typeof onReady === 'function') {
-          onReady(chosen);
-        }
-      });
-      return false;
+      role = await showRoleGate();
+      if (!allowed.includes(role)) {
+        window.location.href = role === 'master' ? 'dm-campagna.html' : 'index.html';
+        return false;
+      }
+      if (typeof onReady === 'function') onReady(role);
+      return true;
     }
     if (role === 'master' && hasMasterPin() && !isMasterUnlocked()) {
-      openPinPrompt(() => {
-        if (!allowedRoles.includes('master')) {
-          window.location.href = 'dm-campagna.html';
-        } else if (typeof onReady === 'function') {
-          onReady('master');
+      const ok = await showPinModal();
+      if (!ok) {
+        setRole('player');
+        if (!allowed.includes('player')) {
+          window.location.href = 'index.html';
+          return false;
         }
-      });
-      return false;
+        return true;
+      }
     }
-    if (!allowedRoles.includes(role)) {
+    if (!allowed.includes(role)) {
       window.location.href = role === 'master' ? 'dm-campagna.html' : 'index.html';
       return false;
     }
+    if (typeof onReady === 'function') onReady(role);
     return true;
   }
 
@@ -381,13 +411,17 @@
     isPlayer,
     onRoleChange,
     hasMasterPin,
+    hasPin: hasMasterPin,
     isMasterUnlocked,
+    isPinUnlocked: isMasterUnlocked,
     setMasterPin,
     clearMasterPin,
     verifyMasterPin,
     getLockoutRemainingSec,
     showRoleGate,
     openPinPrompt,
+    showPinModal,
+    switchRole,
     openRoleSettingsModal,
     enforceRoleOnPage
   };

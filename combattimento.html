@@ -96,6 +96,7 @@
     let activeCharId = null;
     let turnSeconds = 0;
     let turnTimerId = null;
+    let dmHiddenRoll = false;
 
     function formatTimer(sec) {
       const m = Math.floor(sec / 60);
@@ -582,8 +583,6 @@
       renderCombat();
     }
 
-    let dmHiddenRoll = false;
-
     function toggleHiddenDmRoll() {
       dmHiddenRoll = !dmHiddenRoll;
       Grimorio.showToast(dmHiddenRoll ? 'Tiri Nascosti Attivi' : 'Tiri Pubblici', dmHiddenRoll ? 'I tiri del Master non appariranno nel registro pubblico.' : 'I tiri torneranno nel registro.', 'visibility_off', false);
@@ -700,21 +699,12 @@
 
     async function publishEncounterToPlayers() {
       const camp = await GrimorioDM.ensureDefaultCampaign();
-      const pkt = await GrimorioSync.buildPublicEncounterPacket(camp.id, combat);
-      const encoded = await GrimorioSync.encodePacket(pkt);
-      const chunks = GrimorioSync.splitForQr(encoded, 550);
-      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
-      Grimorio.openUtilityModal('Stato Incontro Pubblicato', `
-        <p class="t-body-sm c-muted" style="margin-bottom:10px;">
-          Pacchetto filtrato da <code>sanitizeForPlayers()</code>: combattenti nascosti esclusi e PF rispettano la visibilità impostata.
-        </p>
-        ${qrSvg ? `<div class="qr-box" style="margin-bottom:10px;">${qrSvg}</div>` : ''}
-        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
-        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Codice copiato','content_copy',false);">Copia codice</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync.exportPacketFile(${JSON.stringify(pkt)})">Esporta file</button>
-        </div>
-      `);
+      const pkt = await GrimorioSync.buildPublicEncounterPacket(combat, allCharacters, camp.id);
+      await GrimorioSync.presentPacket(
+        'Stato Incontro Pubblicato',
+        pkt,
+        'Pacchetto filtrato da <code>sanitizeForPlayers()</code>: combattenti nascosti esclusi e PF rispettano la visibilità impostata.'
+      );
     }
 
     async function toggleEconomy(key) {
