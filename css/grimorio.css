@@ -3365,4 +3365,9 @@ body.table-mode .main-content {
   .no-print {
     display: none !important;
   }
+  .print-card-block,
+  .print-box {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

@@ -1,8 +1,14 @@
 /* ==========================================================================
-   Grimorio Android — Gestione Campagna Master & Distribuzione Ricompense
+   Grimorio Android — Gestione Campagna Master, Sessioni & Distribuzione
    ========================================================================== */
 
 (function () {
+  let sessSearch = '';
+  let showAllSess = false;
+
+  function setSessSearch(v) { sessSearch = v; render(document.getElementById('view-root')); }
+  function toggleAllSess() { showAllSess = !showAllSess; render(document.getElementById('view-root')); }
+
   async function selectCampaign(id) {
     await GrimorioDB.setActiveCampaignId(id);
     render(document.getElementById('view-root'));
@@ -34,6 +40,28 @@
     };
     await GrimorioDB.saveDmRecord(camp);
     await GrimorioDB.setActiveCampaignId(camp.id);
+    render(document.getElementById('view-root'));
+  }
+
+  async function addSession(e) {
+    e.preventDefault();
+    const camp = await GrimorioDM.ensureDefaultCampaign();
+    camp.sessions = camp.sessions || [];
+    camp.sessions.push({
+      id: 'sess_' + Date.now().toString(36),
+      title: document.getElementById('as-title').value.trim() || `Sessione ${camp.sessions.length + 1}`,
+      date: document.getElementById('as-date').value || new Date().toISOString().slice(0, 10),
+      summary: document.getElementById('as-summary').value.trim()
+    });
+    await GrimorioDB.saveDmRecord(camp);
+    Grimorio.showToast('Sessione aggiunta', camp.name, 'check_circle', false);
+    render(document.getElementById('view-root'));
+  }
+
+  async function deleteSession(sessId) {
+    const camp = await GrimorioDM.ensureDefaultCampaign();
+    camp.sessions = (camp.sessions || []).filter(s => s.id !== sessId);
+    await GrimorioDB.saveDmRecord(camp);
     render(document.getElementById('view-root'));
   }
 
@@ -72,14 +100,26 @@
   async function render(root) {
     if (!root) return;
     const camp = await GrimorioDM.ensureDefaultCampaign();
-    const [campaigns, chars] = await Promise.all([
+    const [campaigns, chars, npcs, encs, notes] = await Promise.all([
       GrimorioDB.getDmRecordsByType('campaign'),
-      GrimorioDB.getAllCharacters()
+      GrimorioDB.getAllCharacters(),
+      GrimorioDB.getDmRecordsByType('npc'),
+      GrimorioDB.getDmRecordsByType('encounter'),
+      GrimorioDB.getDmRecordsByType('dmNote')
     ]);
+    const cid = camp.id;
+    const cntNpc = npcs.filter(x => !x.campaignId || x.campaignId === cid).length;
+    const cntEnc = encs.filter(x => !x.campaignId || x.campaignId === cid).length;
+    const cntNote = notes.filter(x => !x.campaignId || x.campaignId === cid).length;
+
+    const sq = sessSearch.toLowerCase().trim();
+    const allSess = (camp.sessions || []).slice().reverse();
+    const filteredSess = allSess.filter(s => !sq || `${s.title} ${s.date} ${s.summary}`.toLowerCase().includes(sq));
+    const shownSess = showAllSess ? filteredSess : filteredSess.slice(0, 12);
 
     root.innerHTML = `
       <div class="stack-md">
-        <div class="card stack-sm" style="padding:14px;">
+        <div class="card stack-xs" style="padding:14px;">
           <div class="row-between" style="gap:8px;flex-wrap:wrap;">
             <select class="input-field" style="flex:1;" onchange="GrimorioViewDmCampagna.selectCampaign(this.value)">
               ${campaigns.map(c => `<option value="${Grimorio.escapeHtml(c.id)}" ${c.id === camp.id ? 'selected' : ''}>${Grimorio.escapeHtml(c.name)}</option>`).join('')}
@@ -87,6 +127,7 @@
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmCampagna.createCampaignPrompt()">+ Nuova</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewDmCampagna.invitePlayers()">Invita</button>
           </div>
+          <div class="t-body-sm c-muted">PNG: <strong>${cntNpc}</strong> · Incontri: <strong>${cntEnc}</strong> · Note DM: <strong>${cntNote}</strong> · Sessioni: <strong>${allSess.length}</strong></div>
         </div>
 
         <form class="card stack-sm" style="padding:16px;" onsubmit="GrimorioViewDmCampagna.saveCampMeta(event)">
@@ -94,7 +135,10 @@
           <input id="ac-name" class="input-field" value="${Grimorio.escapeHtml(camp.name || '')}" placeholder="Nome Campagna" />
           <input id="ac-dm" class="input-field" value="${Grimorio.escapeHtml(camp.dmName || '')}" placeholder="Nome Master" />
           <textarea id="ac-desc" rows="2" class="textarea-field" placeholder="Descrizione...">${Grimorio.escapeHtml(camp.description || '')}</textarea>
-          <button type="submit" class="btn btn-primary btn-sm">Salva</button>
+          <div class="row-sm">
+            <button type="submit" class="btn btn-primary btn-sm">Salva</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.printPage('dm-sessione')">Stampa Riepilogo</button>
+          </div>
         </form>
 
         <form class="card stack-sm" style="padding:16px;" onsubmit="GrimorioViewDmCampagna.distribute(event)">
@@ -118,16 +162,41 @@
           <textarea id="ad-ho-text" rows="2" class="textarea-field" placeholder="Testo handout per i giocatori..."></textarea>
           <button type="submit" class="btn btn-primary btn-sm">Genera Pacchetto Master → Giocatori</button>
         </form>
+
+        <div class="card stack-sm" style="padding:16px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+            <div class="t-title-md">Registro Sessioni (${filteredSess.length})</div>
+            <input type="text" class="input-field" style="max-width:190px;" placeholder="Cerca sessione..." value="${Grimorio.escapeHtml(sessSearch)}" oninput="GrimorioViewDmCampagna.setSessSearch(this.value)" />
+          </div>
+          <form class="stack-xs" onsubmit="GrimorioViewDmCampagna.addSession(event)">
+            <div style="display:grid;grid-template-columns:1fr 130px;gap:6px;">
+              <input id="as-title" required class="input-field" placeholder="Titolo nuova sessione" />
+              <input id="as-date" type="date" class="input-field" value="${new Date().toISOString().slice(0, 10)}" />
+            </div>
+            <textarea id="as-summary" rows="2" class="textarea-field" placeholder="Riepilogo sessione..."></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">+ Aggiungi Sessione</button>
+          </form>
+          <div class="stack-xs">
+            ${shownSess.map(s => `
+              <div class="card stack-xs" style="padding:10px;background:var(--color-surface-container-low);">
+                <div class="row-between">
+                  <strong>${Grimorio.escapeHtml(s.title)}</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmCampagna.deleteSession('${Grimorio.escapeHtml(s.id)}')">✕</button>
+                </div>
+                <div class="t-body-sm c-muted">${Grimorio.escapeHtml(s.date || '')}</div>
+                ${s.summary ? `<div class="t-body-sm" style="white-space:pre-wrap;">${Grimorio.escapeHtml(s.summary)}</div>` : ''}
+              </div>
+            `).join('') || '<p class="t-body-sm c-muted">Nessuna sessione registrata.</p>'}
+          </div>
+          ${filteredSess.length > 12 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmCampagna.toggleAllSess()">${showAllSess ? 'Mostra solo ultime 12' : `Mostra tutte (${filteredSess.length})`}</button>` : ''}
+        </div>
       </div>
     `;
   }
 
   window.GrimorioViewDmCampagna = {
-    render,
-    selectCampaign,
-    saveCampMeta,
-    createCampaignPrompt,
-    invitePlayers,
-    distribute
+    render, selectCampaign, saveCampMeta, createCampaignPrompt,
+    addSession, deleteSession, setSessSearch, toggleAllSess,
+    invitePlayers, distribute
   };
 })();

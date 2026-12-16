@@ -42,6 +42,9 @@
     let campaigns = [];
     let activeCamp = null;
     let allChars = [];
+    let campCounts = { npcs: 0, encounters: 0, notes: 0 };
+    let sessSearch = '';
+    let showAllSessions = false;
 
     async function initCampaignPage() {
       await Grimorio.renderSidebar('dm-campagna', { allowedRoles: ['master'] });
@@ -50,8 +53,20 @@
 
     async function loadAndRender() {
       activeCamp = await GrimorioDM.ensureDefaultCampaign();
-      campaigns = await GrimorioDB.getDmRecordsByType('campaign');
-      allChars = await GrimorioDB.getAllCharacters();
+      let npcs = [], encs = [], notes = [];
+      [campaigns, allChars, npcs, encs, notes] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('campaign'),
+        GrimorioDB.getAllCharacters(),
+        GrimorioDB.getDmRecordsByType('npc'),
+        GrimorioDB.getDmRecordsByType('encounter'),
+        GrimorioDB.getDmRecordsByType('dmNote')
+      ]);
+      const cid = activeCamp ? activeCamp.id : '';
+      campCounts = {
+        npcs: npcs.filter(x => !x.campaignId || x.campaignId === cid).length,
+        encounters: encs.filter(x => !x.campaignId || x.campaignId === cid).length,
+        notes: notes.filter(x => !x.campaignId || x.campaignId === cid).length
+      };
       renderCampaignPage();
     }
 
@@ -189,7 +204,9 @@
               ${campaigns.map(c => `<option value="${Grimorio.escapeHtml(c.id)}" ${c.id === activeCamp.id ? 'selected' : ''}>${Grimorio.escapeHtml(c.name)}</option>`).join('')}
             </select>
           </div>
-          <span class="t-body-sm c-muted">ID: <code>${Grimorio.escapeHtml(activeCamp.id)}</code></span>
+          <span class="t-body-sm c-muted">
+            PNG: <strong>${campCounts.npcs}</strong> · Incontri: <strong>${campCounts.encounters}</strong> · Note DM: <strong>${campCounts.notes}</strong>
+          </span>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
@@ -253,7 +270,10 @@
 
         <!-- Registro Sessioni -->
         <div class="card stack-md" style="padding:18px;margin-top:16px;">
-          <h2 class="t-title-md">Registro Sessioni</h2>
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+            <h2 class="t-title-md">Registro Sessioni (${(activeCamp.sessions || []).length})</h2>
+            <input type="text" class="input-field" style="max-width:260px;" placeholder="Cerca sessione..." value="${Grimorio.escapeHtml(sessSearch)}" oninput="sessSearch=this.value;renderCampaignPage();" />
+          </div>
           <form onsubmit="addSessionLog(event)" style="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:end;">
             <div>
               <label class="t-label-sm">Titolo sessione</label>
@@ -269,17 +289,30 @@
             </div>
           </form>
 
-          <div class="stack-sm">
-            ${(activeCamp.sessions || []).map(s => `
-              <div class="card row-between" style="padding:12px;background:var(--color-surface-container-low);align-items:flex-start;">
-                <div>
-                  <strong>${Grimorio.escapeHtml(s.title)}</strong> <span class="t-body-sm c-muted">(${Grimorio.escapeHtml(s.date || '')})</span>
-                  <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${Grimorio.escapeHtml(s.summary || '')}</div>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="deleteSessionLog('${Grimorio.escapeHtml(s.id)}')">Elimina</button>
+          ${(() => {
+            const sq = sessSearch.toLowerCase().trim();
+            const allSess = (activeCamp.sessions || []).slice().reverse();
+            const filtered = allSess.filter(s => !sq || `${s.title} ${s.date} ${s.summary}`.toLowerCase().includes(sq));
+            const shown = showAllSessions ? filtered : filtered.slice(0, 12);
+            return `
+              <div class="stack-sm">
+                ${shown.map(s => `
+                  <div class="card row-between" style="padding:12px;background:var(--color-surface-container-low);align-items:flex-start;">
+                    <div>
+                      <strong>${Grimorio.escapeHtml(s.title)}</strong> <span class="t-body-sm c-muted">(${Grimorio.escapeHtml(s.date || '')})</span>
+                      <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${Grimorio.escapeHtml(s.summary || '')}</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="deleteSessionLog('${Grimorio.escapeHtml(s.id)}')">Elimina</button>
+                  </div>
+                `).join('') || '<p class="t-body-sm c-muted">Nessuna sessione trovata.</p>'}
               </div>
-            `).join('') || '<p class="t-body-sm c-muted">Nessuna sessione registrata.</p>'}
-          </div>
+              ${filtered.length > 12 ? `
+                <button type="button" class="btn btn-secondary btn-sm" onclick="showAllSessions=!showAllSessions;renderCampaignPage();">
+                  ${showAllSessions ? 'Mostra solo ultime 12' : `Mostra tutte (${filtered.length})`}
+                </button>
+              ` : ''}
+            `;
+          })()}
         </div>
       `;
     }

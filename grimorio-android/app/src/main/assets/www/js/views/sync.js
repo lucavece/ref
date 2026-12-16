@@ -19,13 +19,13 @@
     Grimorio.showToast('Pacchetto pronto', 'Mostra il QR, condividi il codice o esporta il file', 'qr_code_2', false);
   }
 
-  async function genPlayerSync() {
+  async function genPlayerSync(mode = 'compact') {
     const c = await GrimorioDB.getActiveCharacter();
     if (!c) return;
     c.syncVersion = (parseInt(c.syncVersion, 10) || 0) + 1;
     c.lastSyncedAt = new Date().toISOString();
     await GrimorioDB.saveCharacter(c);
-    await setGenerated(await GrimorioSync.buildPlayerSyncPacket(c));
+    await setGenerated(await GrimorioSync.buildPlayerSyncPacket(c, { mode }));
   }
 
   async function genCampaignInvite() {
@@ -118,7 +118,12 @@
           ${!isMaster ? `
             <div class="t-title-md">Invia scheda al Master</div>
             <p class="t-body-sm c-muted">Note private e voci di diario private sono sempre escluse automaticamente.</p>
-            ${activeChar ? `<button type="button" class="btn btn-primary" onclick="GrimorioViewSync.genPlayerSync()">Genera pacchetto per ${Grimorio.escapeHtml(activeChar.name)}</button>` : '<p class="c-muted">Nessun personaggio attivo.</p>'}
+            ${activeChar ? `
+              <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSync.genPlayerSync('compact')">Sync Rapido QR (${Grimorio.escapeHtml(activeChar.name)})</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSync.genPlayerSync('full')">Sync Completo</button>
+              </div>
+            ` : '<p class="c-muted">Nessun personaggio attivo.</p>'}
           ` : `
             <div class="t-title-md">Pacchetti Master → Giocatori</div>
             <p class="t-body-sm c-muted">Ogni pacchetto passa da <code>sanitizeForPlayers()</code> (zero segreti DM).</p>
@@ -131,6 +136,7 @@
           ${lastGen ? `
             <div class="qr-box">
               ${qrSvg || '<div class="t-body-sm">Usa codice o file per pacchetti grandi.</div>'}
+              ${lastGen.chunks.length > 3 ? `<div class="t-body-sm c-muted" style="text-align:center;">Pacchetto grande (${lastGen.chunks.length} QR): consigliato <strong>Condividi Codice</strong> o <strong>Esporta File</strong>.</div>` : ''}
               ${lastGen.chunks.length > 1 ? `
                 <div class="row-sm">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSync.stepChunk(-1)">◀</button>

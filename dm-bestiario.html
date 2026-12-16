@@ -40,6 +40,8 @@
     let monsters = [];
     let npcs = [];
     let searchQ = '';
+    let activeCampId = '';
+    let showAllCampaigns = false;
 
     async function initBestiaryPage() {
       await Grimorio.renderSidebar('dm-bestiario', { allowedRoles: ['master'] });
@@ -48,9 +50,10 @@
     }
 
     async function loadData() {
-      [monsters, npcs] = await Promise.all([
+      [monsters, npcs, activeCampId] = await Promise.all([
         GrimorioDB.getDmRecordsByType('monster'),
-        GrimorioDB.getDmRecordsByType('npc')
+        GrimorioDB.getDmRecordsByType('npc'),
+        GrimorioDB.getActiveCampaignId()
       ]);
       renderBestiary();
     }
@@ -197,10 +200,17 @@
       const q = searchQ.toLowerCase().trim();
 
       if (currentTab === 'monsters') {
-        const list = monsters.filter(m => !q || `${m.name} ${m.creatureType} ${m.cr}`.toLowerCase().includes(q));
+        const list = monsters.filter(m => {
+          const campOk = showAllCampaigns || m.preset || !m.campaignId || !activeCampId || m.campaignId === activeCampId;
+          const qOk = !q || `${m.name} ${m.creatureType} ${m.cr}`.toLowerCase().includes(q);
+          return campOk && qOk;
+        });
         root.innerHTML = `
           <div class="card row-between" style="padding:12px 16px;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
-            <input type="text" class="input-field" style="max-width:320px;" placeholder="Cerca mostro o GS..." value="${Grimorio.escapeHtml(searchQ)}" oninput="searchQ=this.value;renderBestiary();" />
+            <div class="row-sm" style="flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="text" class="input-field" style="max-width:280px;" placeholder="Cerca mostro o GS..." value="${Grimorio.escapeHtml(searchQ)}" oninput="searchQ=this.value;renderBestiary();" />
+              <label class="row-xs t-body-sm" style="cursor:pointer;"><input type="checkbox" ${showAllCampaigns ? 'checked' : ''} onchange="showAllCampaigns=this.checked;renderBestiary();" /> Tutte le campagne</label>
+            </div>
             <button type="button" class="btn btn-primary btn-sm" onclick="openMonsterModal()">+ Nuovo Mostro</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;">
@@ -237,10 +247,17 @@
           </div>
         `;
       } else {
-        const list = npcs.filter(n => !q || `${n.name} ${n.role} ${n.faction} ${n.location}`.toLowerCase().includes(q));
+        const list = npcs.filter(n => {
+          const campOk = showAllCampaigns || !n.campaignId || !activeCampId || n.campaignId === activeCampId;
+          const qOk = !q || `${n.name} ${n.role} ${n.faction} ${n.location}`.toLowerCase().includes(q);
+          return campOk && qOk;
+        });
         root.innerHTML = `
           <div class="card row-between" style="padding:12px 16px;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
-            <input type="text" class="input-field" style="max-width:320px;" placeholder="Cerca PNG, fazione, luogo..." value="${Grimorio.escapeHtml(searchQ)}" oninput="searchQ=this.value;renderBestiary();" />
+            <div class="row-sm" style="flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="text" class="input-field" style="max-width:280px;" placeholder="Cerca PNG, fazione, luogo..." value="${Grimorio.escapeHtml(searchQ)}" oninput="searchQ=this.value;renderBestiary();" />
+              <label class="row-xs t-body-sm" style="cursor:pointer;"><input type="checkbox" ${showAllCampaigns ? 'checked' : ''} onchange="showAllCampaigns=this.checked;renderBestiary();" /> Tutte le campagne</label>
+            </div>
             <button type="button" class="btn btn-primary btn-sm" onclick="openNpcModal()">+ Nuovo PNG</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;">

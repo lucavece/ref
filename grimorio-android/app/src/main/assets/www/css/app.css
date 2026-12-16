@@ -1587,4 +1587,5 @@ body.table-mode .non-table-only {
 
 @media print {
   .role-gate-backdrop, .role-pill, .no-print { display: none !important; }
+  .print-card-block, .print-box { break-inside: avoid; page-break-inside: avoid; }
 }

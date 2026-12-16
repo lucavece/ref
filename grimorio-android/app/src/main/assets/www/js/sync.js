@@ -115,12 +115,17 @@
     return clean;
   }
 
-  function sanitizeCharacterForMaster(char) {
+  function sanitizeCharacterForMaster(char, opts = {}) {
+    const mode = (opts && opts.mode) || 'compact';
     const copy = JSON.parse(JSON.stringify(GrimorioDB.normalizeCharacter(char)));
     // Strip player private notes and private journal entries
     copy.privateNotes = '';
-    copy.journal = (copy.journal || []).filter(e => !e.isPrivate);
+    const pubJournal = (copy.journal || []).filter(e => !e.isPrivate);
+    copy.journal = mode === 'full' ? pubJournal : pubJournal.slice(0, 3);
     copy.inbox = []; // No need to echo back received handouts
+    if (mode !== 'full' && copy.portrait && copy.portrait.length > 800) {
+      copy.portrait = ''; // Keep QR compact; full portrait synced via JSON file
+    }
     return copy;
   }
 
@@ -284,10 +289,14 @@
     }, { campaignId: campaign.id, senderRole: 'master', senderName: masterName, recipient: 'all' });
   }
 
-  async function buildPlayerSyncPacket(character, includeAnnouncedRolls = true) {
-    const cleanChar = sanitizeCharacterForMaster(character);
-    const rolls = includeAnnouncedRolls ? getAnnouncedRolls() : [];
+  async function buildPlayerSyncPacket(character, optsOrBool = {}) {
+    const opts = (typeof optsOrBool === 'boolean')
+      ? { includeAnnouncedRolls: optsOrBool, mode: 'compact' }
+      : Object.assign({ includeAnnouncedRolls: true, mode: 'compact' }, optsOrBool || {});
+    const cleanChar = sanitizeCharacterForMaster(character, { mode: opts.mode });
+    const rolls = opts.includeAnnouncedRolls ? getAnnouncedRolls() : [];
     const pkt = await createPacket('player-sync', {
+      mode: opts.mode,
       character: cleanChar,
       announcedRolls: rolls
     }, {
@@ -629,6 +638,7 @@
         ${subtitle ? `<p class="t-body-sm c-muted">${subtitle}</p>` : ''}
         <div class="qr-box">
           ${qrSvg || '<div class="t-body-sm">Usa il codice o il file JSON per pacchetti grandi.</div>'}
+          ${chunks.length > 3 ? `<div class="t-body-sm c-muted" style="text-align:center;">Pacchetto grande (${chunks.length} QR): consigliato <strong>Copia codice</strong> o <strong>Esporta file .grimorio-pkt.json</strong>.</div>` : ''}
           ${chunks.length > 1 ? `
             <div class="row-sm">
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._stepPresented(-1)">◀</button>

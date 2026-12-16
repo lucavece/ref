@@ -82,9 +82,13 @@
           </p>
           ${activeChar ? `
             <div class="row-sm" style="flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-              <button type="button" class="btn btn-primary" onclick="generatePlayerPacket()">
+              <button type="button" class="btn btn-primary" onclick="generatePlayerPacket('compact')">
+                <span class="material-symbols-outlined" style="font-size:18px">qr_code_2</span>
+                <span>Sync Rapido QR (${Grimorio.escapeHtml(activeChar.name)})</span>
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="generatePlayerPacket('full')">
                 <span class="material-symbols-outlined" style="font-size:18px">upload</span>
-                <span>Genera pacchetto per ${Grimorio.escapeHtml(activeChar.name)}</span>
+                <span>Sync Completo (con tutto il diario)</span>
               </button>
               <span class="t-body-sm c-muted">Versione locale: v${activeChar.syncVersion || 1}</span>
             </div>
@@ -153,6 +157,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:start;">
             <div class="qr-box">
               ${qrSvg ? qrSvg : '<div class="t-body-sm">QR non disponibile per pacchetti molto grandi: usa il codice o il file.</div>'}
+              ${chunks.length > 3 ? `<div class="t-body-sm c-muted" style="text-align:center;">Pacchetto grande (${chunks.length} QR): consigliato <strong>Copia codice</strong> o <strong>Esporta file .grimorio-pkt.json</strong>.</div>` : ''}
               ${chunks.length > 1 ? `
                 <div class="row-sm">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="stepQrChunk(-1)">◀</button>
@@ -185,12 +190,12 @@
       Grimorio.showToast('Pacchetto pronto', 'Puoi mostrarlo come QR, copiarlo o esportarlo come file', 'qr_code_2', false);
     }
 
-    async function generatePlayerPacket() {
+    async function generatePlayerPacket(mode = 'compact') {
       const char = await GrimorioDB.getActiveCharacter();
       if (!char) return;
       char.syncVersion = (parseInt(char.syncVersion, 10) || 0) + 1;
       await GrimorioDB.saveCharacter(char);
-      const pkt = await GrimorioSync.buildPlayerSyncPacket(char);
+      const pkt = await GrimorioSync.buildPlayerSyncPacket(char, { mode });
       await setGeneratedPacket(pkt);
     }
 

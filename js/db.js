@@ -575,11 +575,13 @@
 
   async function exportDatabaseJson() {
     const isMaster = localStorage.getItem('grimorio_role') === 'master';
-    const [characters, party, combat, activeId, dmRecords] = await Promise.all([
+    const [characters, party, combat, activeId, activeCampaignId, publicEncounter, dmRecords] = await Promise.all([
       getAllCharacters(),
       getPartyConfig(),
       getCombatState(),
       getActiveCharacterId(),
+      isMaster ? getActiveCampaignId() : Promise.resolve(null),
+      getPublicEncounterState(),
       isMaster ? getAllDmRecords() : Promise.resolve([])
     ]);
     const payload = {
@@ -591,7 +593,11 @@
       party,
       combat
     };
+    if (publicEncounter) {
+      payload.publicEncounter = publicEncounter;
+    }
     if (isMaster) {
+      if (activeCampaignId) payload.activeCampaignId = activeCampaignId;
       payload.dm = dmRecords;
     }
     downloadJson(`grimorio-backup-${new Date().toISOString().slice(0, 10)}.json`, payload);
@@ -618,10 +624,20 @@
       }
       if (parsed.party) await savePartyConfig(parsed.party);
       if (parsed.combat) await saveCombatState(parsed.combat);
+      if (parsed.publicEncounter) await savePublicEncounterState(parsed.publicEncounter);
+      let firstImportedCampId = null;
       if (Array.isArray(parsed.dm)) {
         for (const r of parsed.dm) {
           await saveDmRecord(r);
+          if (!firstImportedCampId && r && r.type === 'campaign' && r.id) {
+            firstImportedCampId = r.id;
+          }
         }
+      }
+      if (parsed.activeCampaignId) {
+        await setActiveCampaignId(parsed.activeCampaignId);
+      } else if (firstImportedCampId) {
+        await setActiveCampaignId(firstImportedCampId);
       }
       if (parsed.activeCharacterId) {
         await setActiveCharacterId(parsed.activeCharacterId);

@@ -10,6 +10,7 @@
   let activeCharId = null;
   let turnSeconds = 0;
   let turnTimerId = null;
+  let dmHiddenRoll = false;
 
   function formatTimer(sec) {
     return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -105,9 +106,16 @@
             <span class="material-symbols-outlined" style="font-size:17px">sort</span>
             <span>Ordina</span>
           </button>
+          <button type="button" onclick="GrimorioViewCombattimento.rollMonstersInitiative()" class="btn btn-secondary btn-sm" ${list.length ? '' : 'disabled'}>
+            <span class="material-symbols-outlined" style="font-size:17px">casino</span>
+            <span>Iniz. Mostri</span>
+          </button>
           <button type="button" onclick="GrimorioViewCombattimento.openAoeSheet()" class="btn btn-secondary btn-sm" ${list.length ? '' : 'disabled'}>
             <span class="material-symbols-outlined" style="font-size:17px">local_fire_department</span>
             <span>AoE</span>
+          </button>
+          <button type="button" onclick="GrimorioViewCombattimento.toggleHiddenDmRoll()" class="btn ${dmHiddenRoll ? 'btn-primary' : 'btn-secondary'} btn-sm">
+            <span>${dmHiddenRoll ? '🔒 Nascosti ON' : '🔓 Pubblici'}</span>
           </button>
           <button type="button" onclick="GrimorioViewCombattimento.publishPublic()" class="btn btn-primary btn-sm" ${list.length ? '' : 'disabled'}>
             <span class="material-symbols-outlined" style="font-size:17px">share</span>
@@ -205,6 +213,8 @@
                   </select>
                   <button type="button" class="btn ${c.reactionUsed ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioViewCombattimento.toggleReaction('${c.id}')">${c.reactionUsed ? '✓ Reaz.' : 'Reaz.'}</button>
                   ${(c.legendaryMax || 0) > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewCombattimento.cycleLegendary('${c.id}')">⭐ ${c.legendaryUsed || 0}/${c.legendaryMax}</button>` : ''}
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewCombattimento.promptTimedCondition('${c.id}')">+ Cond. (r)</button>
+                  ${Object.entries(c.conditionDurations || {}).map(([k, v]) => `<span class="badge">${Grimorio.escapeHtml(k)} (${v}r)</span>`).join('')}
                 </div>
               </article>
             `;
@@ -526,11 +536,15 @@
       Grimorio.showToast(a.name, a.description || 'Azione eseguita', 'auto_awesome', false);
       logHtml = `<strong>${Grimorio.escapeHtml(ch.name)}</strong> esegue <strong>${Grimorio.escapeHtml(a.name)}</strong>.`;
     }
-    combat.log = combat.log || [];
-    combat.log.unshift(logHtml);
-    if (combat.log.length > 20) combat.log.pop();
-    await saveCombat();
-    render();
+    if (!dmHiddenRoll) {
+      combat.log = combat.log || [];
+      combat.log.unshift(logHtml);
+      if (combat.log.length > 20) combat.log.pop();
+      await saveCombat();
+      render();
+    } else {
+      Grimorio.showToast(`🔒 Tiro Nascosto — ${a.name}`, a.damageFormula || 'Azione eseguita', 'visibility_off', true);
+    }
   }
 
   async function toggleHidden(id) {
@@ -596,11 +610,45 @@
     );
   }
 
+  function toggleHiddenDmRoll() {
+    dmHiddenRoll = !dmHiddenRoll;
+    Grimorio.showToast(dmHiddenRoll ? '🔒 Tiri Nascosti ON' : '🔓 Tiri Pubblici', dmHiddenRoll ? 'I tiri DM non entrano nel log.' : 'I tiri tornano nel log.', 'visibility_off', false);
+    render();
+  }
+  async function rollMonstersInitiative() {
+    const groupRolls = {};
+    (combat.combatants || []).forEach(c => {
+      if (c.characterId || c.role === 'ally') return;
+      const baseName = (c.name || 'Mostro').replace(/\s*#\d+$/, '');
+      if (groupRolls[baseName] == null) groupRolls[baseName] = Math.floor(Math.random() * 20) + 1;
+      c.init = groupRolls[baseName];
+      c.initiative = groupRolls[baseName];
+    });
+    combat.combatants.sort((a, b) => (b.init ?? b.initiative ?? 0) - (a.init ?? a.initiative ?? 0));
+    await saveCombat();
+    render();
+    Grimorio.showToast('Iniziativa Mostri', 'Iniziativa di gruppo tirata', 'casino', true);
+  }
+  async function promptTimedCondition(id) {
+    const c = combat.combatants.find(x => x.id === id);
+    if (!c) return;
+    const name = prompt('Condizione (es. Stordito, Accecato):');
+    if (!name || !name.trim()) return;
+    const rounds = Math.max(1, parseInt(prompt('Durata in round:', '2'), 10) || 1);
+    c.conditionDurations = c.conditionDurations || {};
+    c.conditionDurations[name.trim()] = rounds;
+    c.conditions = c.conditions || [];
+    if (!c.conditions.includes(name.trim())) c.conditions.push(name.trim());
+    await saveCombat();
+    render();
+  }
+
   window.GrimorioViewCombattimento = {
     mount, updateEncounterName, openCombatantModal, _onSourceChange, _rollInit,
     importParty, sortByInitiative, clearEncounter, nextTurn, prevTurn, toggleEconomy,
     adjustHp, removeCombatant, runQuickAction, toggleTurnTimer, editInit, saveInit,
     openCondSheet, addCond, removeCond,
-    toggleHidden, setHpVis, toggleReaction, cycleLegendary, openAoeSheet, applyAoe, publishPublic
+    toggleHidden, setHpVis, toggleReaction, cycleLegendary, openAoeSheet, applyAoe, publishPublic,
+    toggleHiddenDmRoll, rollMonstersInitiative, promptTimedCondition
   };
 })();

@@ -21,6 +21,7 @@
     { id: 'dm-campagna', label: 'Campagna', shortLabel: 'Campagna', icon: 'castle' },
     { id: 'dm-bestiario', label: 'Bestiario & PNG', shortLabel: 'Bestiario', icon: 'skull' },
     { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
+    { id: 'archivio', label: 'Backup & Schede', shortLabel: 'Backup', icon: 'folder_managed' },
     { id: 'scheda', label: 'Scheda PG', shortLabel: 'Scheda', icon: 'person' }
   ];
 
@@ -41,7 +42,7 @@
 
   function getSecondaryRoutesForRole(role) {
     return role === 'master'
-      ? new Set(['dm-campagna', 'dm-bestiario', 'sync', 'scheda'])
+      ? new Set(['dm-campagna', 'dm-bestiario', 'sync', 'archivio', 'scheda'])
       : new Set(['diario', 'sync', 'archivio']);
   }
 
@@ -621,6 +622,10 @@
           <button type="button" class="more-tile${currentRoute === 'sync' ? ' active' : ''}" onclick="GrimorioApp.navigate('sync')">
             <span class="material-symbols-outlined icon-fill">sync</span>
             <span class="t-label-sm">Sync</span>
+          </button>
+          <button type="button" class="more-tile${currentRoute === 'archivio' ? ' active' : ''}" onclick="GrimorioApp.navigate('archivio')">
+            <span class="material-symbols-outlined icon-fill">folder_managed</span>
+            <span class="t-label-sm">Backup</span>
           </button>
         ` : `
           <button type="button" class="more-tile${currentRoute === 'diario' ? ' active' : ''}" onclick="GrimorioApp.navigate('diario')">

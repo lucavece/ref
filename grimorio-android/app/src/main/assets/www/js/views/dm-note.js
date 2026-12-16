@@ -1,21 +1,26 @@
 /* ==========================================================================
-   Grimorio Android — Note DM, Tabelle Casuali, Generatore Nomi & Timer
+   Grimorio Android — Note DM (Ricerca, Filtri, Campagna), Tabelle & Timer
    ========================================================================== */
 
 (function () {
   let genName = '';
   let timerSec = 0;
   let timerId = null;
+  let searchQ = '';
+  let catFilter = 'tutte';
+  let showAllCamps = false;
+
+  function setSearch(v) { searchQ = v; render(document.getElementById('view-root')); }
+  function setCat(v) { catFilter = v; render(document.getElementById('view-root')); }
+  function toggleAllCamps(v) { showAllCamps = !!v; render(document.getElementById('view-root')); }
 
   function toggleTimer() {
-    if (timerId) {
-      clearInterval(timerId);
-      timerId = null;
-    } else {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    else {
       timerId = setInterval(() => {
         timerSec++;
         const el = document.getElementById('android-dm-timer');
-        if (el) el.textContent = formatSec(timerSec);
+        if (el) el.textContent = '⏱ ' + formatSec(timerSec);
       }, 1000);
     }
     render(document.getElementById('view-root'));
@@ -71,10 +76,19 @@
   async function render(root) {
     if (!root) return;
     await GrimorioDM.ensureDefaultRandomTables();
-    const [notes, tables] = await Promise.all([
+    const [notes, tables, activeCampId] = await Promise.all([
       GrimorioDB.getDmRecordsByType('dmNote'),
-      GrimorioDB.getDmRecordsByType('randomTable')
+      GrimorioDB.getDmRecordsByType('randomTable'),
+      GrimorioDB.getActiveCampaignId()
     ]);
+
+    const ql = searchQ.toLowerCase().trim();
+    const filtered = notes.filter(n => {
+      const campOk = showAllCamps || !n.campaignId || !activeCampId || n.campaignId === activeCampId;
+      const catOk = catFilter === 'tutte' || n.category === catFilter;
+      const qOk = !ql || `${n.title} ${n.content} ${n.tags || ''}`.toLowerCase().includes(ql);
+      return campOk && catOk && qOk;
+    });
 
     root.innerHTML = `
       <div class="stack-md">
@@ -120,26 +134,39 @@
           `).join('')}
         </div>
 
-        <div class="stack-sm">
-          ${notes.map(n => `
-            <div class="dm-secret-box">
-              <div class="row-between" style="gap:6px;flex-wrap:wrap;">
-                <div>
-                  <span class="badge">${Grimorio.escapeHtml(n.category || 'nota')}</span>
-                  <strong style="${n.status === 'resolved' ? 'text-decoration:line-through;' : ''}"> ${Grimorio.escapeHtml(n.title)}</strong>
+        <div class="card stack-sm" style="padding:14px;">
+          <div class="t-title-md">Note DM (${filtered.length})</div>
+          <div class="row-sm" style="gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="text" class="input-field" style="flex:1;min-width:140px;" placeholder="Cerca nelle note..." value="${Grimorio.escapeHtml(searchQ)}" oninput="GrimorioViewDmNote.setSearch(this.value)" />
+            <select class="input-field" style="width:auto;" onchange="GrimorioViewDmNote.setCat(this.value)">
+              ${['tutte','sessione','luogo','png','fazione','gancio','checklist'].map(c => `<option value="${c}" ${catFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <label class="row-xs t-body-sm"><input type="checkbox" ${showAllCamps ? 'checked' : ''} onchange="GrimorioViewDmNote.toggleAllCamps(this.checked)" /> Tutte</label>
+          </div>
+          <div class="stack-sm">
+            ${filtered.map(n => `
+              <div class="dm-secret-box">
+                <div class="row-between" style="gap:6px;flex-wrap:wrap;">
+                  <div>
+                    <span class="badge">${Grimorio.escapeHtml(n.category || 'nota')}</span>
+                    <strong style="${n.status === 'resolved' ? 'text-decoration:line-through;' : ''}"> ${Grimorio.escapeHtml(n.title)}</strong>
+                  </div>
+                  <div class="row-xs">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmNote.toggleStatus('${Grimorio.escapeHtml(n.id)}')">${n.status === 'resolved' ? 'Riapri' : '✓'}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmNote.deleteNote('${Grimorio.escapeHtml(n.id)}')">✕</button>
+                  </div>
                 </div>
-                <div class="row-xs">
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmNote.toggleStatus('${Grimorio.escapeHtml(n.id)}')">${n.status === 'resolved' ? 'Riapri' : '✓'}</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmNote.deleteNote('${Grimorio.escapeHtml(n.id)}')">✕</button>
-                </div>
+                <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${Grimorio.escapeHtml(n.content || '')}</div>
               </div>
-              <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${Grimorio.escapeHtml(n.content || '')}</div>
-            </div>
-          `).join('') || '<p class="c-muted">Nessuna nota DM salvata.</p>'}
+            `).join('') || '<p class="c-muted">Nessuna nota DM trovata.</p>'}
+          </div>
         </div>
       </div>
     `;
   }
 
-  window.GrimorioViewDmNote = { render, toggleTimer, saveNote, toggleStatus, deleteNote, rollTable, makeName };
+  window.GrimorioViewDmNote = {
+    render, setSearch, setCat, toggleAllCamps,
+    toggleTimer, saveNote, toggleStatus, deleteNote, rollTable, makeName
+  };
 })();

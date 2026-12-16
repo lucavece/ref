@@ -52,7 +52,8 @@
     { id: 'dm-bestiario', href: 'dm-bestiario.html', icon: 'skull', label: 'Bestiario & PNG' },
     { id: 'combattimento', href: 'combattimento.html', icon: 'swords', label: 'Iniziativa' },
     { id: 'dm-note', href: 'dm-note.html', icon: 'edit_note', label: 'Note DM' },
-    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync' }
+    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync' },
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Backup & Schede' }
   ];
 
   function getNavForRole(role) {

@@ -40,6 +40,11 @@
     let partyLevels = [3, 3, 3, 3];
     let draftName = 'Nuovo Incontro';
     let draftMonsters = []; // [{ monsterId, qty }]
+    let activeCampId = '';
+    let showAllCampaigns = false;
+    let encSearch = '';
+    let encDiffFilter = 'tutte';
+    let showAllEncounters = false;
 
     async function initEncPage() {
       await Grimorio.renderSidebar('dm-incontri', { allowedRoles: ['master'] });
@@ -48,10 +53,11 @@
     }
 
     async function loadEncData() {
-      [monsters, encounters, chars] = await Promise.all([
+      [monsters, encounters, chars, activeCampId] = await Promise.all([
         GrimorioDB.getDmRecordsByType('monster'),
         GrimorioDB.getDmRecordsByType('encounter'),
-        GrimorioDB.getAllCharacters()
+        GrimorioDB.getAllCharacters(),
+        GrimorioDB.getActiveCampaignId()
       ]);
       if (chars.length) {
         partyLevels = chars.map(c => Math.max(1, Math.min(20, parseInt(c.level, 10) || 1)));
@@ -263,23 +269,49 @@
 
         <!-- Incontri Salvati -->
         <div class="card stack-md" style="padding:18px;margin-top:16px;">
-          <h2 class="t-title-md">Incontri Salvati (${encounters.length})</h2>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
-            ${encounters.map(enc => `
-              <div class="card stack-xs" style="padding:14px;background:var(--color-surface-container-low);">
-                <div class="row-between">
-                  <strong>${Grimorio.escapeHtml(enc.name)}</strong>
-                  <span class="badge">${Grimorio.escapeHtml(enc.difficultyLabel || '')}</span>
-                </div>
-                <div class="t-body-sm c-muted">${(enc.monsters || []).map(x => `${x.qty}× ${x.name}`).join(', ')}</div>
-                <div class="t-body-sm">${enc.baseXp || 0} PE base · ${enc.adjustedXp || 0} PE adattati</div>
-                <div class="row-sm" style="margin-top:6px;">
-                  <button type="button" class="btn btn-primary btn-sm" onclick="launchEncounter('${Grimorio.escapeHtml(enc.id)}')">Avvia</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="deleteEncounter('${Grimorio.escapeHtml(enc.id)}')">Elimina</button>
+          ${(() => {
+            const q = encSearch.toLowerCase().trim();
+            const filtered = encounters.filter(enc => {
+              const campOk = showAllCampaigns || !enc.campaignId || !activeCampId || enc.campaignId === activeCampId;
+              const diffOk = encDiffFilter === 'tutte' || (enc.difficultyLabel || '') === encDiffFilter;
+              const qOk = !q || `${enc.name} ${(enc.monsters || []).map(x => x.name).join(' ')}`.toLowerCase().includes(q);
+              return campOk && diffOk && qOk;
+            }).slice().reverse();
+            const shown = showAllEncounters ? filtered : filtered.slice(0, 12);
+            return `
+              <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+                <h2 class="t-title-md">Incontri Salvati (${filtered.length})</h2>
+                <div class="row-sm" style="flex-wrap:wrap;gap:8px;align-items:center;">
+                  <input type="text" class="input-field" style="max-width:220px;" placeholder="Cerca incontro o mostro..." value="${Grimorio.escapeHtml(encSearch)}" oninput="encSearch=this.value;renderEncPage();" />
+                  <select class="input-field" style="width:auto;" onchange="encDiffFilter=this.value;renderEncPage();">
+                    ${['tutte','Banale','Facile','Medio','Difficile','Letale'].map(d => `<option value="${d}" ${encDiffFilter === d ? 'selected' : ''}>${d === 'tutte' ? 'Tutte le difficoltà' : d}</option>`).join('')}
+                  </select>
+                  <label class="row-xs t-body-sm" style="cursor:pointer;"><input type="checkbox" ${showAllCampaigns ? 'checked' : ''} onchange="showAllCampaigns=this.checked;renderEncPage();" /> Tutte</label>
                 </div>
               </div>
-            `).join('') || '<p class="t-body-sm c-muted">Nessun incontro salvato.</p>'}
-          </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+                ${shown.map(enc => `
+                  <div class="card stack-xs" style="padding:14px;background:var(--color-surface-container-low);">
+                    <div class="row-between">
+                      <strong>${Grimorio.escapeHtml(enc.name)}</strong>
+                      <span class="badge">${Grimorio.escapeHtml(enc.difficultyLabel || '')}</span>
+                    </div>
+                    <div class="t-body-sm c-muted">${(enc.monsters || []).map(x => `${x.qty}× ${x.name}`).join(', ')}</div>
+                    <div class="t-body-sm">${enc.baseXp || 0} PE base · ${enc.adjustedXp || 0} PE adattati</div>
+                    <div class="row-sm" style="margin-top:6px;">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="launchEncounter('${Grimorio.escapeHtml(enc.id)}')">Avvia</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="deleteEncounter('${Grimorio.escapeHtml(enc.id)}')">Elimina</button>
+                    </div>
+                  </div>
+                `).join('') || '<p class="t-body-sm c-muted">Nessun incontro trovato.</p>'}
+              </div>
+              ${filtered.length > 12 ? `
+                <button type="button" class="btn btn-secondary btn-sm" onclick="showAllEncounters=!showAllEncounters;renderEncPage();">
+                  ${showAllEncounters ? 'Mostra solo ultimi 12' : `Mostra tutti (${filtered.length})`}
+                </button>
+              ` : ''}
+            `;
+          })()}
         </div>
       `;
     }

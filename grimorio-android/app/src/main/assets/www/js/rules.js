@@ -901,6 +901,69 @@
       if (!(combat.combatants || []).length) { showToast('Scontro Vuoto', 'Aggiungi almeno un combattente prima di stampare', 'print', false); return; }
       html = buildPrintCombattimento(combat, chars, themeMeta);
       docTitle = `${combat.encounterName || 'Combattimento'} — Grimorio`;
+    } else if (pageId === 'dm-incontro' || pageId === 'dm-incontri') {
+      const [encounters, monsters, combat, activeCampId] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('encounter'),
+        GrimorioDB.getDmRecordsByType('monster'),
+        GrimorioDB.getCombatState(),
+        GrimorioDB.getActiveCampaignId()
+      ]);
+      const monMap = new Map(monsters.map(m => [m.id, m]));
+      const filteredEnc = encounters.filter(e => !e.campaignId || !activeCampId || e.campaignId === activeCampId);
+      html = `
+        <div class="print-sheet">
+          <h1>Scheda Incontri Master</h1>
+          <p class="print-meta">Scontro attivo: ${escapeHtml(combat.encounterName || 'Nessuno')} · Round ${combat.round || 1}</p>
+          ${filteredEnc.map(enc => `
+            <div class="print-box print-card-block" style="margin-bottom:10px;padding:10px;border:1px solid #999;">
+              <strong>${escapeHtml(enc.name || 'Incontro')}</strong> — ${escapeHtml(enc.difficultyLabel || '')} (${enc.baseXp || 0} PE base)
+              <ul>
+                ${(enc.monsters || []).map(item => {
+                  const m = monMap.get(item.monsterId) || item;
+                  return `<li>${item.qty || 1}× <strong>${escapeHtml(m.name || 'Mostro')}</strong> (CA ${m.ac || 10}, PF ${m.hp || 10}, GS ${escapeHtml(m.cr || '—')})</li>`;
+                }).join('')}
+              </ul>
+            </div>
+          `).join('') || '<p>Nessun incontro salvato.</p>'}
+        </div>`;
+      docTitle = 'Incontri Master — Grimorio';
+    } else if (pageId === 'dm-sessione' || pageId === 'dm-campagna') {
+      const [campaigns, notes, activeId] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('campaign'),
+        GrimorioDB.getDmRecordsByType('dmNote'),
+        GrimorioDB.getActiveCampaignId()
+      ]);
+      const camp = campaigns.find(c => c.id === activeId) || campaigns[0];
+      const campNotes = notes.filter(n => !n.campaignId || !camp || n.campaignId === camp.id);
+      html = `
+        <div class="print-sheet">
+          <h1>Riepilogo Campagna: ${escapeHtml(camp ? camp.name : 'Campagna')}</h1>
+          <p>${escapeHtml(camp ? camp.description : '')}</p>
+          <h2>Sessioni (${((camp && camp.sessions) || []).length})</h2>
+          ${((camp && camp.sessions) || []).map(s => `<div class="print-card-block" style="margin-bottom:8px;"><strong>${escapeHtml(s.title || 'Sessione')}</strong> (${escapeHtml(s.date || '')})<br>${escapeHtml(s.summary || '')}</div>`).join('') || '<p>Nessuna sessione registrata.</p>'}
+          <h2>Note DM (${campNotes.length})</h2>
+          ${campNotes.map(n => `<div class="print-card-block" style="margin-bottom:8px;border-bottom:1px solid #ccc;padding-bottom:6px;"><strong>${escapeHtml(n.title || 'Nota')}</strong> [${escapeHtml(n.category || 'sessione')}]<br>${escapeHtml(n.content || '')}</div>`).join('') || '<p>Nessuna nota.</p>'}
+        </div>`;
+      docTitle = 'Riepilogo Sessione DM — Grimorio';
+    } else if (pageId === 'dm-png' || pageId === 'dm-bestiario') {
+      const [npcs, activeId] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('npc'),
+        GrimorioDB.getActiveCampaignId()
+      ]);
+      const campNpcs = npcs.filter(n => !n.campaignId || !activeId || n.campaignId === activeId);
+      html = `
+        <div class="print-sheet">
+          <h1>Schede PNG (Uso Esclusivo Master)</h1>
+          ${campNpcs.map(n => `
+            <div class="print-card-block" style="margin-bottom:10px;padding:10px;border:1px solid #999;">
+              <strong>${escapeHtml(n.name || 'PNG')}</strong> — ${escapeHtml(n.role || '')} (${escapeHtml(n.faction || 'Nessuna fazione')})<br>
+              <em>Luogo:</em> ${escapeHtml(n.location || '—')} · <em>Aspetto:</em> ${escapeHtml(n.appearance || '—')}<br>
+              <em>Motivazioni:</em> ${escapeHtml(n.motivations || '—')}<br>
+              <strong>Segreti DM:</strong> ${escapeHtml(n.secrets || 'Nessuno')}
+            </div>
+          `).join('') || '<p>Nessun PNG registrato.</p>'}
+        </div>`;
+      docTitle = 'Schede PNG Master — Grimorio';
     } else {
       const c = await GrimorioDB.getActiveCharacter();
       if (!c) { showToast('Nessuna Scheda', 'Crea o seleziona una scheda prima di stampare', 'print', false); return; }

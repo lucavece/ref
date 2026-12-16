@@ -40,6 +40,8 @@
     let randomTables = [];
     let noteSearch = '';
     let noteCat = 'tutte';
+    let activeCampId = '';
+    let showAllCampaigns = false;
     let timerSeconds = 0;
     let timerHandle = null;
     let tableHistory = [];
@@ -52,9 +54,10 @@
     }
 
     async function loadNotesData() {
-      [dmNotes, randomTables] = await Promise.all([
+      [dmNotes, randomTables, activeCampId] = await Promise.all([
         GrimorioDB.getDmRecordsByType('dmNote'),
-        GrimorioDB.getDmRecordsByType('randomTable')
+        GrimorioDB.getDmRecordsByType('randomTable'),
+        GrimorioDB.getActiveCampaignId()
       ]);
       renderDmNotes();
     }
@@ -141,9 +144,10 @@
       const root = document.getElementById('dm-notes-root');
       const q = noteSearch.toLowerCase().trim();
       const filtered = dmNotes.filter(n => {
+        const campOk = showAllCampaigns || !n.campaignId || !activeCampId || n.campaignId === activeCampId;
         const catOk = noteCat === 'tutte' || n.category === noteCat;
         const txtOk = !q || `${n.title} ${n.content} ${n.tags}`.toLowerCase().includes(q);
-        return catOk && txtOk;
+        return campOk && catOk && txtOk;
       });
 
       root.innerHTML = `
@@ -227,6 +231,7 @@
               <select class="input-field" onchange="noteCat=this.value;renderDmNotes();">
                 ${['tutte','sessione','luogo','png','fazione','gancio','checklist'].map(c => `<option value="${c}" ${noteCat === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
+              <label class="row-xs t-body-sm" style="cursor:pointer;"><input type="checkbox" ${showAllCampaigns ? 'checked' : ''} onchange="showAllCampaigns=this.checked;renderDmNotes();" /> Tutte le campagne</label>
             </div>
           </div>
           <div class="stack-sm">

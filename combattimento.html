@@ -878,11 +878,15 @@
         logHtml = `<strong>${Grimorio.escapeHtml(ch.name)}</strong> esegue <strong>${Grimorio.escapeHtml(a.name)}</strong>.`;
       }
 
-      combat.log = combat.log || [];
-      combat.log.unshift(logHtml);
-      if (combat.log.length > 20) combat.log.pop();
-      await saveCombat();
-      renderCombat();
+      if (!dmHiddenRoll) {
+        combat.log = combat.log || [];
+        combat.log.unshift(logHtml);
+        if (combat.log.length > 20) combat.log.pop();
+        await saveCombat();
+        renderCombat();
+      } else {
+        Grimorio.showToast(`🔒 Tiro Nascosto — ${a.name}`, toastText || a.damageFormula || 'Azione eseguita', 'visibility_off', true);
+      }
     }
 
     loadPage();
