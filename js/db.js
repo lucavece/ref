@@ -4,9 +4,11 @@
 
 (function () {
   const DB_NAME = 'GrimorioDB';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE_CHARS = 'characters';
   const STORE_CAMPAIGN = 'campaign';
+  const STORE_DM = 'dm';
+  const STORE_INBOX = 'syncInbox';
   const FALLBACK_KEY = 'grimorio_idb_fallback_v1';
 
   const XP_THRESHOLDS = [
@@ -105,6 +107,11 @@
       inventory: Array.isArray(overrides.inventory) ? overrides.inventory : [],
       features: Array.isArray(overrides.features) ? overrides.features : [],
       journal: Array.isArray(overrides.journal) ? overrides.journal : [],
+      campaignId: overrides.campaignId || null,
+      syncVersion: Math.max(0, parseInt(overrides.syncVersion, 10) || 0),
+      lastSyncedAt: overrides.lastSyncedAt || null,
+      privateNotes: String(overrides.privateNotes || ''),
+      inbox: Array.isArray(overrides.inbox) ? overrides.inbox : [],
       createdAt: overrides.createdAt || now,
       updatedAt: now
     };
@@ -149,6 +156,11 @@
       inventory: raw.inventory,
       features: raw.features,
       journal: raw.journal,
+      campaignId: raw.campaignId,
+      syncVersion: raw.syncVersion,
+      lastSyncedAt: raw.lastSyncedAt,
+      privateNotes: raw.privateNotes,
+      inbox: raw.inbox,
       createdAt: raw.createdAt
     });
     if (raw.vitals) {
@@ -164,9 +176,17 @@
   function readFallback() {
     try {
       const raw = localStorage.getItem(FALLBACK_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          characters: parsed.characters || {},
+          campaign: parsed.campaign || {},
+          dm: parsed.dm || {},
+          syncInbox: parsed.syncInbox || {}
+        };
+      }
     } catch { /* ignore */ }
-    return { characters: {}, campaign: {} };
+    return { characters: {}, campaign: {}, dm: {}, syncInbox: {} };
   }
 
   function writeFallback(data) {
@@ -194,6 +214,13 @@
           }
           if (!db.objectStoreNames.contains(STORE_CAMPAIGN)) {
             db.createObjectStore(STORE_CAMPAIGN, { keyPath: 'key' });
+          }
+          if (!db.objectStoreNames.contains(STORE_DM)) {
+            const dmStore = db.createObjectStore(STORE_DM, { keyPath: 'id' });
+            dmStore.createIndex('type', 'type', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_INBOX)) {
+            db.createObjectStore(STORE_INBOX, { keyPath: 'id' });
           }
         };
         req.onsuccess = (e) => resolve(e.target.result);
@@ -254,8 +281,11 @@
     return rec ? normalizeCharacter(rec) : null;
   }
 
-  async function saveCharacter(character) {
+  async function saveCharacter(character, opts = {}) {
     const clean = normalizeCharacter(character);
+    if (!opts.preserveSyncVersion) {
+      clean.syncVersion = (parseInt(clean.syncVersion, 10) || 0) + 1;
+    }
     clean.updatedAt = new Date().toISOString();
     await txStore(STORE_CHARS, 'readwrite', (store, fb, persist) => {
       if (!store) {
@@ -372,7 +402,7 @@
   }
 
   async function getCombatState() {
-    return getCampaignValue('combat', {
+    const st = await getCampaignValue('combat', {
       encounterName: 'Nuovo Scontro',
       round: 1,
       activeTurn: 0,
@@ -380,10 +410,135 @@
       combatants: [],
       log: []
     });
+    st.combatants = (st.combatants || []).map(c => ({
+      ...c,
+      hidden: !!c.hidden,
+      hpVisibility: c.hpVisibility || (c.role === 'ally' ? 'exact' : 'descriptor'),
+      statblockId: c.statblockId || null,
+      conditionDurations: c.conditionDurations && typeof c.conditionDurations === 'object' ? c.conditionDurations : {},
+      legendaryMax: parseInt(c.legendaryMax, 10) || 0,
+      legendaryUsed: parseInt(c.legendaryUsed, 10) || 0,
+      reactionUsed: !!c.reactionUsed
+    }));
+    return st;
   }
 
   async function saveCombatState(combat) {
     return setCampaignValue('combat', combat);
+  }
+
+  async function getPublicEncounterState() {
+    return getCampaignValue('publicEncounter', {
+      encounterName: '',
+      round: 1,
+      activeTurn: 0,
+      combatants: [],
+      updatedAt: null
+    });
+  }
+
+  async function savePublicEncounterState(state) {
+    return setCampaignValue('publicEncounter', state);
+  }
+
+  // ---------------- DM Store (Campaigns, NPCs, Monsters, Encounters, Notes, Handouts, Tables) ----------------
+  async function getAllDmRecords() {
+    const list = await txStore(STORE_DM, 'readonly', (store, fb) => {
+      if (!store) return Object.values(fb).map(deepClone);
+      return store.getAll();
+    });
+    return (list || []).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  }
+
+  async function getDmRecordsByType(type, campaignId = null) {
+    const all = await getAllDmRecords();
+    return all.filter(r => r.type === type && (!campaignId || !r.campaignId || r.campaignId === campaignId));
+  }
+
+  async function getDmRecord(id) {
+    if (!id) return null;
+    return txStore(STORE_DM, 'readonly', (store, fb) => {
+      if (!store) return fb[id] ? deepClone(fb[id]) : null;
+      return store.get(id);
+    });
+  }
+
+  async function saveDmRecord(record) {
+    const now = new Date().toISOString();
+    const clean = {
+      ...deepClone(record),
+      id: record.id || uid(record.type || 'dm'),
+      type: record.type || 'dmNote',
+      createdAt: record.createdAt || now,
+      updatedAt: now
+    };
+    await txStore(STORE_DM, 'readwrite', (store, fb, persist) => {
+      if (!store) {
+        fb[clean.id] = deepClone(clean);
+        persist();
+        return clean;
+      }
+      return store.put(clean);
+    });
+    return clean;
+  }
+
+  async function deleteDmRecord(id) {
+    return txStore(STORE_DM, 'readwrite', (store, fb, persist) => {
+      if (!store) {
+        delete fb[id];
+        persist();
+        return true;
+      }
+      return store.delete(id);
+    });
+  }
+
+  async function getActiveCampaignId() {
+    const rec = await getCampaignValue('activeCampaign', { campaignId: null });
+    return rec.campaignId || null;
+  }
+
+  async function setActiveCampaignId(campaignId) {
+    await setCampaignValue('activeCampaign', { campaignId: campaignId || null });
+    return campaignId;
+  }
+
+  // ---------------- Sync Inbox Store ----------------
+  async function getAllInboxPackets() {
+    const list = await txStore(STORE_INBOX, 'readonly', (store, fb) => {
+      if (!store) return Object.values(fb).map(deepClone);
+      return store.getAll();
+    });
+    return (list || []).sort((a, b) => (b.receivedAt || b.createdAt || '').localeCompare(a.receivedAt || a.createdAt || ''));
+  }
+
+  async function saveInboxPacket(pkt) {
+    const clean = {
+      ...deepClone(pkt),
+      id: pkt.id || pkt.checksum || uid('pkt'),
+      receivedAt: pkt.receivedAt || new Date().toISOString()
+    };
+    await txStore(STORE_INBOX, 'readwrite', (store, fb, persist) => {
+      if (!store) {
+        fb[clean.id] = deepClone(clean);
+        persist();
+        return clean;
+      }
+      return store.put(clean);
+    });
+    return clean;
+  }
+
+  async function deleteInboxPacket(id) {
+    return txStore(STORE_INBOX, 'readwrite', (store, fb, persist) => {
+      if (!store) {
+        delete fb[id];
+        persist();
+        return true;
+      }
+      return store.delete(id);
+    });
   }
 
   // ---------------- JSON Export / Import ----------------
@@ -419,21 +574,26 @@
   }
 
   async function exportDatabaseJson() {
-    const [characters, party, combat, activeId] = await Promise.all([
+    const isMaster = localStorage.getItem('grimorio_role') === 'master';
+    const [characters, party, combat, activeId, dmRecords] = await Promise.all([
       getAllCharacters(),
       getPartyConfig(),
       getCombatState(),
-      getActiveCharacterId()
+      getActiveCharacterId(),
+      isMaster ? getAllDmRecords() : Promise.resolve([])
     ]);
     const payload = {
       format: 'grimorio-database',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       activeCharacterId: activeId,
       characters,
       party,
       combat
     };
+    if (isMaster) {
+      payload.dm = dmRecords;
+    }
     downloadJson(`grimorio-backup-${new Date().toISOString().slice(0, 10)}.json`, payload);
   }
 
@@ -442,17 +602,27 @@
       throw new Error('File JSON non valido.');
     }
 
-    // Full database backup
+    // Grimorio Sync Packet imported as file
+    if (parsed.format === 'grimorio-packet' && window.GrimorioSync) {
+      return window.GrimorioSync.receivePacketObject(parsed);
+    }
+
+    // Full database backup (v1 and v2 compatible)
     if (parsed.format === 'grimorio-database' && Array.isArray(parsed.characters)) {
       let count = 0;
       let lastId = null;
       for (const c of parsed.characters) {
-        const saved = await saveCharacter(c);
+        const saved = await saveCharacter(c, { preserveSyncVersion: true });
         lastId = saved.id;
         count++;
       }
       if (parsed.party) await savePartyConfig(parsed.party);
       if (parsed.combat) await saveCombatState(parsed.combat);
+      if (Array.isArray(parsed.dm)) {
+        for (const r of parsed.dm) {
+          await saveDmRecord(r);
+        }
+      }
       if (parsed.activeCharacterId) {
         await setActiveCharacterId(parsed.activeCharacterId);
       } else if (lastId) {
@@ -497,6 +667,18 @@
     savePartyConfig,
     getCombatState,
     saveCombatState,
+    getPublicEncounterState,
+    savePublicEncounterState,
+    getAllDmRecords,
+    getDmRecordsByType,
+    getDmRecord,
+    saveDmRecord,
+    deleteDmRecord,
+    getActiveCampaignId,
+    setActiveCampaignId,
+    getAllInboxPackets,
+    saveInboxPacket,
+    deleteInboxPacket,
     exportCharacterJson,
     exportDatabaseJson,
     importJsonPayload

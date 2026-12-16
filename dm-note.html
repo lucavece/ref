@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Note DM &amp; Strumenti — Il Grimorio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0" />
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-content">
+      <div class="page-container">
+        <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="t-label-sm c-muted">CONSOLE DUNGEON MASTER · AREA SEGRETA</div>
+            <h1 class="t-display-sm">Note DM &amp; Preparazione</h1>
+          </div>
+          <div class="row-sm">
+            <span class="badge" id="dm-timer-display" style="font-size:15px;">⏱ 00:00:00</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="dm-timer-btn" onclick="toggleSessionTimer()">Avvia Timer</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetSessionTimer()">Reset</button>
+          </div>
+        </header>
+
+        <div id="dm-notes-root"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let dmNotes = [];
+    let randomTables = [];
+    let noteSearch = '';
+    let noteCat = 'tutte';
+    let timerSeconds = 0;
+    let timerHandle = null;
+    let tableHistory = [];
+    let generatedName = '';
+
+    async function initDmNotesPage() {
+      await Grimorio.renderSidebar('dm-note', { allowedRoles: ['master'] });
+      await GrimorioDM.ensureDefaultRandomTables();
+      await loadNotesData();
+    }
+
+    async function loadNotesData() {
+      [dmNotes, randomTables] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('dmNote'),
+        GrimorioDB.getDmRecordsByType('randomTable')
+      ]);
+      renderDmNotes();
+    }
+
+    function toggleSessionTimer() {
+      const btn = document.getElementById('dm-timer-btn');
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        if (btn) btn.textContent = 'Riprendi Timer';
+      } else {
+        timerHandle = setInterval(() => {
+          timerSeconds++;
+          updateTimerLabel();
+        }, 1000);
+        if (btn) btn.textContent = 'Pausa';
+      }
+    }
+
+    function resetSessionTimer() {
+      if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+      timerSeconds = 0;
+      updateTimerLabel();
+      const btn = document.getElementById('dm-timer-btn');
+      if (btn) btn.textContent = 'Avvia Timer';
+    }
+
+    function updateTimerLabel() {
+      const h = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      const el = document.getElementById('dm-timer-display');
+      if (el) el.textContent = `⏱ ${h}:${m}:${s}`;
+    }
+
+    async function addDmNote(e) {
+      e.preventDefault();
+      const rec = {
+        id: 'dmn_' + Date.now().toString(36),
+        type: 'dmNote',
+        campaignId: GrimorioDB.getActiveCampaignId(),
+        title: document.getElementById('dn-title').value.trim(),
+        category: document.getElementById('dn-cat').value,
+        tags: document.getElementById('dn-tags').value.trim(),
+        status: 'open',
+        content: document.getElementById('dn-content').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      await GrimorioDB.saveDmRecord(rec);
+      await loadNotesData();
+    }
+
+    async function toggleNoteStatus(id) {
+      const n = dmNotes.find(x => x.id === id);
+      if (!n) return;
+      n.status = n.status === 'resolved' ? 'open' : 'resolved';
+      await GrimorioDB.saveDmRecord(n);
+      await loadNotesData();
+    }
+
+    async function deleteNote(id) {
+      await GrimorioDB.deleteDmRecord(id);
+      await loadNotesData();
+    }
+
+    function rollRandomTable(tblId) {
+      const tbl = randomTables.find(t => t.id === tblId);
+      if (!tbl || !tbl.entries || !tbl.entries.length) return;
+      const idx = Math.floor(Math.random() * tbl.entries.length);
+      const res = tbl.entries[idx];
+      tableHistory.unshift({ table: tbl.name, roll: idx + 1, result: res });
+      tableHistory = tableHistory.slice(0, 10);
+      Grimorio.showToast(tbl.name, `(#${idx + 1}) ${res}`, 'casino', true);
+      renderDmNotes();
+    }
+
+    function genFantasyName() {
+      const kind = document.getElementById('name-gen-kind')?.value || 'human';
+      generatedName = GrimorioDM.generateName(kind);
+      renderDmNotes();
+    }
+
+    function renderDmNotes() {
+      const root = document.getElementById('dm-notes-root');
+      const q = noteSearch.toLowerCase().trim();
+      const filtered = dmNotes.filter(n => {
+        const catOk = noteCat === 'tutte' || n.category === noteCat;
+        const txtOk = !q || `${n.title} ${n.content} ${n.tags}`.toLowerCase().includes(q);
+        return catOk && txtOk;
+      });
+
+      root.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+          <!-- Nuova Nota / Gancio / Checklist -->
+          <form class="card stack-sm" style="padding:18px;" onsubmit="addDmNote(event)">
+            <h2 class="t-title-md">Nuova Nota Segreta DM</h2>
+            <p class="t-body-sm c-muted">Mai inclusa in alcun pacchetto verso i giocatori.</p>
+            <div>
+              <label class="t-label-sm">Titolo</label>
+              <input id="dn-title" required class="input-field" placeholder="es. Il tradimento del Consigliere" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label class="t-label-sm">Categoria</label>
+                <select id="dn-cat" class="input-field">
+                  <option value="sessione">Sessione</option>
+                  <option value="luogo">Luogo</option>
+                  <option value="png">PNG</option>
+                  <option value="fazione">Fazione</option>
+                  <option value="gancio">Gancio di Trama</option>
+                  <option value="checklist">Checklist Prep</option>
+                </select>
+              </div>
+              <div>
+                <label class="t-label-sm">Tag</label>
+                <input id="dn-tags" class="input-field" placeholder="es. atto1, cripta" />
+              </div>
+            </div>
+            <div>
+              <label class="t-label-sm">Contenuto</label>
+              <textarea id="dn-content" rows="3" class="textarea-field" required placeholder="Dettagli segreti, indizi, scaletta..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Salva Nota DM</button>
+          </form>
+
+          <!-- Strumenti Rapidi: Generatore Nomi & Tabelle Casuali -->
+          <div class="card stack-md" style="padding:18px;">
+            <h2 class="t-title-md">Strumenti Rapidi al Tavolo</h2>
+            <div class="card stack-xs" style="padding:12px;background:var(--color-surface-container-low);">
+              <div class="t-label-sm c-muted">GENERATORE DI NOMI</div>
+              <div class="row-sm">
+                <select id="name-gen-kind" class="input-field" style="flex:1;">
+                  <option value="human">Umano</option>
+                  <option value="elf">Elfo</option>
+                  <option value="dwarf">Nano</option>
+                  <option value="orc">Orco</option>
+                  <option value="tavern">Taverna</option>
+                  <option value="place">Luogo</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="genFantasyName()">Genera</button>
+              </div>
+              ${generatedName ? `<div class="t-title-md" style="margin-top:6px;">✨ ${Grimorio.escapeHtml(generatedName)}</div>` : ''}
+            </div>
+
+            <div class="stack-xs">
+              <div class="t-label-sm c-muted">TABELLE CASUALI</div>
+              ${randomTables.map(t => `
+                <div class="row-between" style="padding:8px 10px;border-radius:8px;background:var(--color-surface-container-low);">
+                  <div><strong>${Grimorio.escapeHtml(t.name)}</strong> <span class="t-body-sm c-muted">(${(t.entries || []).length} voci)</span></div>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="rollRandomTable('${Grimorio.escapeHtml(t.id)}')">Tira</button>
+                </div>
+              `).join('')}
+            </div>
+
+            ${tableHistory.length ? `
+              <div class="stack-xs">
+                <div class="t-label-sm c-muted">ULTIMI RISULTATI</div>
+                ${tableHistory.slice(0, 4).map(h => `<div class="t-body-sm"><strong>${Grimorio.escapeHtml(h.table)}</strong> (#${h.roll}): ${Grimorio.escapeHtml(h.result)}</div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Elenco Note DM -->
+        <div class="card stack-md" style="padding:18px;margin-top:16px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+            <h2 class="t-title-md">Archivio Note DM (${filtered.length})</h2>
+            <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+              <input type="text" class="input-field" placeholder="Cerca nelle note..." value="${Grimorio.escapeHtml(noteSearch)}" oninput="noteSearch=this.value;renderDmNotes();" />
+              <select class="input-field" onchange="noteCat=this.value;renderDmNotes();">
+                ${['tutte','sessione','luogo','png','fazione','gancio','checklist'].map(c => `<option value="${c}" ${noteCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="stack-sm">
+            ${filtered.map(n => `
+              <div class="dm-secret-box">
+                <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <span class="badge">${Grimorio.escapeHtml(n.category || 'note')}</span>
+                    ${n.status === 'resolved' ? '<span class="badge" style="background:#2e7d32;color:#fff;margin-left:4px;">Risolto</span>' : ''}
+                    <strong style="margin-left:6px;${n.status === 'resolved' ? 'text-decoration:line-through;' : ''}">${Grimorio.escapeHtml(n.title)}</strong>
+                    ${n.tags ? `<span class="t-body-sm c-muted" style="margin-left:6px;">#${Grimorio.escapeHtml(n.tags)}</span>` : ''}
+                  </div>
+                  <div class="row-xs">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleNoteStatus('${Grimorio.escapeHtml(n.id)}')">${n.status === 'resolved' ? 'Riapri' : 'Segna Risolto'}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="deleteNote('${Grimorio.escapeHtml(n.id)}')">Elimina</button>
+                  </div>
+                </div>
+                <div class="t-body-sm" style="margin-top:6px;white-space:pre-wrap;">${Grimorio.escapeHtml(n.content || '')}</div>
+              </div>
+            `).join('') || '<p class="t-body-sm c-muted">Nessuna nota DM trovata.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', initDmNotesPage);
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grimorio-android-v3';
+const CACHE_NAME = 'grimorio-android-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,14 +7,24 @@ const CORE_ASSETS = [
   './css/themes.css',
   './css/app.css',
   './js/db.js',
+  './js/roles.js',
+  './js/vendor/qr-svg.js',
+  './js/sync.js',
+  './js/dm.js',
   './js/rules.js',
   './js/views/scheda.js',
   './js/views/incantesimi.js',
   './js/views/inventario.js',
+  './js/views/sessione.js',
   './js/views/combattimento.js',
   './js/views/diario.js',
   './js/views/party.js',
   './js/views/archivio.js',
+  './js/views/sync.js',
+  './js/views/dm-campagna.js',
+  './js/views/dm-bestiario.js',
+  './js/views/dm-incontri.js',
+  './js/views/dm-note.js',
   './js/app.js'
 ];
 

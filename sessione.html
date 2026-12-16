@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vista Sessione — Il Grimorio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0" />
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-content">
+      <div class="page-container">
+        <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="t-label-sm c-muted">MODALITÀ GIOCATORE · COMBATTIMENTO &amp; TAVOLO</div>
+            <h1 class="t-display-sm">Vista Sessione</h1>
+          </div>
+          <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+            <button type="button" id="table-mode-btn" class="btn btn-secondary btn-sm" onclick="toggleTableMode()">
+              <span class="material-symbols-outlined" style="font-size:18px">fullscreen</span>
+              <span>Modalità Al tavolo</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="quickSendToMaster()">
+              <span class="material-symbols-outlined" style="font-size:18px">upload</span>
+              <span>Invia al Master</span>
+            </button>
+            <a href="sync.html#receive" class="btn btn-secondary btn-sm">Ricevi dal Master</a>
+          </div>
+        </header>
+
+        <div id="session-root"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let turnEconomy = { action: false, bonus: false, reaction: false, movement: false };
+
+    async function initSessionPage() {
+      await Grimorio.renderSidebar('sessione', {
+        allowedRoles: ['player'],
+        onCharacterChange: () => renderSessionView()
+      });
+      await renderSessionView();
+    }
+
+    function toggleTableMode() {
+      const active = document.body.classList.toggle('table-mode');
+      const btn = document.getElementById('table-mode-btn');
+      if (btn) {
+        btn.innerHTML = active
+          ? '<span class="material-symbols-outlined" style="font-size:18px">fullscreen_exit</span><span>Esci da Al tavolo</span>'
+          : '<span class="material-symbols-outlined" style="font-size:18px">fullscreen</span><span>Modalità Al tavolo</span>';
+      }
+    }
+
+    function toggleEconomy(key) {
+      turnEconomy[key] = !turnEconomy[key];
+      renderSessionView();
+    }
+
+    function resetEconomy() {
+      turnEconomy = { action: false, bonus: false, reaction: false, movement: false };
+      renderSessionView();
+    }
+
+    async function quickDeltaHp(delta) {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (!c) return;
+      await Grimorio.applyHpChange(c, delta);
+      await renderSessionView();
+    }
+
+    async function quickSendToMaster() {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (!c) return;
+      c.syncVersion = (parseInt(c.syncVersion, 10) || 0) + 1;
+      await GrimorioDB.saveCharacter(c);
+      const pkt = await GrimorioSync.buildPlayerSyncPacket(c);
+      const encoded = await GrimorioSync.encodePacket(pkt);
+      const chunks = GrimorioSync.splitForQr(encoded, 550);
+      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 200 }) : '';
+      Grimorio.openUtilityModal(`Invia ${c.name} al Master`, `
+        <p class="t-body-sm c-muted" style="margin-bottom:10px;">
+          Pacchetto v${c.syncVersion} pronto (note private e diario privato esclusi).
+        </p>
+        ${qrSvg ? `<div class="qr-box" style="margin-bottom:12px;">${qrSvg}${chunks.length > 1 ? `<div class="t-label-sm">Pacchetto multi-parte (${chunks.length} QR): usa il Centro Sync o copia il codice.</div>` : ''}</div>` : ''}
+        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
+        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Codice copiato','content_copy',false);">Copia codice</button>
+          <a href="sync.html" class="btn btn-secondary btn-sm">Apri Centro Sync</a>
+        </div>
+      `);
+    }
+
+    async function announceRoll(label, mod) {
+      const res = Grimorio.rollD20(label, mod);
+      const c = await GrimorioDB.getActiveCharacter();
+      const text = `🎲 ${c ? c.name : 'Giocatore'} — ${label}: ${res && res.total != null ? res.total : ''}`;
+      try { if (navigator.clipboard) await navigator.clipboard.writeText(text); } catch {}
+      Grimorio.showToast('Tiro dichiarato', `${text} (copiato)`, 'campaign', false);
+    }
+
+    async function renderSessionView() {
+      const root = document.getElementById('session-root');
+      const [char, pubEnc] = await Promise.all([
+        GrimorioDB.getActiveCharacter(),
+        GrimorioDB.getPublicEncounterState()
+      ]);
+
+      if (!char) {
+        root.innerHTML = Grimorio.renderNoCharacterState();
+        return;
+      }
+
+      const combatants = (pubEnc && Array.isArray(pubEnc.combatants)) ? pubEnc.combatants : [];
+      const turnIdx = pubEnc ? (pubEnc.turnIndex || 0) : 0;
+      const activeCombatant = combatants[turnIdx] || null;
+      const isMyTurn = activeCombatant && (
+        activeCombatant.characterId === char.id ||
+        (activeCombatant.name && activeCombatant.name.toLowerCase() === (char.name || '').toLowerCase())
+      );
+
+      const curHp = char.vitals ? char.vitals.hp : 0;
+      const maxHp = char.vitals ? char.vitals.maxHp : 1;
+      const tempHp = char.vitals ? (char.vitals.tempHp || 0) : 0;
+      const ac = char.vitals ? char.vitals.ac : 10;
+      const initMod = Grimorio.rules.initiativeMod(char);
+      const inbox = Array.isArray(char.inbox) ? char.inbox : [];
+
+      root.innerHTML = `
+        ${isMyTurn ? `
+          <div class="turn-yours-banner" style="margin-bottom:16px;" role="status" aria-live="polite">
+            <span>⚔️ È IL TUO TURNO, ${Grimorio.escapeHtml(char.name)}!</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetEconomy()">Nuovo turno</button>
+          </div>
+        ` : ''}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+          <!-- Pannello Rapido PG -->
+          <div class="card" style="padding:18px;">
+            <div class="row-between" style="margin-bottom:10px;">
+              <div>
+                <div class="t-title-md">${Grimorio.escapeHtml(char.name)}</div>
+                <div class="t-body-sm c-muted">${Grimorio.escapeHtml(char.className || '')} Liv. ${char.level} · CA ${ac}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Iniziativa', ${initMod})">
+                Iniziativa (${Grimorio.rules.formatSigned(initMod)})
+              </button>
+            </div>
+
+            <div class="row-between" style="padding:12px;border-radius:10px;background:var(--color-surface-container-low);margin-bottom:12px;">
+              <div>
+                <div class="t-label-sm c-muted">PUNTI FERITA</div>
+                <div class="t-display-sm">${curHp} / ${maxHp} ${tempHp > 0 ? `<span class="badge">+${tempHp} temp</span>` : ''}</div>
+              </div>
+              <div class="row-sm">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="quickDeltaHp(-5)">-5</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="quickDeltaHp(-1)">-1</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="quickDeltaHp(1)">+1</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="quickDeltaHp(5)">+5</button>
+              </div>
+            </div>
+
+            <div class="t-label-sm c-muted" style="margin-bottom:6px;">ECONOMIA DEL TURNO</div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">
+              ${[
+                ['action', 'Azione'],
+                ['bonus', 'Azione Bonus'],
+                ['reaction', 'Reazione'],
+                ['movement', 'Movimento']
+              ].map(([k, lbl]) => `
+                <button type="button" class="btn ${turnEconomy[k] ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${turnEconomy[k]}" onclick="toggleEconomy('${k}')">
+                  ${turnEconomy[k] ? '✓ ' : ''}${lbl}
+                </button>
+              `).join('')}
+            </div>
+
+            ${(char.conditions && char.conditions.length) ? `
+              <div class="t-label-sm c-muted" style="margin-bottom:6px;">CONDIZIONI ATTIVE</div>
+              <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+                ${char.conditions.map(cond => `<button type="button" class="badge" onclick="Grimorio.openConditionInfo('${Grimorio.escapeHtml(cond)}')">${Grimorio.escapeHtml(cond)}</button>`).join('')}
+              </div>
+            ` : ''}
+
+            <div class="t-label-sm c-muted" style="margin-bottom:6px;">TIRI DICHIARATI AL TAVOLO</div>
+            <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Percezione', ${Grimorio.rules.skillMod(char, 'percezione')})">Percezione ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'percezione'))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Furtività', ${Grimorio.rules.skillMod(char, 'furtivita')})">Furtività ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'furtivita'))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Costituzione', ${Grimorio.rules.saveMod(char, 'cos')})">TS COS ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'cos'))}</button>
+            </div>
+          </div>
+
+          <!-- Ordine di Iniziativa Pubblico dal Master -->
+          <div class="card" style="padding:18px;">
+            <div class="row-between" style="margin-bottom:10px;">
+              <div>
+                <div class="t-title-md">${Grimorio.escapeHtml((pubEnc && pubEnc.encounterName) || 'Nessun incontro pubblicato')}</div>
+                <div class="t-body-sm c-muted">
+                  ${pubEnc && pubEnc.updatedAt ? `Round ${pubEnc.round || 1} · Aggiornato ${Grimorio.formatRelativeDate(pubEnc.updatedAt)}` : 'Importa un pacchetto dal Master per vedere l\'ordine di iniziativa.'}
+                </div>
+              </div>
+            </div>
+            ${combatants.length ? `
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${combatants.map((cb, idx) => {
+                  const isTurn = idx === turnIdx;
+                  const hpLabel = cb.hpExact != null ? `${cb.hpExact}/${cb.maxHp || '?'} PF` : (cb.hpDescriptor || '—');
+                  return `
+                    <div class="row-between" style="padding:10px 12px;border-radius:10px;border:1px solid ${isTurn ? 'var(--color-primary)' : 'var(--color-outline-variant)'};background:${isTurn ? 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-container-low))' : 'var(--color-surface-container-low)'};">
+                      <div>
+                        <strong>${isTurn ? '▶ ' : ''}${Grimorio.escapeHtml(cb.name)}</strong>
+                        <span class="t-body-sm c-muted" style="margin-left:6px;">Init ${cb.initiative ?? '—'}</span>
+                        ${(cb.conditions && cb.conditions.length) ? `<div class="t-body-sm c-muted">${cb.conditions.map(x => Grimorio.escapeHtml(x)).join(', ')}</div>` : ''}
+                      </div>
+                      <span class="badge">${Grimorio.escapeHtml(hpLabel)}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p class="t-body-sm c-muted">Quando il Master pubblica lo stato dell'incontro dal suo tracker, vedrai qui i combattenti visibili e lo stato descrittivo dei nemici.</p>`}
+          </div>
+        </div>
+
+        <!-- Handout ricevuti dal Master -->
+        ${inbox.length ? `
+          <div class="card non-table-only" style="padding:18px;margin-top:16px;">
+            <h2 class="t-title-md" style="margin-bottom:10px;">Handout &amp; Messaggi dal Master (${inbox.length})</h2>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+              ${inbox.map(h => `
+                <div class="card" style="padding:12px;background:var(--color-surface-container-low);">
+                  <div class="t-title-sm">${Grimorio.escapeHtml(h.title || 'Handout')}</div>
+                  <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${Grimorio.escapeHtml(h.text || '')}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', initSessionPage);
+  </script>
+</body>
+</html>

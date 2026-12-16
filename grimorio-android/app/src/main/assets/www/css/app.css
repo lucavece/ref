@@ -1350,3 +1350,241 @@ ul { list-style: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+
+/* ==========================================================================
+   MODALITA' MASTER & GIOCATORE — Role Gate, PIN, Sync, QR, DM & Al Tavolo
+   ========================================================================== */
+
+.role-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: color-mix(in srgb, var(--color-surface, #161210) 94%, #000);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.role-gate-panel {
+  width: 100%;
+  max-width: 640px;
+  background: var(--color-surface-container, #f5eedc);
+  color: var(--color-on-surface, #241911);
+  border: 2px solid var(--color-outline, #8c6d46);
+  border-radius: var(--radius-lg, 16px);
+  padding: 24px 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.role-gate-pin {
+  max-width: 380px;
+}
+
+.role-gate-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.role-gate-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-primary, #8b2e2e);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.role-gate-title {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+
+.role-gate-sub {
+  font-size: 13px;
+  color: var(--color-on-surface-variant, #5c4b3b);
+  margin: 0;
+}
+
+.role-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.role-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: var(--radius-default, 12px);
+  border: 2px solid var(--color-outline-variant, #c2ab88);
+  background: var(--color-surface-container-low, #fbf6e9);
+  color: var(--color-on-surface, #241911);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.role-choice-card:active,
+.role-choice-card:focus-visible {
+  border-color: var(--color-primary, #8b2e2e);
+  outline: none;
+}
+
+.role-choice-icon { font-size: 30px; line-height: 1; }
+.role-choice-title { font-family: var(--font-display, Georgia, serif); font-size: 18px; font-weight: 700; }
+.role-choice-desc { font-size: 13px; line-height: 1.45; color: var(--color-on-surface-variant, #5c4b3b); }
+.role-choice-cta { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 700; color: var(--color-primary, #8b2e2e); }
+.role-gate-footer { margin-top: 14px; text-align: center; font-size: 12px; color: var(--color-on-surface-variant, #5c4b3b); }
+
+.pin-dots-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--color-outline, #8c6d46);
+}
+
+.pin-dot.filled {
+  background: var(--color-primary, #8b2e2e);
+  border-color: var(--color-primary, #8b2e2e);
+}
+
+.pin-error {
+  min-height: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-error, #b3261e);
+  margin-bottom: 8px;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--color-outline-variant, #c2ab88);
+  background: var(--color-surface-container-low, #fbf6e9);
+  color: var(--color-on-surface, #241911);
+  cursor: pointer;
+}
+
+.role-pill.role-master {
+  border-color: var(--color-accent, #c4902b);
+  background: color-mix(in srgb, var(--color-accent, #c4902b) 18%, var(--color-surface-container, #f5eedc));
+}
+
+.role-pill.role-player {
+  border-color: var(--color-primary, #8b2e2e);
+  background: color-mix(in srgb, var(--color-primary, #8b2e2e) 12%, var(--color-surface-container, #f5eedc));
+}
+
+.qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-default, 12px);
+  border: 1px solid var(--color-outline-variant, #c2ab88);
+  background: #ffffff;
+  color: #111111;
+}
+
+.qr-box svg {
+  max-width: 240px;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.sync-code-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  padding: 10px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--color-outline-variant, #c2ab88);
+  background: var(--color-surface-container-lowest, #fff);
+  color: var(--color-on-surface, #241911);
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+.diff-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.diff-table th, .diff-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-outline-variant, #c2ab88); text-align: left; }
+.diff-old { color: var(--color-on-surface-variant, #666); text-decoration: line-through; }
+.diff-new { color: var(--color-primary, #8b2e2e); font-weight: 700; }
+
+.diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.diff-badge.diff-trivial, .diff-badge.diff-none { background: color-mix(in srgb, var(--color-outline) 20%, transparent); color: var(--color-on-surface); }
+.diff-badge.diff-easy   { background: color-mix(in srgb, #2e7d32 20%, transparent); color: #1b5e20; border: 1px solid #2e7d32; }
+.diff-badge.diff-medium { background: color-mix(in srgb, #ed6c02 20%, transparent); color: #b25000; border: 1px solid #ed6c02; }
+.diff-badge.diff-hard   { background: color-mix(in srgb, #c62828 20%, transparent); color: #b71c1c; border: 1px solid #c62828; }
+.diff-badge.diff-deadly { background: #7f0000; color: #ffffff; border: 1px solid #4a0000; }
+
+[data-theme="dark"] .diff-badge.diff-easy,
+[data-theme="arcano"] .diff-badge.diff-easy { color: #81c784; }
+[data-theme="dark"] .diff-badge.diff-medium,
+[data-theme="arcano"] .diff-badge.diff-medium { color: #ffb74d; }
+[data-theme="dark"] .diff-badge.diff-hard,
+[data-theme="arcano"] .diff-badge.diff-hard { color: #ef9a9a; }
+
+body.table-mode .bottom-nav,
+body.table-mode .nav-rail,
+body.table-mode .non-table-only {
+  display: none !important;
+}
+
+.turn-yours-banner {
+  padding: 12px 14px;
+  border-radius: var(--radius-default, 12px);
+  background: color-mix(in srgb, var(--color-primary, #8b2e2e) 18%, var(--color-surface-container));
+  border: 2px solid var(--color-primary, #8b2e2e);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dm-secret-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px dashed var(--color-error, #b3261e);
+  background: color-mix(in srgb, var(--color-error, #b3261e) 8%, var(--color-surface-container-low));
+}
+
+.freshness-stale { color: var(--color-error, #b3261e); font-weight: 600; }
+.freshness-ok { color: #2e7d32; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .role-choice-card, .pin-dot { transition: none !important; }
+}
+
+@media print {
+  .role-gate-backdrop, .role-pill, .no-print { display: none !important; }
+}

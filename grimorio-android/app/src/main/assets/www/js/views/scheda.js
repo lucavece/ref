@@ -376,6 +376,33 @@
           </div>
         </div>
       </div>
+
+      ${(window.GrimorioRoles && GrimorioRoles.getRole() === 'master') ? `
+        <section class="card row-between" style="margin-top:12px;padding:12px 14px;flex-wrap:wrap;gap:8px;">
+          <div class="t-body-sm">Consultazione Master: <strong>${Grimorio.escapeHtml(char.name)}</strong> (v${char.syncVersion || 1})</div>
+          <div class="row-xs">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioApp.navigate('party')">Party</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewScheda.toggleEditMode()">Modifica come Master</button>
+          </div>
+        </section>
+      ` : `
+        <section class="card stack-sm" style="margin-top:12px;padding:14px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="t-label-sm c-muted">SYNC &amp; CAMPAGNA</div>
+              <div class="t-body-sm">v${char.syncVersion || 1}${char.lastSyncedAt ? ` · ${Grimorio.formatRelativeDate(char.lastSyncedAt)}` : ''}</div>
+            </div>
+            <div class="row-xs">
+              <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSessione.quickSendToMaster()">Invia al Master</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioApp.navigate('sync')">Sync</button>
+            </div>
+          </div>
+          <div>
+            <label class="t-label-sm c-muted">🔒 NOTE PRIVATE (MAI INVIATE AL MASTER)</label>
+            <textarea rows="2" class="textarea-field" placeholder="Note private del tuo PG..." oninput="GrimorioViewScheda.updatePrivateNotes(this.value)">${Grimorio.escapeHtml(char.privateNotes || '')}</textarea>
+          </div>
+        </section>
+      `}
     `;
     bindStickyAndSwipe();
   }
@@ -999,6 +1026,8 @@
   async function deleteFeature(id) { char.features = char.features.filter(f => f.id !== id); await persistNow(false); render(); }
   async function handleRest(kind) { await Grimorio.triggerRest(kind, char, (u) => { char = u; render(); }); }
 
+  function updatePrivateNotes(val) { char.privateNotes = val; schedulePersist(false); }
+
   window.GrimorioViewScheda = {
     mount, toggleEditMode, setMobileSection, switchTab, updateIdentity, updateLevel,
     handlePortraitUpload, removePortrait, updateVital, updateVitalText, adjustHp,
@@ -1006,6 +1035,7 @@
     openXpSheet, confirmAddXp, levelUpNow, applyActionPreset, toggleInspiration,
     updateAbility, updateSaveExtra, toggleSaveProf, cycleSkillProf, openConditionModal,
     quickCondition, addCondition, removeCondition, onActionSearch, setActionFilter,
-    openActionModal, deleteAction, executeAction, toggleSheetSlot, openFeatureModal, deleteFeature, handleRest
+    openActionModal, deleteAction, executeAction, toggleSheetSlot, openFeatureModal, deleteFeature, handleRest,
+    updatePrivateNotes
   };
 })();

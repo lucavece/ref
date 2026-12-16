@@ -10,6 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/grimorio.css">
   <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
   <script src="js/grimorio.js"></script>
 </head>
 <body>
@@ -60,6 +64,10 @@
           <label for="nt-body" class="t-label-sm c-muted">RACCONTO / DETTAGLI *</label>
           <textarea id="nt-body" rows="4" required placeholder="Annota eventi chiave, indizi, luoghi o informazioni su PNG..." class="textarea-field"></textarea>
         </div>
+        <label class="row-sm" style="align-items:center;cursor:pointer;margin-bottom:8px;">
+          <input id="nt-private" type="checkbox" />
+          <span class="t-body-sm">Nota privata (esclusa dall'invio al Master)</span>
+        </label>
         <div class="row-between" style="justify-content:flex-end;">
           <button type="button" onclick="closeModal('note-modal')" class="btn btn-secondary">Annulla</button>
           <button type="submit" class="btn btn-primary">Salva nel Diario</button>
@@ -232,6 +240,7 @@
               <header class="row-between">
                 <div class="row-wrap">
                   <span class="${badgeStyleFor(e.category)}">${Grimorio.escapeHtml(e.badge || e.category)}</span>
+                  ${e.isPrivate ? '<span class="pill pill-sm t-label-sm" title="Non inviata al Master">🔒 Privata</span>' : ''}
                   <h2 class="t-title-lg c-surface">${Grimorio.escapeHtml(e.title)}</h2>
                 </div>
                 ${rightMeta}
@@ -334,6 +343,8 @@
       document.getElementById('nt-title').value = e ? e.title : '';
       document.getElementById('nt-date').value = e ? e.dateLabel : '';
       document.getElementById('nt-body').value = e ? e.body : '';
+      const privEl = document.getElementById('nt-private');
+      if (privEl) privEl.checked = !!(e && e.isPrivate);
       document.getElementById('note-modal').hidden = false;
       document.getElementById('nt-title').focus();
     }
@@ -351,6 +362,7 @@
         dateLabel: document.getElementById('nt-date').value.trim(),
         title: document.getElementById('nt-title').value.trim(),
         body: document.getElementById('nt-body').value.trim(),
+        isPrivate: !!(document.getElementById('nt-private') && document.getElementById('nt-private').checked),
         note: existing ? existing.note : '',
         clues: existing ? existing.clues : []
       };

@@ -10,6 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/grimorio.css">
   <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
   <script src="js/grimorio.js"></script>
 </head>
 <body>
@@ -497,7 +501,98 @@
             </div>
           </div>
         </div>
+
+        ${renderPlayerSyncAndPrivateSection()}
       `;
+    }
+
+    function renderPlayerSyncAndPrivateSection() {
+      const isMaster = window.GrimorioRoles && GrimorioRoles.getRole() === 'master';
+      const inbox = Array.isArray(char.inbox) ? char.inbox : [];
+      if (isMaster) {
+        return `
+          <section class="card row-between" style="margin-top:16px;padding:14px 18px;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div class="t-label-sm c-muted">CONSULTAZIONE MASTER</div>
+              <div class="t-body-sm">Stai consultando la scheda di <strong>${Grimorio.escapeHtml(char.name)}</strong> come Master (sync v${char.syncVersion || 1}).</div>
+            </div>
+            <div class="row-sm">
+              <a href="party.html" class="btn btn-secondary btn-sm">Torna al Party</a>
+              <button type="button" onclick="toggleEditMode()" class="btn btn-primary btn-sm">Modifica come Master</button>
+            </div>
+          </section>
+        `;
+      }
+      return `
+        <section class="card stack-md" style="margin-top:16px;padding:18px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+            <div>
+              <div class="t-label-sm c-muted">CAMPAGNA &amp; SINCRONIZZAZIONE</div>
+              <div class="t-body-sm">
+                ${char.campaignId ? `Campagna collegata: <strong>${Grimorio.escapeHtml(char.campaignId)}</strong> · ` : 'Nessuna campagna collegata · '}
+                Versione v${char.syncVersion || 1}
+                ${char.lastSyncedAt ? ` · Ultimo invio ${Grimorio.formatRelativeDate(char.lastSyncedAt)}` : ''}
+              </div>
+            </div>
+            <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+              <button type="button" onclick="sendCharacterToMaster()" class="btn btn-primary btn-sm">
+                <span class="material-symbols-outlined" style="font-size:16px">upload</span>
+                <span>Invia al Master</span>
+              </button>
+              <a href="sessione.html" class="btn btn-secondary btn-sm">Vista Sessione</a>
+              <a href="sync.html#receive" class="btn btn-secondary btn-sm">Ricevi dal Master</a>
+            </div>
+          </div>
+
+          <div>
+            <label for="player-private-notes" class="t-label-sm c-muted">🔒 NOTE PRIVATE DEL GIOCATORE (MAI INVIATE AL MASTER)</label>
+            <textarea id="player-private-notes" rows="3" class="textarea-field" placeholder="Sospetti, obiettivi segreti del tuo PG, appunti privati..." oninput="updatePrivateNotes(this.value)">${Grimorio.escapeHtml(char.privateNotes || '')}</textarea>
+          </div>
+
+          ${inbox.length ? `
+            <div>
+              <div class="t-label-sm c-muted" style="margin-bottom:6px;">HANDOUT DAL MASTER (${inbox.length})</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                ${inbox.map(h => `
+                  <div class="card" style="padding:10px;background:var(--color-surface-container-low);">
+                    <div class="t-title-sm">${Grimorio.escapeHtml(h.title || 'Handout')}</div>
+                    <div class="t-body-sm c-muted" style="white-space:pre-wrap;margin-top:4px;">${Grimorio.escapeHtml(h.text || '')}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    function updatePrivateNotes(val) {
+      char.privateNotes = val;
+      schedulePersist(false);
+    }
+
+    async function sendCharacterToMaster() {
+      if (!char || !window.GrimorioSync) return;
+      char.syncVersion = (parseInt(char.syncVersion, 10) || 0) + 1;
+      char.lastSyncedAt = new Date().toISOString();
+      await persistNow(false);
+      const pkt = await GrimorioSync.buildPlayerSyncPacket(char);
+      const encoded = await GrimorioSync.encodePacket(pkt);
+      const chunks = GrimorioSync.splitForQr(encoded, 550);
+      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
+      Grimorio.openUtilityModal(`Invia ${char.name} al Master`, `
+        <p class="t-body-sm c-muted" style="margin-bottom:10px;">
+          Pacchetto <strong>player-sync v${char.syncVersion}</strong> generato. Note private e diario privato sono esclusi automaticamente.
+        </p>
+        ${qrSvg ? `<div class="qr-box" style="margin-bottom:12px;">${qrSvg}${chunks.length > 1 ? `<div class="t-label-sm">Multi-parte (${chunks.length} QR): usa il Centro Sync o copia il codice.</div>` : ''}</div>` : ''}
+        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
+        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Codice GRM copiato','content_copy',false);">Copia codice</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync.exportPacketFile(${JSON.stringify(pkt)})">Esporta file</button>
+          <a href="sync.html" class="btn btn-secondary btn-sm">Centro Sync</a>
+        </div>
+      `);
+      renderSheet();
     }
 
     function renderHeaderEditFields() {

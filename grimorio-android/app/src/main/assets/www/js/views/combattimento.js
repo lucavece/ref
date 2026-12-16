@@ -105,6 +105,14 @@
             <span class="material-symbols-outlined" style="font-size:17px">sort</span>
             <span>Ordina</span>
           </button>
+          <button type="button" onclick="GrimorioViewCombattimento.openAoeSheet()" class="btn btn-secondary btn-sm" ${list.length ? '' : 'disabled'}>
+            <span class="material-symbols-outlined" style="font-size:17px">local_fire_department</span>
+            <span>AoE</span>
+          </button>
+          <button type="button" onclick="GrimorioViewCombattimento.publishPublic()" class="btn btn-primary btn-sm" ${list.length ? '' : 'disabled'}>
+            <span class="material-symbols-outlined" style="font-size:17px">share</span>
+            <span>Pubblica</span>
+          </button>
         </div>
         ${list.length ? `<button type="button" onclick="GrimorioViewCombattimento.clearEncounter()" class="btn btn-ghost btn-sm c-error"><span class="material-symbols-outlined" style="font-size:17px">restart_alt</span><span>Reset</span></button>` : ''}
       </section>
@@ -187,6 +195,16 @@
                     <button type="button" onclick="GrimorioViewCombattimento.adjustHp('${c.id}', 1)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft"><span class="material-symbols-outlined" style="font-size:16px">add</span></button>
                     <button type="button" onclick="GrimorioViewCombattimento.adjustHp('${c.id}', 5)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft t-mono-sm">+5</button>
                   </div>
+                </div>
+                <div class="row-sm" style="margin-top:6px;flex-wrap:wrap;gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewCombattimento.toggleHidden('${c.id}')">${c.hidden ? '🙈 Nascosto' : '👁️ Visibile'}</button>
+                  <select class="input-field" style="width:auto;padding:3px 6px;font-size:12px;" onchange="GrimorioViewCombattimento.setHpVis('${c.id}', this.value)">
+                    <option value="exact" ${c.hpVisibility === 'exact' ? 'selected' : ''}>PF Esatti</option>
+                    <option value="descriptor" ${(!c.hpVisibility || c.hpVisibility === 'descriptor') ? 'selected' : ''}>PF Descrittivi</option>
+                    <option value="hidden" ${c.hpVisibility === 'hidden' ? 'selected' : ''}>PF Nascosti</option>
+                  </select>
+                  <button type="button" class="btn ${c.reactionUsed ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioViewCombattimento.toggleReaction('${c.id}')">${c.reactionUsed ? '✓ Reaz.' : 'Reaz.'}</button>
+                  ${(c.legendaryMax || 0) > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewCombattimento.cycleLegendary('${c.id}')">⭐ ${c.legendaryUsed || 0}/${c.legendaryMax}</button>` : ''}
                 </div>
               </article>
             `;
@@ -337,6 +355,26 @@
     if (!combat.combatants.length) return;
     combat.activeTurn++;
     if (combat.activeTurn >= combat.combatants.length) { combat.activeTurn = 0; combat.round = (combat.round || 1) + 1; }
+    const act = combat.combatants[combat.activeTurn];
+    if (act) {
+      act.reactionUsed = false;
+      if (act.legendaryMax > 0) act.legendaryUsed = 0;
+      if (act.conditionDurations && typeof act.conditionDurations === 'object') {
+        const expired = [];
+        Object.keys(act.conditionDurations).forEach(k => {
+          act.conditionDurations[k] = (parseInt(act.conditionDurations[k], 10) || 1) - 1;
+          if (act.conditionDurations[k] <= 0) {
+            delete act.conditionDurations[k];
+            if (Array.isArray(act.conditions)) act.conditions = act.conditions.filter(x => x !== k);
+            expired.push(k);
+          }
+        });
+        if (expired.length) {
+          Grimorio.haptic('alert');
+          Grimorio.showToast('Condizione scaduta', `${act.name}: ${expired.join(', ')}`, 'alarm', false);
+        }
+      }
+    }
     combat.economy = { azione: true, bonus: true, reazione: true, movimento: false };
     resetTurnTimer();
     Grimorio.haptic('tap');
@@ -495,10 +533,80 @@
     render();
   }
 
+  async function toggleHidden(id) {
+    const c = combat.combatants.find(x => x.id === id);
+    if (!c) return;
+    c.hidden = !c.hidden;
+    await saveCombat();
+    render();
+  }
+  async function setHpVis(id, vis) {
+    const c = combat.combatants.find(x => x.id === id);
+    if (!c) return;
+    c.hpVisibility = vis;
+    await saveCombat();
+    render();
+  }
+  async function toggleReaction(id) {
+    const c = combat.combatants.find(x => x.id === id);
+    if (!c) return;
+    c.reactionUsed = !c.reactionUsed;
+    await saveCombat();
+    render();
+  }
+  async function cycleLegendary(id) {
+    const c = combat.combatants.find(x => x.id === id);
+    if (!c) return;
+    c.legendaryUsed = ((c.legendaryUsed || 0) + 1) % ((c.legendaryMax || 3) + 1);
+    await saveCombat();
+    render();
+  }
+  function openAoeSheet() {
+    GrimorioApp.openSheet('Danno Multiplo (AoE)', `
+      <form onsubmit="GrimorioViewCombattimento.applyAoe(event)" class="stack-sm">
+        <input id="a-aoe-dmg" type="number" min="1" value="14" required class="input-field" placeholder="Danno totale" />
+        ${(combat.combatants || []).map(c => `
+          <div class="row-between" style="padding:6px 8px;border-radius:8px;background:var(--color-surface-container-low);">
+            <label class="row-xs"><input type="checkbox" class="a-aoe-t" value="${Grimorio.escapeHtml(c.id)}" /><strong>${Grimorio.escapeHtml(c.name)}</strong></label>
+            <label class="row-xs t-body-sm"><input type="checkbox" class="a-aoe-h" data-for="${Grimorio.escapeHtml(c.id)}" /> ½</label>
+          </div>
+        `).join('')}
+        <button type="submit" class="btn btn-primary">Applica Danni</button>
+      </form>
+    `);
+  }
+  async function applyAoe(e) {
+    e.preventDefault();
+    const dmg = Math.max(1, parseInt(document.getElementById('a-aoe-dmg').value, 10) || 0);
+    const checked = Array.from(document.querySelectorAll('.a-aoe-t:checked'));
+    for (const cb of checked) {
+      const id = cb.value;
+      const half = document.querySelector(`.a-aoe-h[data-for="${id}"]`)?.checked;
+      await adjustHp(id, -(half ? Math.floor(dmg / 2) : dmg));
+    }
+    GrimorioApp.closeSheet();
+  }
+  async function publishPublic() {
+    const camp = await GrimorioDM.ensureDefaultCampaign();
+    const pkt = await GrimorioSync.buildPublicEncounterPacket(camp.id, combat);
+    const encoded = await GrimorioSync.encodePacket(pkt);
+    const chunks = GrimorioSync.splitForQr(encoded, 550);
+    const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
+    GrimorioApp.openSheet('Stato Incontro Pubblico', `
+      <div class="stack-md">
+        <p class="t-body-sm c-muted">Filtrato da sanitizeForPlayers(): combattenti nascosti esclusi.</p>
+        ${qrSvg ? `<div class="qr-box">${qrSvg}</div>` : ''}
+        <div class="sync-code-box">${Grimorio.escapeHtml(encoded)}</div>
+        <button type="button" class="btn btn-primary" onclick="GrimorioSync.sharePacketText('Stato Incontro', ${JSON.stringify(encoded)})">Condividi</button>
+      </div>
+    `);
+  }
+
   window.GrimorioViewCombattimento = {
     mount, updateEncounterName, openCombatantModal, _onSourceChange, _rollInit,
     importParty, sortByInitiative, clearEncounter, nextTurn, prevTurn, toggleEconomy,
     adjustHp, removeCombatant, runQuickAction, toggleTurnTimer, editInit, saveInit,
-    openCondSheet, addCond, removeCond
+    openCondSheet, addCond, removeCond,
+    toggleHidden, setHpVis, toggleReaction, cycleLegendary, openAoeSheet, applyAoe, publishPublic
   };
 })();

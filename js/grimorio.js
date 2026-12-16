@@ -35,15 +35,47 @@
     { key: 'storia', name: 'Storia', stat: 'int', statShort: 'INT' }
   ];
 
-  const NAV_PAGES = [
-    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Archivio Schede' },
-    { id: 'scheda', href: 'index.html', icon: 'person', label: 'Scheda' },
-    { id: 'incantesimi', href: 'incantesimi.html', icon: 'auto_awesome', label: 'Incantesimi' },
-    { id: 'inventario', href: 'inventario.html', icon: 'backpack', label: 'Equipaggiamento' },
-    { id: 'diario', href: 'diario.html', icon: 'history_edu', label: 'Diario Sessione' },
-    { id: 'party', href: 'party.html', icon: 'groups', label: 'Party' },
-    { id: 'combattimento', href: 'combattimento.html', icon: 'swords', label: 'Combattimento' }
+  const PLAYER_NAV_PAGES = [
+    { id: 'scheda', href: 'index.html', icon: 'person', label: 'Il mio PG' },
+    { id: 'incantesimi', href: 'incantesimi.html', icon: 'auto_awesome', label: 'Magia' },
+    { id: 'inventario', href: 'inventario.html', icon: 'backpack', label: 'Zaino' },
+    { id: 'diario', href: 'diario.html', icon: 'history_edu', label: 'Diario' },
+    { id: 'sessione', href: 'sessione.html', icon: 'shield', label: 'Sessione' },
+    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync' },
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Archivio' }
   ];
+
+  const MASTER_NAV_PAGES = [
+    { id: 'dm-campagna', href: 'dm-campagna.html', icon: 'castle', label: 'Campagna' },
+    { id: 'party', href: 'party.html', icon: 'groups', label: 'Party' },
+    { id: 'dm-incontri', href: 'dm-incontri.html', icon: 'calculate', label: 'Incontri' },
+    { id: 'dm-bestiario', href: 'dm-bestiario.html', icon: 'skull', label: 'Bestiario & PNG' },
+    { id: 'combattimento', href: 'combattimento.html', icon: 'swords', label: 'Iniziativa' },
+    { id: 'dm-note', href: 'dm-note.html', icon: 'edit_note', label: 'Note DM' },
+    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync' }
+  ];
+
+  function getNavForRole(role) {
+    return role === 'master' ? MASTER_NAV_PAGES : PLAYER_NAV_PAGES;
+  }
+
+  const PAGE_ALLOWED_ROLES = {
+    scheda: ['player', 'master'],
+    incantesimi: ['player', 'master'],
+    inventario: ['player', 'master'],
+    diario: ['player', 'master'],
+    archivio: ['player', 'master'],
+    sessione: ['player'],
+    sync: ['player', 'master'],
+    'dm-campagna': ['master'],
+    party: ['master'],
+    'dm-incontri': ['master'],
+    'dm-bestiario': ['master'],
+    combattimento: ['master'],
+    'dm-note': ['master']
+  };
+
+  const NAV_PAGES = PLAYER_NAV_PAGES;
 
   const AVATAR_PALETTE = ['#8B1E1E', '#2B6139', '#8A5412', '#2B446E', '#5B2C4A', '#6B4226', '#4A3B28'];
 
@@ -311,10 +343,20 @@
 
   // ---------------- Unified Sidebar (Instant Frame-0 Render + Async Char Hydrate) ----------------
   async function renderSidebar(activePageId, options = {}) {
+    if (window.GrimorioRoles) {
+      const allowed = options.allowedRoles || PAGE_ALLOWED_ROLES[activePageId] || ['player', 'master'];
+      const ok = await window.GrimorioRoles.enforceRoleOnPage(allowed);
+      if (!ok) return;
+    }
+
     const mount = document.getElementById('sidebar-mount');
     if (!mount) return;
 
-    const navHtml = NAV_PAGES.map(p => {
+    const currentRole = window.GrimorioRoles ? window.GrimorioRoles.getRole() : 'player';
+    const isMaster = currentRole === 'master';
+    const navList = getNavForRole(currentRole);
+
+    const navHtml = navList.map(p => {
       const isActive = p.id === activePageId;
       return `
         <a href="${p.href}" class="nav-item${isActive ? ' active' : ''}" ${isActive ? 'aria-current="page"' : ''}>
@@ -324,22 +366,30 @@
     }).join('');
 
     const currentTheme = THEMES.find(t => t.id === getTheme()) || THEMES[0];
+    const brandHref = isMaster ? 'dm-campagna.html' : 'index.html';
 
     // Mount full sidebar frame synchronously if not already rendered (eliminates async FOUC/jump)
     if (!mount.querySelector('.sidebar')) {
       mount.innerHTML = `
         <aside class="sidebar">
           <div class="sidebar-top">
-            <div class="brand-row">
-              <a href="archivio.html" class="brand-link">
+            <div class="brand-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <a href="${brandHref}" class="brand-link">
                 <div class="brand-mark">
-                  <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
+                  <span class="material-symbols-outlined icon-fill" aria-hidden="true">${isMaster ? 'castle' : 'menu_book'}</span>
                 </div>
                 <div>
                   <div class="brand-title">Grimorio</div>
-                  <div class="brand-subtitle">Schede D&amp;D 5e</div>
+                  <div class="brand-subtitle">${isMaster ? 'Console Master' : 'Scheda Giocatore'}</div>
                 </div>
               </a>
+            </div>
+
+            <div style="margin-bottom:8px;">
+              <button type="button" class="role-pill ${isMaster ? 'role-master' : 'role-player'}" style="width:100%;justify-content:space-between;" onclick="window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()" title="Cambia modalità Giocatore / Master o gestisci PIN">
+                <span>${isMaster ? '👑 Modalità Master' : '⚔️ Modalità Giocatore'}</span>
+                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">swap_horiz</span>
+              </button>
             </div>
 
             <!-- Fantasy Theme Dropdown Selector -->
@@ -2143,6 +2193,63 @@
       }
       html = buildPrintCombattimento(combat, chars, themeMeta);
       docTitle = `${combat.encounterName || 'Combattimento'} — Grimorio`;
+    } else if (pageId === 'dm-incontro' || pageId === 'dm-incontri') {
+      const [encounters, monsters, combat] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('encounter'),
+        GrimorioDB.getDmRecordsByType('monster'),
+        GrimorioDB.getCombatState()
+      ]);
+      const monMap = new Map(monsters.map(m => [m.id, m]));
+      html = `
+        <div class="print-sheet">
+          <h1>Scheda Incontro Master</h1>
+          <p class="print-meta">Scontro attivo: ${escapeHtml(combat.encounterName || 'Nessuno')} · Round ${combat.round || 1}</p>
+          <h2>Incontri Salvati (${encounters.length})</h2>
+          ${encounters.map(enc => `
+            <div class="print-box" style="margin-bottom:12px;padding:10px;border:1px solid #999;">
+              <strong>${escapeHtml(enc.name || 'Incontro')}</strong> — ${escapeHtml(enc.difficultyLabel || '')} (${enc.baseXp || 0} PE base)
+              <ul>
+                ${(enc.monsters || []).map(item => {
+                  const m = monMap.get(item.monsterId) || item;
+                  return `<li>${item.qty || 1}× <strong>${escapeHtml(m.name || 'Mostro')}</strong> (CA ${m.ac || 10}, PF ${m.hp || 10}, GS ${escapeHtml(m.cr || '—')})</li>`;
+                }).join('')}
+              </ul>
+            </div>
+          `).join('') || '<p>Nessun incontro salvato.</p>'}
+        </div>`;
+      docTitle = 'Incontri Master — Grimorio';
+    } else if (pageId === 'dm-sessione' || pageId === 'dm-campagna') {
+      const [campaigns, notes] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('campaign'),
+        GrimorioDB.getDmRecordsByType('dmNote')
+      ]);
+      const activeId = GrimorioDB.getActiveCampaignId();
+      const camp = campaigns.find(c => c.id === activeId) || campaigns[0];
+      html = `
+        <div class="print-sheet">
+          <h1>Riepilogo Campagna: ${escapeHtml(camp ? camp.name : 'Campagna')}</h1>
+          <p>${escapeHtml(camp ? camp.description : '')}</p>
+          <h2>Sessioni</h2>
+          ${((camp && camp.sessions) || []).map(s => `<div style="margin-bottom:8px;"><strong>${escapeHtml(s.title || 'Sessione')}</strong> (${escapeHtml(s.date || '')})<br>${escapeHtml(s.summary || '')}</div>`).join('') || '<p>Nessuna sessione registrata.</p>'}
+          <h2>Note DM (${notes.length})</h2>
+          ${notes.map(n => `<div style="margin-bottom:8px;border-bottom:1px solid #ccc;padding-bottom:6px;"><strong>${escapeHtml(n.title || 'Nota')}</strong> [${escapeHtml(n.category || 'sessione')}]<br>${escapeHtml(n.content || '')}</div>`).join('') || '<p>Nessuna nota.</p>'}
+        </div>`;
+      docTitle = 'Riepilogo Sessione DM — Grimorio';
+    } else if (pageId === 'dm-png' || pageId === 'dm-bestiario') {
+      const npcs = await GrimorioDB.getDmRecordsByType('npc');
+      html = `
+        <div class="print-sheet">
+          <h1>Schede PNG (Uso Esclusivo Master)</h1>
+          ${npcs.map(n => `
+            <div style="margin-bottom:12px;padding:10px;border:1px solid #999;">
+              <strong>${escapeHtml(n.name || 'PNG')}</strong> — ${escapeHtml(n.role || '')} (${escapeHtml(n.faction || 'Nessuna fazione')})<br>
+              <em>Luogo:</em> ${escapeHtml(n.location || '—')} · <em>Aspetto:</em> ${escapeHtml(n.appearance || '—')}<br>
+              <em>Motivazioni:</em> ${escapeHtml(n.motivations || '—')}<br>
+              <strong>Segreti DM:</strong> ${escapeHtml(n.secrets || 'Nessuno')}
+            </div>
+          `).join('') || '<p>Nessun PNG registrato.</p>'}
+        </div>`;
+      docTitle = 'Schede PNG Master — Grimorio';
     } else {
       const c = await GrimorioDB.getActiveCharacter();
       if (!c) {
@@ -2243,6 +2350,7 @@
     closeStyleMenu,
     printPage,
     printActiveCharacter,
+    getNavForRole,
     renderSidebar,
     animateTabSwap,
     openCreateCharacterModal,

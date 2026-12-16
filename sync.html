@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Centro Sincronizzazione — Il Grimorio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0" />
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-content">
+      <div class="page-container">
+        <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="t-label-sm c-muted">SCAMBIO OFFLINE MASTER ↔ GIOCATORI</div>
+            <h1 class="t-display-sm">Centro Sincronizzazione</h1>
+          </div>
+          <div class="row-sm">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchSyncTab('send')" id="tab-btn-send">Invia</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchSyncTab('receive')" id="tab-btn-receive">Ricevi</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchSyncTab('inbox')" id="tab-btn-inbox">In arrivo <span id="inbox-count-badge" class="badge">0</span></button>
+          </div>
+        </header>
+
+        <section id="sync-panel-send" class="card" style="padding:20px;"></section>
+        <section id="sync-panel-receive" class="card" style="padding:20px;display:none;"></section>
+        <section id="sync-panel-inbox" class="card" style="padding:20px;display:none;"></section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentSyncTab = 'send';
+    let lastGenerated = null; // { packet, encoded, chunks, chunkIdx }
+
+    async function initSyncPage() {
+      await Grimorio.renderSidebar('sync', { allowedRoles: ['player', 'master'] });
+      const hash = (location.hash || '').replace('#', '');
+      if (['send', 'receive', 'inbox'].includes(hash)) currentSyncTab = hash;
+      await renderAllSyncTabs();
+      switchSyncTab(currentSyncTab);
+    }
+
+    function switchSyncTab(tab) {
+      currentSyncTab = tab;
+      ['send', 'receive', 'inbox'].forEach(t => {
+        const panel = document.getElementById('sync-panel-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (panel) panel.style.display = t === tab ? '' : 'none';
+        if (btn) {
+          btn.classList.toggle('btn-primary', t === tab);
+          btn.classList.toggle('btn-secondary', t !== tab);
+        }
+      });
+    }
+
+    async function renderAllSyncTabs() {
+      await Promise.all([renderSendTab(), renderReceiveTab(), renderInboxTab()]);
+    }
+
+    async function renderSendTab() {
+      const el = document.getElementById('sync-panel-send');
+      const role = GrimorioRoles.getRole();
+      const isMaster = role === 'master';
+      const chars = await GrimorioDB.getAllCharacters();
+      const activeChar = await GrimorioDB.getActiveCharacter();
+
+      let controlsHtml = '';
+      if (!isMaster) {
+        controlsHtml = `
+          <h2 class="t-title-md" style="margin-bottom:8px;">Invia la tua scheda al Master</h2>
+          <p class="t-body-sm c-muted" style="margin-bottom:14px;">
+            Genera un pacchetto <code>player-sync</code> per il personaggio attivo. Le tue note private e le voci di diario segnate come private <strong>non</strong> vengono mai incluse.
+          </p>
+          ${activeChar ? `
+            <div class="row-sm" style="flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <button type="button" class="btn btn-primary" onclick="generatePlayerPacket()">
+                <span class="material-symbols-outlined" style="font-size:18px">upload</span>
+                <span>Genera pacchetto per ${Grimorio.escapeHtml(activeChar.name)}</span>
+              </button>
+              <span class="t-body-sm c-muted">Versione locale: v${activeChar.syncVersion || 1}</span>
+            </div>
+          ` : `<p class="c-muted">Crea o seleziona un personaggio per inviarlo al Master.</p>`}
+        `;
+      } else {
+        const camp = await GrimorioDM.ensureDefaultCampaign();
+        controlsHtml = `
+          <h2 class="t-title-md" style="margin-bottom:8px;">Pacchetti Master → Giocatori</h2>
+          <p class="t-body-sm c-muted" style="margin-bottom:14px;">
+            Campagna attiva: <strong>${Grimorio.escapeHtml(camp ? camp.name : '—')}</strong>. Tutti i pacchetti destinati ai giocatori sono filtrati automaticamente da <code>sanitizeForPlayers()</code> (zero segreti DM).
+          </p>
+          <div class="row-sm" style="flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <button type="button" class="btn btn-primary" onclick="generateCampaignInvite()">
+              <span class="material-symbols-outlined" style="font-size:18px">mail</span>
+              <span>Invita Giocatori</span>
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="generatePublicEncounter()">
+              <span class="material-symbols-outlined" style="font-size:18px">swords</span>
+              <span>Pubblica Stato Incontro</span>
+            </button>
+          </div>
+
+          <div class="card" style="padding:14px;background:var(--color-surface-container-low);margin-bottom:16px;">
+            <div class="t-label-sm c-muted" style="margin-bottom:8px;">INVIO RAPIDO PE / BOTTINO / HANDOUT</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+              <div>
+                <label class="t-label-sm">Destinatario</label>
+                <select id="push-target" class="input-field">
+                  <option value="*">Tutti i giocatori</option>
+                  ${chars.map(c => `<option value="${Grimorio.escapeHtml(c.id)}">${Grimorio.escapeHtml(c.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="t-label-sm">PE da assegnare</label>
+                <input id="push-xp" type="number" min="0" value="0" class="input-field" />
+              </div>
+              <div>
+                <label class="t-label-sm">Monete d'oro (mo)</label>
+                <input id="push-gp" type="number" min="0" value="0" class="input-field" />
+              </div>
+              <div>
+                <label class="t-label-sm">Oggetto bottino</label>
+                <input id="push-item" type="text" placeholder="es. Pozione di Cura" class="input-field" />
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <label class="t-label-sm">Handout / Messaggio ai giocatori (opzionale)</label>
+              <input id="push-handout-title" type="text" placeholder="Titolo handout (es. Lettera sigillata)" class="input-field" style="margin-bottom:6px;" />
+              <textarea id="push-handout-text" rows="2" placeholder="Testo visibile ai giocatori..." class="input-field"></textarea>
+            </div>
+            <div style="margin-top:10px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="generateQuickPush()">Genera Pacchetto Distribuzione</button>
+            </div>
+          </div>
+        `;
+      }
+
+      let outputHtml = '';
+      if (lastGenerated) {
+        const chunks = lastGenerated.chunks || [lastGenerated.encoded];
+        const idx = Math.min(lastGenerated.chunkIdx || 0, chunks.length - 1);
+        const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[idx], { size: 220 }) : '';
+        outputHtml = `
+          <hr style="margin:16px 0;border:none;border-top:1px solid var(--color-outline-variant);" />
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:start;">
+            <div class="qr-box">
+              ${qrSvg ? qrSvg : '<div class="t-body-sm">QR non disponibile per pacchetti molto grandi: usa il codice o il file.</div>'}
+              ${chunks.length > 1 ? `
+                <div class="row-sm">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="stepQrChunk(-1)">◀</button>
+                  <span class="t-label-sm">Parte ${idx + 1} di ${chunks.length}</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="stepQrChunk(1)">▶</button>
+                </div>
+              ` : `<div class="t-label-sm">QR Singolo (${chunks[0].length} caratteri)</div>`}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="t-label-sm c-muted">CODICE PACCHETTO (${Grimorio.escapeHtml(lastGenerated.packet.type)})</div>
+              <div class="sync-code-box" id="sync-generated-code">${Grimorio.escapeHtml(lastGenerated.encoded)}</div>
+              <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="copyGeneratedCode()">Copia codice</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="shareGeneratedCode()">Condividi</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportGeneratedFile()">Esporta .grimorio-pkt.json</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      el.innerHTML = controlsHtml + outputHtml;
+    }
+
+    async function setGeneratedPacket(packet) {
+      const encoded = await GrimorioSync.encodePacket(packet);
+      const chunks = GrimorioSync.splitForQr(encoded, 550);
+      lastGenerated = { packet, encoded, chunks, chunkIdx: 0 };
+      await renderSendTab();
+      Grimorio.showToast('Pacchetto pronto', 'Puoi mostrarlo come QR, copiarlo o esportarlo come file', 'qr_code_2', false);
+    }
+
+    async function generatePlayerPacket() {
+      const char = await GrimorioDB.getActiveCharacter();
+      if (!char) return;
+      char.syncVersion = (parseInt(char.syncVersion, 10) || 0) + 1;
+      await GrimorioDB.saveCharacter(char);
+      const pkt = await GrimorioSync.buildPlayerSyncPacket(char);
+      await setGeneratedPacket(pkt);
+    }
+
+    async function generateCampaignInvite() {
+      const camp = await GrimorioDM.ensureDefaultCampaign();
+      const pkt = await GrimorioSync.buildCampaignInvitePacket(camp);
+      await setGeneratedPacket(pkt);
+    }
+
+    async function generatePublicEncounter() {
+      const camp = await GrimorioDM.ensureDefaultCampaign();
+      const combat = await GrimorioDB.getCombatState();
+      const pkt = await GrimorioSync.buildPublicEncounterPacket(camp.id, combat);
+      await setGeneratedPacket(pkt);
+    }
+
+    async function generateQuickPush() {
+      const camp = await GrimorioDM.ensureDefaultCampaign();
+      const targetId = document.getElementById('push-target').value;
+      const xp = parseInt(document.getElementById('push-xp').value, 10) || 0;
+      const gp = parseInt(document.getElementById('push-gp').value, 10) || 0;
+      const itemName = (document.getElementById('push-item').value || '').trim();
+      const hTitle = (document.getElementById('push-handout-title').value || '').trim();
+      const hText = (document.getElementById('push-handout-text').value || '').trim();
+
+      const payload = { targetCharacterId: targetId };
+      if (xp > 0) payload.xp = xp;
+      if (gp > 0 || itemName) {
+        payload.loot = {
+          coins: gp > 0 ? { mo: gp } : {},
+          items: itemName ? [{ name: itemName, qty: 1 }] : []
+        };
+      }
+      if (hTitle || hText) {
+        payload.handouts = [{ id: 'ho_' + Date.now().toString(36), title: hTitle || 'Messaggio dal Master', text: hText, createdAt: new Date().toISOString() }];
+      }
+      const pkt = await GrimorioSync.buildMasterPushPacket(camp.id, payload);
+      await setGeneratedPacket(pkt);
+    }
+
+    function stepQrChunk(delta) {
+      if (!lastGenerated) return;
+      const len = lastGenerated.chunks.length;
+      lastGenerated.chunkIdx = (lastGenerated.chunkIdx + delta + len) % len;
+      renderSendTab();
+    }
+
+    async function copyGeneratedCode() {
+      if (!lastGenerated) return;
+      try {
+        await navigator.clipboard.writeText(lastGenerated.encoded);
+        Grimorio.showToast('Copiato', 'Codice GRM copiato negli appunti', 'content_copy', false);
+      } catch {
+        Grimorio.showToast('Copia manuale', 'Seleziona il codice nel riquadro', 'info', false);
+      }
+    }
+
+    async function shareGeneratedCode() {
+      if (!lastGenerated) return;
+      await GrimorioSync.sharePacketText('Pacchetto Grimorio', lastGenerated.encoded);
+    }
+
+    function exportGeneratedFile() {
+      if (!lastGenerated) return;
+      GrimorioSync.exportPacketFile(lastGenerated.packet);
+    }
+
+    async function renderReceiveTab() {
+      const el = document.getElementById('sync-panel-receive');
+      const canScanQr = GrimorioSync.isQrScanAvailable();
+      el.innerHTML = `
+        <h2 class="t-title-md" style="margin-bottom:8px;">Ricevi un pacchetto</h2>
+        <p class="t-body-sm c-muted" style="margin-bottom:14px;">
+          Incolla un codice <code>GRM1:</code> / <code>GRM0:</code>, importa un file <code>.grimorio-pkt.json</code> oppure scansiona un QR.
+        </p>
+        <label class="t-label-sm" for="sync-paste-input">Codice pacchetto</label>
+        <textarea id="sync-paste-input" rows="4" class="input-field" placeholder="Incolla qui GRM1:... oppure una parte GRMP:..." style="margin-bottom:10px;"></textarea>
+        <div class="row-sm" style="flex-wrap:wrap;gap:10px;">
+          <button type="button" class="btn btn-primary" onclick="importPastedCode()">
+            <span class="material-symbols-outlined" style="font-size:18px">download</span>
+            <span>Decodifica codice</span>
+          </button>
+          <label class="btn btn-secondary" style="cursor:pointer;">
+            <span class="material-symbols-outlined" style="font-size:18px">upload_file</span>
+            <span>Importa file .grimorio-pkt.json</span>
+            <input type="file" accept=".json,.grimorio-pkt.json,application/json" style="display:none;" onchange="importPacketFileInput(this)" />
+          </label>
+          ${canScanQr ? `
+            <button type="button" class="btn btn-secondary" onclick="startQrScanWeb()">
+              <span class="material-symbols-outlined" style="font-size:18px">qr_code_scanner</span>
+              <span>Scansiona QR</span>
+            </button>
+          ` : `<span class="t-body-sm c-muted">Scansione fotocamera non supportata in questo browser: usa Incolla o File.</span>`}
+        </div>
+        <div id="qr-scanner-slot" style="margin-top:14px;"></div>
+      `;
+    }
+
+    async function importPastedCode() {
+      const ta = document.getElementById('sync-paste-input');
+      const raw = (ta ? ta.value : '').trim();
+      if (!raw) return;
+      const res = await GrimorioSync.receiveExternal(raw, 'paste');
+      if (res.ok) {
+        if (ta) ta.value = '';
+        await renderInboxTab();
+        if (!res.partial) switchSyncTab('inbox');
+      }
+    }
+
+    async function importPacketFileInput(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const text = await file.text();
+      input.value = '';
+      const res = await GrimorioSync.receiveExternal(text, 'file');
+      if (res.ok) {
+        await renderInboxTab();
+        switchSyncTab('inbox');
+      }
+    }
+
+    async function startQrScanWeb() {
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        Grimorio.showToast('Non disponibile', 'Usa Incolla codice o Importa file', 'info', false);
+        return;
+      }
+      const slot = document.getElementById('qr-scanner-slot');
+      slot.innerHTML = `<video id="qr-video" autoplay playsinline style="width:100%;max-width:360px;border-radius:12px;"></video><div style="margin-top:6px;"><button type="button" class="btn btn-secondary btn-sm" id="qr-stop-btn">Chiudi fotocamera</button></div>`;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('qr-video');
+        video.srcObject = stream;
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        let running = true;
+        const stop = () => {
+          running = false;
+          stream.getTracks().forEach(t => t.stop());
+          slot.innerHTML = '';
+        };
+        document.getElementById('qr-stop-btn').onclick = stop;
+        const tick = async () => {
+          if (!running) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes.length && codes[0].rawValue) {
+              stop();
+              const res = await GrimorioSync.receiveExternal(codes[0].rawValue, 'qr');
+              await renderInboxTab();
+              if (res.ok && !res.partial) switchSyncTab('inbox');
+              return;
+            }
+          } catch {}
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      } catch {
+        slot.innerHTML = `<p class="c-muted">Accesso alla fotocamera negato. Usa "Incolla codice" o "Importa file".</p>`;
+      }
+    }
+
+    async function renderInboxTab() {
+      const el = document.getElementById('sync-panel-inbox');
+      const items = await GrimorioDB.getAllInboxPackets();
+      const pending = items.filter(i => i.status !== 'applied');
+      const badge = document.getElementById('inbox-count-badge');
+      if (badge) badge.textContent = String(pending.length);
+
+      if (!items.length) {
+        el.innerHTML = `<p class="c-muted">Nessun pacchetto in arrivo. Usa la scheda <strong>Ricevi</strong> per importare un codice o un file.</p>`;
+        return;
+      }
+
+      const chars = await GrimorioDB.getAllCharacters();
+      const charMap = new Map(chars.map(c => [c.id, c]));
+
+      const cards = items.map(rec => {
+        const pkt = rec.packet || {};
+        let detailHtml = '';
+        if (pkt.type === 'player-sync' && pkt.payload && pkt.payload.character) {
+          const incoming = pkt.payload.character;
+          const existing = charMap.get(incoming.id);
+          const diffs = GrimorioSync.computeCharacterDiff(existing, incoming);
+          const conflict = existing && (parseInt(existing.syncVersion, 10) || 0) > (parseInt(incoming.syncVersion, 10) || 0);
+          detailHtml = `
+            <div class="t-body-sm" style="margin:6px 0;">
+              Personaggio: <strong>${Grimorio.escapeHtml(incoming.name)}</strong> (v${incoming.syncVersion || 1})
+              ${conflict ? `<span class="badge" style="background:var(--color-error);color:#fff;margin-left:6px;">Conflitto versione: locale v${existing.syncVersion} &gt; in arrivo v${incoming.syncVersion}</span>` : ''}
+            </div>
+            ${diffs.length ? `
+              <table class="diff-table" style="margin:8px 0;">
+                <thead><tr><th>Campo</th><th>Locale</th><th>In arrivo</th></tr></thead>
+                <tbody>
+                  ${diffs.map(d => `<tr><td>${Grimorio.escapeHtml(d.label)}</td><td class="diff-old">${Grimorio.escapeHtml(d.before)}</td><td class="diff-new">${Grimorio.escapeHtml(d.after)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            ` : `<div class="t-body-sm c-muted">Nessuna differenza rispetto alla copia locale.</div>`}
+          `;
+        } else if (pkt.type === 'campaign-invite') {
+          detailHtml = `<div class="t-body-sm">Invito alla campagna <strong>${Grimorio.escapeHtml(pkt.payload.campaignName || 'Campagna')}</strong> (Master: ${Grimorio.escapeHtml(pkt.payload.dmName || 'DM')})</div>`;
+        } else if (pkt.type === 'master-push') {
+          const p = pkt.payload || {};
+          const parts = [];
+          if (p.xp) parts.push(`+${p.xp} PE`);
+          if (p.loot) parts.push('Bottino');
+          if (p.handouts && p.handouts.length) parts.push(`${p.handouts.length} handout`);
+          if (p.publicEncounter) parts.push(`Stato incontro (${p.publicEncounter.encounterName || 'Scontro'})`);
+          detailHtml = `<div class="t-body-sm">Aggiornamento Master: <strong>${Grimorio.escapeHtml(parts.join(' · ') || 'Dati sessione')}</strong></div>`;
+        }
+
+        return `
+          <div class="card" style="padding:14px;margin-bottom:12px;background:var(--color-surface-container-low);">
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <span class="badge">${Grimorio.escapeHtml(pkt.type || 'packet')}</span>
+                <span class="t-body-sm c-muted" style="margin-left:8px;">${Grimorio.formatRelativeDate(rec.receivedAt)}</span>
+                ${rec.status === 'applied' ? `<span class="badge" style="margin-left:6px;background:#2e7d32;color:#fff;">Applicato</span>` : ''}
+              </div>
+              <div class="row-sm">
+                ${rec.status !== 'applied' ? `<button type="button" class="btn btn-primary btn-sm" onclick="applyInboxItem('${Grimorio.escapeHtml(rec.id)}')">Conferma e Applica</button>` : ''}
+                <button type="button" class="btn btn-secondary btn-sm" onclick="deleteInboxItem('${Grimorio.escapeHtml(rec.id)}')">Elimina</button>
+              </div>
+            </div>
+            ${detailHtml}
+          </div>
+        `;
+      }).join('');
+
+      el.innerHTML = `<h2 class="t-title-md" style="margin-bottom:12px;">Pacchetti in arrivo</h2>${cards}`;
+    }
+
+    async function applyInboxItem(id) {
+      const res = await GrimorioSync.applyInboxPacket(id);
+      if (res.ok) {
+        Grimorio.showToast('Applicato', res.summary || 'Pacchetto applicato con successo', 'check_circle', false);
+        await renderInboxTab();
+      } else {
+        Grimorio.showToast('Errore', res.error || 'Impossibile applicare il pacchetto', 'error', false);
+      }
+    }
+
+    async function deleteInboxItem(id) {
+      await GrimorioDB.deleteInboxPacket(id);
+      await renderInboxTab();
+    }
+
+    document.addEventListener('DOMContentLoaded', initSyncPage);
+  </script>
+</body>
+</html>

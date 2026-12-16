@@ -28,6 +28,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
@@ -35,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingExportJson: String? = null
+    private var webPageLoaded: Boolean = false
+    private var pendingExternalPayload: Pair<String, String>? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -132,6 +135,12 @@ class MainActivity : AppCompatActivity() {
                     }
                     return true
                 }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    webPageLoaded = true
+                    flushPendingExternalPayload()
+                }
             }
 
             webChromeClient = object : WebChromeClient() {
@@ -177,8 +186,16 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
-            webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+            val launchRole = intent?.getStringExtra("grimorio_launch_role")
+            val roleQuery = when (launchRole) {
+                "master" -> "?role=master"
+                "player" -> "?role=player"
+                else -> ""
+            }
+            webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html$roleQuery")
         }
+
+        handleIncomingIntent(intent, isColdStart = true)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -194,6 +211,88 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent, isColdStart = false)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?, isColdStart: Boolean) {
+        if (intent == null) return
+
+        // Handle App Shortcut role switch when app is already open
+        val launchRole = intent.getStringExtra("grimorio_launch_role")
+        if (!isColdStart && (launchRole == "master" || launchRole == "player")) {
+            val quotedRole = JSONObject.quote(launchRole)
+            webView.evaluateJavascript(
+                "window.GrimorioRoles && GrimorioRoles.switchRole($quotedRole);",
+                null
+            )
+            return
+        }
+
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val type = intent.type ?: ""
+                if (type.startsWith("text/")) {
+                    val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+                    if (!sharedText.isNullOrEmpty() && sharedText.startsWith("GRM")) {
+                        deliverExternalPayload(sharedText, "intent-text")
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    } else {
+                        intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                    }
+                    if (uri != null) {
+                        readUriPayload(uri)?.let { deliverExternalPayload(it, "intent-file") }
+                    }
+                }
+            }
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data
+                if (uri != null && (uri.scheme == "content" || uri.scheme == "file")) {
+                    readUriPayload(uri)?.let { deliverExternalPayload(it, "intent-file") }
+                }
+            }
+        }
+    }
+
+    private fun readUriPayload(uri: Uri): String? {
+        return try {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                val bytes = stream.readBytes()
+                if (bytes.size > 2 * 1024 * 1024) return null
+                String(bytes, Charsets.UTF_8)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun deliverExternalPayload(raw: String, source: String) {
+        if (!webPageLoaded) {
+            pendingExternalPayload = Pair(raw, source)
+            return
+        }
+        val quotedRaw = JSONObject.quote(raw)
+        val quotedSource = JSONObject.quote(source)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "(function(){ if(window.GrimorioSync && GrimorioSync.receiveExternal){ GrimorioSync.receiveExternal($quotedRaw, $quotedSource).then(function(r){ if(r && r.ok && window.GrimorioViewSync && window.GrimorioApp){ GrimorioViewSync.setTab('inbox'); GrimorioApp.navigate('sync'); } }); } })();",
+                null
+            )
+        }
+    }
+
+    private fun flushPendingExternalPayload() {
+        val queued = pendingExternalPayload ?: return
+        pendingExternalPayload = null
+        deliverExternalPayload(queued.first, queued.second)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -226,6 +325,26 @@ class MainActivity : AppCompatActivity() {
                 pendingExportJson = jsonContent
                 val safeName = filename.ifBlank { "grimorio-backup.json" }
                 createJsonDocumentLauncher.launch(safeName)
+            }
+        }
+
+        @JavascriptInterface
+        fun shareText(title: String, text: String) {
+            runOnUiThread {
+                try {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, title.ifBlank { "Pacchetto Grimorio" })
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, title.ifBlank { "Condividi pacchetto Grimorio" }))
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Impossibile condividere: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
 

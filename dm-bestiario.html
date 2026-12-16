@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bestiario &amp; PNG — Il Grimorio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0" />
+  <link rel="stylesheet" href="css/grimorio.css">
+  <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
+  <script src="js/grimorio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-content">
+      <div class="page-container">
+        <header class="page-header row-between" style="flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="t-label-sm c-muted">CONSOLE DUNGEON MASTER</div>
+            <h1 class="t-display-sm">Bestiario &amp; PNG</h1>
+          </div>
+          <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+            <button type="button" id="b-tab-monsters" class="btn btn-primary btn-sm" onclick="switchBestiaryTab('monsters')">Bestiario</button>
+            <button type="button" id="b-tab-npcs" class="btn btn-secondary btn-sm" onclick="switchBestiaryTab('npcs')">PNG</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.printPage('dm-png')">Stampa PNG</button>
+          </div>
+        </header>
+
+        <div id="bestiary-root"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentTab = 'monsters';
+    let monsters = [];
+    let npcs = [];
+    let searchQ = '';
+
+    async function initBestiaryPage() {
+      await Grimorio.renderSidebar('dm-bestiario', { allowedRoles: ['master'] });
+      await GrimorioDM.ensureDefaultMonsters();
+      await loadData();
+    }
+
+    async function loadData() {
+      [monsters, npcs] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('monster'),
+        GrimorioDB.getDmRecordsByType('npc')
+      ]);
+      renderBestiary();
+    }
+
+    function switchBestiaryTab(tab) {
+      currentTab = tab;
+      document.getElementById('b-tab-monsters').className = `btn ${tab === 'monsters' ? 'btn-primary' : 'btn-secondary'} btn-sm`;
+      document.getElementById('b-tab-npcs').className = `btn ${tab === 'npcs' ? 'btn-primary' : 'btn-secondary'} btn-sm`;
+      renderBestiary();
+    }
+
+    function rollMonsterAction(monsterName, actName, atkBonus, dmgDice) {
+      if (atkBonus !== null && atkBonus !== undefined && atkBonus !== '') {
+        Grimorio.rollD20(`${monsterName}: ${actName} (Colpire)`, parseInt(atkBonus, 10) || 0);
+      }
+      if (dmgDice) {
+        setTimeout(() => Grimorio.rollDiceExpression(`${monsterName}: ${actName} (Danni)`, dmgDice), 250);
+      }
+    }
+
+    function rollMonsterHp(monsterName, hpDice) {
+      if (hpDice) Grimorio.rollDiceExpression(`PF ${monsterName}`, hpDice);
+    }
+
+    function openMonsterModal(id) {
+      const m = id ? monsters.find(x => x.id === id) : null;
+      const firstAct = (m && m.actions && m.actions[0]) || {};
+      Grimorio.openUtilityModal(m ? `Modifica ${m.name}` : 'Nuovo Mostro', `
+        <form onsubmit="saveMonsterForm(event)" class="stack-sm">
+          <input type="hidden" id="m-id" value="${m ? Grimorio.escapeHtml(m.id) : ''}" />
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
+            <div><label class="t-label-sm">Nome</label><input id="m-name" required class="input-field" value="${Grimorio.escapeHtml(m ? m.name : '')}" /></div>
+            <div><label class="t-label-sm">GS</label><input id="m-cr" class="input-field" value="${Grimorio.escapeHtml(m ? m.cr : '1')}" /></div>
+            <div><label class="t-label-sm">PE</label><input id="m-xp" type="number" class="input-field" value="${m ? m.xp : 200}" /></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;">
+            <div><label class="t-label-sm">CA</label><input id="m-ac" type="number" class="input-field" value="${m ? m.ac : 13}" /></div>
+            <div><label class="t-label-sm">PF</label><input id="m-hp" type="number" class="input-field" value="${m ? m.hp : 20}" /></div>
+            <div><label class="t-label-sm">Dado PF</label><input id="m-hpdice" class="input-field" value="${Grimorio.escapeHtml(m ? m.hpDice : '3d8+6')}" /></div>
+            <div><label class="t-label-sm">Velocità</label><input id="m-speed" class="input-field" value="${Grimorio.escapeHtml(m ? m.speed : '9 m')}" /></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label class="t-label-sm">Taglia / Tipo</label><input id="m-type" class="input-field" value="${Grimorio.escapeHtml(m ? m.creatureType : 'Umanoide')}" /></div>
+            <div><label class="t-label-sm">Azioni Leggendarie (max)</label><input id="m-leg" type="number" min="0" max="5" class="input-field" value="${m ? (m.legendaryMax || 0) : 0}" /></div>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
+            <div><label class="t-label-sm">Azione principale</label><input id="m-act-name" class="input-field" value="${Grimorio.escapeHtml(firstAct.name || 'Attacco')}" /></div>
+            <div><label class="t-label-sm">Bonus Colpire</label><input id="m-act-atk" type="number" class="input-field" value="${firstAct.attackBonus != null ? firstAct.attackBonus : 4}" /></div>
+            <div><label class="t-label-sm">Danni</label><input id="m-act-dmg" class="input-field" value="${Grimorio.escapeHtml(firstAct.damageDice || '1d8+2')}" /></div>
+          </div>
+          <div class="row-sm" style="justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.closeUtilityModal()">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Salva Mostro</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveMonsterForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('m-id').value || ('mon_' + Date.now().toString(36));
+      const existing = monsters.find(x => x.id === id);
+      const rec = Object.assign({
+        id,
+        type: 'monster',
+        size: 'Media',
+        stats: { str: 12, dex: 12, con: 12, int: 10, wis: 10, cha: 10 },
+        traits: [],
+        reactions: [],
+        legendaryActions: []
+      }, existing || {}, {
+        name: document.getElementById('m-name').value.trim(),
+        cr: document.getElementById('m-cr').value.trim(),
+        xp: parseInt(document.getElementById('m-xp').value, 10) || 0,
+        ac: parseInt(document.getElementById('m-ac').value, 10) || 10,
+        hp: parseInt(document.getElementById('m-hp').value, 10) || 1,
+        hpDice: document.getElementById('m-hpdice').value.trim(),
+        speed: document.getElementById('m-speed').value.trim(),
+        creatureType: document.getElementById('m-type').value.trim(),
+        legendaryMax: parseInt(document.getElementById('m-leg').value, 10) || 0,
+        actions: [{
+          name: document.getElementById('m-act-name').value.trim() || 'Attacco',
+          attackBonus: parseInt(document.getElementById('m-act-atk').value, 10) || 0,
+          damageDice: document.getElementById('m-act-dmg').value.trim() || '1d6',
+          damageType: '',
+          desc: ''
+        }]
+      });
+      await GrimorioDB.saveDmRecord(rec);
+      Grimorio.closeUtilityModal();
+      await loadData();
+    }
+
+    async function deleteDmItem(id) {
+      await GrimorioDB.deleteDmRecord(id);
+      await loadData();
+    }
+
+    function openNpcModal(id) {
+      const n = id ? npcs.find(x => x.id === id) : null;
+      Grimorio.openUtilityModal(n ? `Modifica ${n.name}` : 'Nuovo PNG', `
+        <form onsubmit="saveNpcForm(event)" class="stack-sm">
+          <input type="hidden" id="n-id" value="${n ? Grimorio.escapeHtml(n.id) : ''}" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label class="t-label-sm">Nome PNG</label><input id="n-name" required class="input-field" value="${Grimorio.escapeHtml(n ? n.name : '')}" /></div>
+            <div><label class="t-label-sm">Ruolo</label><input id="n-role" class="input-field" value="${Grimorio.escapeHtml(n ? n.role : '')}" placeholder="es. Locandiere, Capitano..." /></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label class="t-label-sm">Fazione</label><input id="n-faction" class="input-field" value="${Grimorio.escapeHtml(n ? n.faction : '')}" /></div>
+            <div><label class="t-label-sm">Luogo</label><input id="n-loc" class="input-field" value="${Grimorio.escapeHtml(n ? n.location : '')}" /></div>
+          </div>
+          <div><label class="t-label-sm">Aspetto</label><input id="n-app" class="input-field" value="${Grimorio.escapeHtml(n ? n.appearance : '')}" /></div>
+          <div><label class="t-label-sm">Motivazioni</label><textarea id="n-mot" rows="2" class="textarea-field">${Grimorio.escapeHtml(n ? n.motivations : '')}</textarea></div>
+          <div><label class="t-label-sm">🔒 Segreti (SOLO MASTER — mai inviati ai giocatori)</label><textarea id="n-sec" rows="2" class="textarea-field">${Grimorio.escapeHtml(n ? n.secrets : '')}</textarea></div>
+          <div class="row-sm" style="justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.closeUtilityModal()">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Salva PNG</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveNpcForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('n-id').value || ('npc_' + Date.now().toString(36));
+      await GrimorioDB.saveDmRecord({
+        id,
+        type: 'npc',
+        campaignId: GrimorioDB.getActiveCampaignId(),
+        name: document.getElementById('n-name').value.trim(),
+        role: document.getElementById('n-role').value.trim(),
+        faction: document.getElementById('n-faction').value.trim(),
+        location: document.getElementById('n-loc').value.trim(),
+        appearance: document.getElementById('n-app').value.trim(),
+        motivations: document.getElementById('n-mot').value.trim(),
+        secrets: document.getElementById('n-sec').value.trim()
+      });
+      Grimorio.closeUtilityModal();
+      await loadData();
+    }
+
+    function renderBestiary() {
+      const root = document.getElementById('bestiary-root');
+      const q = searchQ.toLowerCase().trim();
+
+      if (currentTab === 'monsters') {
+        const list = monsters.filter(m => !q || `${m.name} ${m.creatureType} ${m.cr}`.toLowerCase().includes(q));
+        root.innerHTML = `
+          <div class="card row-between" style="padding:12px 16px;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
+            <input type="text" class="input-field" style="max-width:320px;" placeholder="Cerca mostro o GS..." value="${Grimorio.escapeHtml(searchQ)}" oninput="searchQ=this.value;renderBestiary();" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="openMonsterModal()">+ Nuovo Mostro</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;">
+            ${list.map(m => `
+              <article class="card stack-sm" style="padding:16px;">
+                <div class="row-between">
+                  <div>
+                    <h2 class="t-title-md">${Grimorio.escapeHtml(m.name)}</h2>
+                    <div class="t-body-sm c-muted">${Grimorio.escapeHtml(m.size || '')} ${Grimorio.escapeHtml(m.creatureType || '')} · GS ${Grimorio.escapeHtml(m.cr || '—')} (${m.xp || 0} PE)</div>
+                  </div>
+                  <div class="row-xs">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openMonsterModal('${Grimorio.escapeHtml(m.id)}')">Modifica</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="deleteDmItem('${Grimorio.escapeHtml(m.id)}')">✕</button>
+                  </div>
+                </div>
+                <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+                  <span class="badge">CA ${m.ac}</span>
+                  <button type="button" class="badge" onclick="rollMonsterHp('${Grimorio.escapeHtml(m.name)}','${Grimorio.escapeHtml(m.hpDice || '')}')" title="Clicca per tirare i PF">PF ${m.hp} (${Grimorio.escapeHtml(m.hpDice || '—')})</button>
+                  <span class="badge">${Grimorio.escapeHtml(m.speed || '9 m')}</span>
+                </div>
+                <div class="stack-xs">
+                  ${(m.actions || []).map(a => `
+                    <div class="row-between" style="padding:6px 8px;border-radius:8px;background:var(--color-surface-container-low);">
+                      <div>
+                        <strong>${Grimorio.escapeHtml(a.name)}</strong>
+                        <span class="t-body-sm c-muted"> ${a.attackBonus ? `+${a.attackBonus} · ` : ''}${Grimorio.escapeHtml(a.damageDice || '')} ${Grimorio.escapeHtml(a.damageType || '')}</span>
+                      </div>
+                      <button type="button" class="btn btn-primary btn-sm" onclick="rollMonsterAction('${Grimorio.escapeHtml(m.name)}','${Grimorio.escapeHtml(a.name)}',${a.attackBonus || 0},'${Grimorio.escapeHtml(a.damageDice || '')}')">Tira</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </article>
+            `).join('') || '<p class="c-muted">Nessun mostro trovato.</p>'}
+          </div>
+        `;
+      } else {
+        const list = npcs.filter(n => !q || `${n.name} ${n.role} ${n.faction} ${n.location}`.toLowerCase().includes(q));
+        root.innerHTML = `
+          <div class="card row-between" style="padding:12px 16px;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
+            <input type="text" class="input-field" style="max-width:320px;" placeholder="Cerca PNG, fazione, luogo..." value="${Grimorio.escapeHtml(searchQ)}" oninput="searchQ=this.value;renderBestiary();" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="openNpcModal()">+ Nuovo PNG</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;">
+            ${list.map(n => `
+              <article class="card stack-sm" style="padding:16px;">
+                <div class="row-between">
+                  <div>
+                    <h2 class="t-title-md">${Grimorio.escapeHtml(n.name)}</h2>
+                    <div class="t-body-sm c-muted">${Grimorio.escapeHtml([n.role, n.faction, n.location].filter(Boolean).join(' · ') || 'PNG')}</div>
+                  </div>
+                  <div class="row-xs">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openNpcModal('${Grimorio.escapeHtml(n.id)}')">Modifica</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="deleteDmItem('${Grimorio.escapeHtml(n.id)}')">✕</button>
+                  </div>
+                </div>
+                ${n.appearance ? `<div class="t-body-sm"><strong>Aspetto:</strong> ${Grimorio.escapeHtml(n.appearance)}</div>` : ''}
+                ${n.motivations ? `<div class="t-body-sm"><strong>Motivazioni:</strong> ${Grimorio.escapeHtml(n.motivations)}</div>` : ''}
+                ${n.secrets ? `<div class="dm-secret-box t-body-sm"><strong>🔒 Segreti DM:</strong> ${Grimorio.escapeHtml(n.secrets)}</div>` : ''}
+              </article>
+            `).join('') || '<p class="c-muted">Nessun PNG registrato. Crea il primo PNG della campagna!</p>'}
+          </div>
+        `;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initBestiaryPage);
+  </script>
+</body>
+</html>

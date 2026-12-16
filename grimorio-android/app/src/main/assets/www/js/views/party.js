@@ -72,6 +72,8 @@
         </div>
       </header>
 
+      <div id="android-party-inbox-slot"></div>
+
       <section class="grid-metrics-4">
         <article class="card card-between">
           <div class="row-between"><span class="t-label-sm c-muted">SALUTE GRUPPO</span><span class="t-mono-sm ${Grimorio.hpColorClass(totalCur, totalMax)}">${totalMax ? `${groupPct}%` : '—'}</span></div>
@@ -123,6 +125,9 @@
                           ${m.id === activeId ? '<span class="pill pill-sm pill-primary t-label-sm">Attivo</span>' : ''}
                         </div>
                         <p class="t-body-sm c-muted">${Grimorio.escapeHtml([m.race, m.className, `Liv. ${m.level}`].filter(Boolean).join(' • '))}</p>
+                        <div class="t-body-sm ${(!m.lastSyncedAt || (Date.now() - new Date(m.lastSyncedAt).getTime() > 12*3600*1000)) ? 'freshness-stale' : 'freshness-ok'}">
+                          ${m.lastSyncedAt ? `Sync ${Grimorio.formatRelativeDate(m.lastSyncedAt)} (v${m.syncVersion || 1})` : 'Mai sincronizzato'}
+                        </div>
                       </div>
                     </div>
                     ${statusPill}
@@ -207,6 +212,18 @@
         </section>
       </div>
     `;
+    GrimorioDB.getAllInboxPackets().then(items => {
+      const pending = (items || []).filter(i => i.status !== 'applied' && i.packet && i.packet.type === 'player-sync').length;
+      const slot = document.getElementById('android-party-inbox-slot');
+      if (slot && pending > 0) {
+        slot.innerHTML = `
+          <div class="turn-yours-banner" style="margin-bottom:12px;">
+            <span>📥 ${pending} ${pending === 1 ? 'scheda giocatore' : 'schede giocatori'} in arrivo</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSync.setTab('inbox'); GrimorioApp.navigate('sync')">Verifica Diff</button>
+          </div>
+        `;
+      }
+    }).catch(() => {});
   }
 
   function openMembersModal() {

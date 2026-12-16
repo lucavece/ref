@@ -10,6 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/grimorio.css">
   <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
   <script src="js/grimorio.js"></script>
 </head>
 <body>
@@ -101,18 +105,22 @@
     let allCharacters = [];
     let activeId = null;
     let party = null;
+    let pendingSyncCount = 0;
 
     function closeModal(id) {
       document.getElementById(id).hidden = true;
     }
 
     async function loadPage() {
-      [allCharacters, activeId, party] = await Promise.all([
+      let inbox = [];
+      [allCharacters, activeId, party, inbox] = await Promise.all([
         GrimorioDB.getAllCharacters(),
         GrimorioDB.getActiveCharacterId(),
         GrimorioDB.getPartyConfig(),
-        Grimorio.renderSidebar('party', { onCharacterChange: () => loadPage() })
+        GrimorioDB.getAllInboxPackets(),
+        Grimorio.renderSidebar('party', { allowedRoles: ['master'], onCharacterChange: () => loadPage() })
       ]);
+      pendingSyncCount = (inbox || []).filter(i => i.status !== 'applied' && i.packet && i.packet.type === 'player-sync').length;
       renderParty();
     }
 
@@ -175,6 +183,13 @@
             </button>
           </div>
         </header>
+
+        ${pendingSyncCount > 0 ? `
+          <div class="turn-yours-banner" style="margin-bottom:14px;">
+            <span>📥 Hai <strong>${pendingSyncCount}</strong> ${pendingSyncCount === 1 ? 'scheda giocatore' : 'schede giocatori'} in arrivo da verificare (diff campo per campo).</span>
+            <a href="sync.html#inbox" class="btn btn-primary btn-sm">Esamina e Conferma</a>
+          </div>
+        ` : ''}
 
         <section aria-label="Metriche del gruppo" class="grid-metrics-4">
           <article class="card card-between">
@@ -289,9 +304,20 @@
                     </div>
                   </div>
 
-                  <footer class="row-between card-footer-line">
-                    <span class="t-body-sm c-muted">Velocità ${Grimorio.escapeHtml(m.vitals.speed || '9 m')}</span>
-                    <button type="button" onclick="openMemberSheet('${m.id}')" class="btn btn-primary btn-sm">Apri Scheda</button>
+                  <footer class="row-between card-footer-line" style="flex-wrap:wrap;gap:6px;">
+                    <div class="t-body-sm">
+                      ${(() => {
+                        const synced = m.lastSyncedAt;
+                        const ageMs = synced ? (Date.now() - new Date(synced).getTime()) : Infinity;
+                        const stale = ageMs > 12 * 3600 * 1000;
+                        const syncText = synced ? `Aggiornato ${Grimorio.formatRelativeDate(synced)} (v${m.syncVersion || 1})` : 'Mai sincronizzato';
+                        const ds = m.deathSaves || { successes: 0, failures: 0 };
+                        const dsTxt = m.vitals.hp <= 0 ? ` · TS Morte ✓${ds.successes}/✕${ds.failures}` : '';
+                        const concTxt = (m.conditions || []).some(t => /conc/i.test(t)) ? ' · Concentrazione' : '';
+                        return `<span class="${stale ? 'freshness-stale' : 'freshness-ok'}">${Grimorio.escapeHtml(syncText)}</span><span class="c-muted">${Grimorio.escapeHtml(dsTxt + concTxt)}</span>`;
+                      })()}
+                    </div>
+                    <button type="button" onclick="openMemberSheet('${m.id}')" class="btn btn-primary btn-sm">Consulta Scheda</button>
                   </footer>
                 </article>
               `;

@@ -10,6 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="css/grimorio.css">
   <script src="js/db.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/vendor/qr-svg.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/dm.js"></script>
   <script src="js/grimorio.js"></script>
 </head>
 <body>
@@ -211,6 +215,21 @@
               <span class="material-symbols-outlined" style="font-size:16px">sort</span>
               <span>Ordina Iniziativa</span>
             </button>
+            <button type="button" onclick="rollMonstersInitiative()" class="btn btn-secondary btn-sm" ${list.length ? '' : 'disabled style="opacity:0.5"'}>
+              <span class="material-symbols-outlined" style="font-size:16px">casino</span>
+              <span>Iniziativa Mostri</span>
+            </button>
+            <button type="button" onclick="openAoeDamageModal()" class="btn btn-secondary btn-sm" ${list.length ? '' : 'disabled style="opacity:0.5"'}>
+              <span class="material-symbols-outlined" style="font-size:16px">local_fire_department</span>
+              <span>Danno Multiplo</span>
+            </button>
+            <button type="button" onclick="toggleHiddenDmRoll()" class="btn ${dmHiddenRoll ? 'btn-primary' : 'btn-secondary'} btn-sm" title="I tiri nascosti del Master non entrano nel registro pubblico">
+              <span>${dmHiddenRoll ? '🔒 Tiri Nascosti ON' : '🔓 Tiri Pubblici'}</span>
+            </button>
+            <button type="button" onclick="publishEncounterToPlayers()" class="btn btn-primary btn-sm" ${list.length ? '' : 'disabled style="opacity:0.5"'}>
+              <span class="material-symbols-outlined" style="font-size:16px">share</span>
+              <span>Pubblica ai Giocatori</span>
+            </button>
           </div>
           ${list.length ? `
             <button type="button" onclick="clearEncounter()" class="btn btn-ghost btn-sm c-error">
@@ -308,6 +327,26 @@
                     <button type="button" onclick="removeCombatant('${c.id}')" class="icon-btn-sm icon-btn-danger" title="Rimuovi dallo scontro" aria-label="Rimuovi ${Grimorio.escapeHtml(c.name)}">
                       <span class="material-symbols-outlined" style="font-size:16px">close</span>
                     </button>
+                  </div>
+                  <div class="row-sm" style="width:100%;margin-top:8px;padding-top:8px;border-top:1px dashed var(--color-outline-variant);flex-wrap:wrap;gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleCombatantHidden('${c.id}')" title="Nascondi ai giocatori nel pacchetto pubblico">
+                      ${c.hidden ? '🙈 Nascosto' : '👁️ Visibile'}
+                    </button>
+                    <select class="input-field" style="width:auto;padding:3px 6px;font-size:12px;" onchange="setCombatantHpVis('${c.id}', this.value)" title="Visibilità PF ai giocatori">
+                      <option value="exact" ${c.hpVisibility === 'exact' ? 'selected' : ''}>PF: Esatti</option>
+                      <option value="descriptor" ${(!c.hpVisibility || c.hpVisibility === 'descriptor') ? 'selected' : ''}>PF: Descrittivi</option>
+                      <option value="hidden" ${c.hpVisibility === 'hidden' ? 'selected' : ''}>PF: Nascosti</option>
+                    </select>
+                    <button type="button" class="btn ${c.reactionUsed ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="toggleCombatantReaction('${c.id}')">
+                      ${c.reactionUsed ? '✓ Reaz. usata' : 'Reazione'}
+                    </button>
+                    ${(c.legendaryMax || 0) > 0 ? `
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="cycleLegendary('${c.id}')">
+                        ⭐ Legg. ${c.legendaryUsed || 0}/${c.legendaryMax}
+                      </button>
+                    ` : ''}
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="promptTimedCondition('${c.id}')">+ Cond. (round)</button>
+                    ${Object.entries(c.conditionDurations || {}).map(([k, v]) => `<span class="badge">${Grimorio.escapeHtml(k)} (${v}r)</span>`).join('')}
                   </div>
                 </article>
               `;
@@ -502,6 +541,27 @@
         combat.activeTurn = 0;
         combat.round = (combat.round || 1) + 1;
       }
+      const active = combat.combatants[combat.activeTurn];
+      if (active) {
+        active.reactionUsed = false;
+        if (active.legendaryMax > 0) active.legendaryUsed = 0;
+        if (active.conditionDurations && typeof active.conditionDurations === 'object') {
+          const expired = [];
+          Object.keys(active.conditionDurations).forEach(k => {
+            active.conditionDurations[k] = (parseInt(active.conditionDurations[k], 10) || 1) - 1;
+            if (active.conditionDurations[k] <= 0) {
+              delete active.conditionDurations[k];
+              if (Array.isArray(active.conditions)) {
+                active.conditions = active.conditions.filter(x => x !== k);
+              }
+              expired.push(k);
+            }
+          });
+          if (expired.length) {
+            Grimorio.showToast('Condizione scaduta', `${active.name}: ${expired.join(', ')} terminata`, 'alarm', false);
+          }
+        }
+      }
       combat.economy = { azione: true, bonus: true, reazione: true, movimento: false };
       resetTurnTimer();
       Grimorio.sfx.round();
@@ -520,6 +580,141 @@
       Grimorio.sfx.round();
       await saveCombat();
       renderCombat();
+    }
+
+    let dmHiddenRoll = false;
+
+    function toggleHiddenDmRoll() {
+      dmHiddenRoll = !dmHiddenRoll;
+      Grimorio.showToast(dmHiddenRoll ? 'Tiri Nascosti Attivi' : 'Tiri Pubblici', dmHiddenRoll ? 'I tiri del Master non appariranno nel registro pubblico.' : 'I tiri torneranno nel registro.', 'visibility_off', false);
+      renderCombat();
+    }
+
+    async function toggleCombatantHidden(id) {
+      const c = combat.combatants.find(x => x.id === id);
+      if (!c) return;
+      c.hidden = !c.hidden;
+      await saveCombat();
+      renderCombat();
+    }
+
+    async function setCombatantHpVis(id, vis) {
+      const c = combat.combatants.find(x => x.id === id);
+      if (!c) return;
+      c.hpVisibility = vis;
+      await saveCombat();
+      renderCombat();
+    }
+
+    async function toggleCombatantReaction(id) {
+      const c = combat.combatants.find(x => x.id === id);
+      if (!c) return;
+      c.reactionUsed = !c.reactionUsed;
+      await saveCombat();
+      renderCombat();
+    }
+
+    async function cycleLegendary(id) {
+      const c = combat.combatants.find(x => x.id === id);
+      if (!c) return;
+      const max = c.legendaryMax || 3;
+      c.legendaryUsed = ((c.legendaryUsed || 0) + 1) % (max + 1);
+      await saveCombat();
+      renderCombat();
+    }
+
+    async function promptTimedCondition(id) {
+      const c = combat.combatants.find(x => x.id === id);
+      if (!c) return;
+      const name = prompt('Nome condizione (es. Stordito, Accecato, Prono):');
+      if (!name || !name.trim()) return;
+      const rounds = Math.max(1, parseInt(prompt('Durata in round:', '2'), 10) || 1);
+      c.conditionDurations = c.conditionDurations || {};
+      c.conditionDurations[name.trim()] = rounds;
+      c.conditions = c.conditions || [];
+      if (!c.conditions.includes(name.trim())) c.conditions.push(name.trim());
+      await saveCombat();
+      renderCombat();
+    }
+
+    async function rollMonstersInitiative() {
+      const groupRolls = {};
+      (combat.combatants || []).forEach(c => {
+        if (c.characterId || c.role === 'ally') return;
+        const baseName = (c.name || 'Mostro').replace(/\s*#\d+$/, '');
+        if (groupRolls[baseName] == null) {
+          groupRolls[baseName] = Math.floor(Math.random() * 20) + 1;
+        }
+        c.init = groupRolls[baseName];
+        c.initiative = groupRolls[baseName];
+      });
+      combat.combatants.sort((a, b) => (b.init ?? b.initiative ?? 0) - (a.init ?? a.initiative ?? 0));
+      await saveCombat();
+      renderCombat();
+      Grimorio.showToast('Iniziativa Mostri', 'Iniziativa di gruppo tirata e ordinata', 'casino', true);
+    }
+
+    function openAoeDamageModal() {
+      const list = combat.combatants || [];
+      Grimorio.openUtilityModal('Danno Multiplo (AoE)', `
+        <form onsubmit="applyAoeDamage(event)" class="stack-md">
+          <div>
+            <label class="t-label-sm">Danno Totale (es. Palla di Fuoco)</label>
+            <input id="aoe-dmg" type="number" min="1" value="14" required class="input-field" />
+          </div>
+          <div class="stack-xs" style="max-height:260px;overflow-y:auto;">
+            ${list.map(c => `
+              <div class="row-between" style="padding:6px 8px;border-radius:8px;background:var(--color-surface-container-low);">
+                <label class="row-xs" style="cursor:pointer;">
+                  <input type="checkbox" class="aoe-target-cb" value="${Grimorio.escapeHtml(c.id)}" />
+                  <strong>${Grimorio.escapeHtml(c.name)}</strong>
+                </label>
+                <label class="row-xs t-body-sm" style="cursor:pointer;">
+                  <input type="checkbox" class="aoe-half-cb" data-for="${Grimorio.escapeHtml(c.id)}" />
+                  <span>TS riuscito (½)</span>
+                </label>
+              </div>
+            `).join('')}
+          </div>
+          <div class="row-sm" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.closeUtilityModal()">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Applica Danni</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function applyAoeDamage(e) {
+      e.preventDefault();
+      const dmg = Math.max(1, parseInt(document.getElementById('aoe-dmg').value, 10) || 0);
+      const checked = Array.from(document.querySelectorAll('.aoe-target-cb:checked'));
+      for (const cb of checked) {
+        const id = cb.value;
+        const half = document.querySelector(`.aoe-half-cb[data-for="${id}"]`)?.checked;
+        const applied = half ? Math.floor(dmg / 2) : dmg;
+        await adjustHp(id, -applied);
+      }
+      Grimorio.closeUtilityModal();
+      Grimorio.showToast('Danno Multiplo Applicato', `Colpiti ${checked.length} bersagli`, 'local_fire_department', false);
+    }
+
+    async function publishEncounterToPlayers() {
+      const camp = await GrimorioDM.ensureDefaultCampaign();
+      const pkt = await GrimorioSync.buildPublicEncounterPacket(camp.id, combat);
+      const encoded = await GrimorioSync.encodePacket(pkt);
+      const chunks = GrimorioSync.splitForQr(encoded, 550);
+      const qrSvg = window.GrimorioQR ? GrimorioQR.toSvg(chunks[0], { size: 210 }) : '';
+      Grimorio.openUtilityModal('Stato Incontro Pubblicato', `
+        <p class="t-body-sm c-muted" style="margin-bottom:10px;">
+          Pacchetto filtrato da <code>sanitizeForPlayers()</code>: combattenti nascosti esclusi e PF rispettano la visibilità impostata.
+        </p>
+        ${qrSvg ? `<div class="qr-box" style="margin-bottom:10px;">${qrSvg}</div>` : ''}
+        <div class="sync-code-box" style="margin-bottom:10px;">${Grimorio.escapeHtml(encoded)}</div>
+        <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText(${JSON.stringify(encoded)}); Grimorio.showToast('Copiato','Codice copiato','content_copy',false);">Copia codice</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync.exportPacketFile(${JSON.stringify(pkt)})">Esporta file</button>
+        </div>
+      `);
     }
 
     async function toggleEconomy(key) {

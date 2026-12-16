@@ -233,6 +233,7 @@
           <div class="stack-xs"><label class="t-label-sm c-muted">DATA / LUOGO</label><input id="nt-date" type="text" value="${Grimorio.escapeHtml(e?.dateLabel || '')}" placeholder="Giorno 1 • Taverna" class="input-field"></div>
         </div>
         <div class="stack-xs"><label class="t-label-sm c-muted">RACCONTO *</label><textarea id="nt-body" required class="textarea-field">${Grimorio.escapeHtml(e?.body || '')}</textarea></div>
+        <label class="row-xs" style="align-items:center;"><input id="nt-private" type="checkbox" ${e && e.isPrivate ? 'checked' : ''} /><span class="t-body-sm">🔒 Nota privata (non inviata al Master)</span></label>
         <div class="row-between" style="justify-content:flex-end;">
           <button type="button" class="btn btn-secondary" onclick="GrimorioApp.closeModal()">Annulla</button>
           <button type="submit" class="btn btn-primary">Salva nel Diario</button>
@@ -251,6 +252,7 @@
         dateLabel: document.getElementById('nt-date').value.trim(),
         title: document.getElementById('nt-title').value.trim(),
         body: document.getElementById('nt-body').value.trim(),
+        isPrivate: !!(document.getElementById('nt-private') && document.getElementById('nt-private').checked),
         note: existing ? existing.note : '',
         clues: existing ? existing.clues : []
       };

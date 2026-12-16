@@ -3,17 +3,49 @@
    ========================================================================== */
 
 (function () {
-  const ROUTES = [
-    { id: 'scheda', label: 'Scheda', shortLabel: 'Scheda', icon: 'person' },
-    { id: 'incantesimi', label: 'Incantesimi', shortLabel: 'Magia', icon: 'auto_awesome' },
-    { id: 'inventario', label: 'Equipaggiamento', shortLabel: 'Zaino', icon: 'backpack' },
-    { id: 'combattimento', label: 'Combattimento', shortLabel: 'Scontro', icon: 'swords' },
+  const PLAYER_ROUTES = [
+    { id: 'scheda', label: 'Il mio PG', shortLabel: 'Scheda', icon: 'person' },
+    { id: 'incantesimi', label: 'Magia', shortLabel: 'Magia', icon: 'auto_awesome' },
+    { id: 'inventario', label: 'Zaino', shortLabel: 'Zaino', icon: 'backpack' },
+    { id: 'sessione', label: 'Sessione', shortLabel: 'Sessione', icon: 'shield' },
     { id: 'diario', label: 'Diario Sessione', shortLabel: 'Diario', icon: 'history_edu' },
-    { id: 'party', label: 'Party', shortLabel: 'Party', icon: 'groups' },
+    { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
     { id: 'archivio', label: 'Archivio Schede', shortLabel: 'Archivio', icon: 'folder_managed' }
   ];
 
-  const SECONDARY_ROUTES = new Set(['diario', 'party', 'archivio']);
+  const MASTER_ROUTES = [
+    { id: 'party', label: 'Party', shortLabel: 'Party', icon: 'groups' },
+    { id: 'combattimento', label: 'Iniziativa', shortLabel: 'Iniziativa', icon: 'swords' },
+    { id: 'dm-incontri', label: 'Incontri 5e', shortLabel: 'Incontri', icon: 'calculate' },
+    { id: 'dm-note', label: 'Note DM', shortLabel: 'Note', icon: 'edit_note' },
+    { id: 'dm-campagna', label: 'Campagna', shortLabel: 'Campagna', icon: 'castle' },
+    { id: 'dm-bestiario', label: 'Bestiario & PNG', shortLabel: 'Bestiario', icon: 'skull' },
+    { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
+    { id: 'scheda', label: 'Scheda PG', shortLabel: 'Scheda', icon: 'person' }
+  ];
+
+  const ALL_ROUTES = [
+    ...PLAYER_ROUTES,
+    ...MASTER_ROUTES.filter(m => !PLAYER_ROUTES.some(p => p.id === m.id))
+  ];
+
+  function getRoutesForRole(role) {
+    return role === 'master' ? MASTER_ROUTES : PLAYER_ROUTES;
+  }
+
+  function getPrimaryTabsForRole(role) {
+    return role === 'master'
+      ? ['party', 'combattimento', 'dm-incontri', 'dm-note']
+      : ['scheda', 'incantesimi', 'inventario', 'sessione'];
+  }
+
+  function getSecondaryRoutesForRole(role) {
+    return role === 'master'
+      ? new Set(['dm-campagna', 'dm-bestiario', 'sync', 'scheda'])
+      : new Set(['diario', 'sync', 'archivio']);
+  }
+
+  const ROUTES = ALL_ROUTES;
 
   let currentRoute = 'scheda';
   const navStack = [];
@@ -30,8 +62,13 @@
     return window.innerWidth < 720;
   }
 
+  function getActiveRole() {
+    return (window.GrimorioRoles && GrimorioRoles.getRole()) || 'player';
+  }
+
   function getRouteMeta(id) {
-    return ROUTES.find(r => r.id === id) || ROUTES[0];
+    const list = getRoutesForRole(getActiveRole());
+    return list.find(r => r.id === id) || ALL_ROUTES.find(r => r.id === id) || list[0];
   }
 
   function getViewModule(routeId) {
@@ -39,10 +76,16 @@
       scheda: window.GrimorioViewScheda,
       incantesimi: window.GrimorioViewIncantesimi,
       inventario: window.GrimorioViewInventario,
+      sessione: window.GrimorioViewSessione,
       combattimento: window.GrimorioViewCombattimento,
       diario: window.GrimorioViewDiario,
       party: window.GrimorioViewParty,
-      archivio: window.GrimorioViewArchivio
+      archivio: window.GrimorioViewArchivio,
+      sync: window.GrimorioViewSync,
+      'dm-campagna': window.GrimorioViewDmCampagna,
+      'dm-bestiario': window.GrimorioViewDmBestiario,
+      'dm-incontri': window.GrimorioViewDmIncontri,
+      'dm-note': window.GrimorioViewDmNote
     };
     return map[routeId] || map.scheda;
   }
@@ -92,10 +135,13 @@
     }
 
     // 2. Smartphone Fixed Bottom Navigation Bar
+    const role = getActiveRole();
+    const isMaster = role === 'master';
+    const roleRoutes = getRoutesForRole(role);
     const bnav = document.getElementById('bottom-nav-mount');
     if (bnav) {
-      const primaryTabs = ['scheda', 'incantesimi', 'inventario', 'combattimento'];
-      const isMoreActive = SECONDARY_ROUTES.has(currentRoute);
+      const primaryTabs = getPrimaryTabsForRole(role);
+      const isMoreActive = getSecondaryRoutesForRole(role).has(currentRoute);
       bnav.innerHTML = primaryTabs.map(id => {
         const r = getRouteMeta(id);
         const active = currentRoute === id;
@@ -120,19 +166,24 @@
         <div class="stack-md">
           <!-- Compact brand for 720-1023px Rail -->
           <div class="rail-compact-only rail-brand-compact">
-            <button type="button" class="brand-mark" onclick="GrimorioApp.navigate('archivio')" title="Grimorio — Archivio">
-              <span class="material-symbols-outlined icon-fill">menu_book</span>
+            <button type="button" class="brand-mark" onclick="window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()" title="${isMaster ? 'Modalità Master' : 'Modalità Giocatore'}">
+              <span class="material-symbols-outlined icon-fill">${isMaster ? 'castle' : 'menu_book'}</span>
             </button>
           </div>
 
-          <!-- Full brand + Theme + Switcher for >=1024px Leather Sidebar -->
+          <!-- Full brand + Role + Theme + Switcher for >=1024px Leather Sidebar -->
           <div class="rail-full-only stack-sm" style="flex-direction:column;">
-            <button type="button" class="brand-row" onclick="GrimorioApp.navigate('archivio')" style="text-align:left;">
-              <div class="brand-mark"><span class="material-symbols-outlined icon-fill">menu_book</span></div>
+            <button type="button" class="brand-row" onclick="GrimorioApp.navigate('${isMaster ? 'dm-campagna' : 'archivio'}')" style="text-align:left;">
+              <div class="brand-mark"><span class="material-symbols-outlined icon-fill">${isMaster ? 'castle' : 'menu_book'}</span></div>
               <div>
                 <div class="brand-title">Grimorio</div>
-                <div class="brand-subtitle">Android D&amp;D 5e</div>
+                <div class="brand-subtitle">${isMaster ? 'Console Master' : 'Scheda Giocatore'}</div>
               </div>
+            </button>
+
+            <button type="button" class="role-pill ${isMaster ? 'role-master' : 'role-player'}" style="width:100%;justify-content:space-between;" onclick="window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()">
+              <span>${isMaster ? '👑 Master' : '⚔️ Giocatore'}</span>
+              <span class="material-symbols-outlined" style="font-size:15px">swap_horiz</span>
             </button>
 
             <button type="button" class="sidebar-btn-leather" style="justify-content:space-between;width:100%;" onclick="GrimorioApp.openThemeSheet()">
@@ -153,9 +204,9 @@
             </div>
           </div>
 
-          <!-- All 7 Navigation Routes -->
+          <!-- Role-driven Navigation Routes -->
           <nav class="rail-nav-list">
-            ${ROUTES.map(r => {
+            ${roleRoutes.filter(r => !(isMaster && r.id === 'scheda')).map(r => {
               const active = currentRoute === r.id;
               return `
                 <button type="button" data-rail-route="${r.id}" class="rail-item${active ? ' active' : ''}" onclick="GrimorioApp.navigate('${r.id}')" aria-current="${active ? 'page' : 'false'}" title="${r.label}">
@@ -235,7 +286,7 @@
     const titleEl = document.getElementById('topbar-route-title');
     if (titleEl) titleEl.textContent = meta.label;
 
-    const isMoreActive = SECONDARY_ROUTES.has(currentRoute);
+    const isMoreActive = getSecondaryRoutesForRole(getActiveRole()).has(currentRoute);
     document.querySelectorAll('#bottom-nav-mount [data-nav-route]').forEach(btn => {
       const on = btn.dataset.navRoute === currentRoute;
       btn.classList.toggle('active', on);
@@ -267,7 +318,10 @@
 
   // ---------------- Navigation ----------------
   async function navigate(routeId, opts = {}) {
-    const valid = ROUTES.some(r => r.id === routeId) ? routeId : 'scheda';
+    const role = getActiveRole();
+    const allowed = getRoutesForRole(role);
+    const defaultRoute = role === 'master' ? 'party' : 'scheda';
+    const valid = allowed.some(r => r.id === routeId) ? routeId : defaultRoute;
     closeAllOverlays();
     if (!opts.skipStack && valid !== currentRoute) {
       navStack.push(currentRoute);
@@ -294,11 +348,32 @@
   async function renderActiveView() {
     const root = document.getElementById('view-root');
     const mod = getViewModule(currentRoute);
-    if (mod && typeof mod.mount === 'function') {
+    if (mod && (typeof mod.mount === 'function' || typeof mod.render === 'function')) {
       root.classList.remove('view-enter');
-      await mod.mount(root);
+      if (typeof mod.mount === 'function') await mod.mount(root);
+      else await mod.render(root);
       requestAnimationFrame(() => root.classList.add('view-enter'));
     }
+  }
+
+  function applyRoleSystemBars(role) {
+    if (window.AndroidBridge && typeof AndroidBridge.setSystemBars === 'function') {
+      const dark = ['dark', 'arcano'].includes(Grimorio.getTheme());
+      if (role === 'master') {
+        AndroidBridge.setSystemBars(dark ? '#1F1522' : '#2C1B18', !dark);
+      } else {
+        AndroidBridge.setSystemBars(dark ? '#141920' : '#2A1910', !dark);
+      }
+    }
+  }
+
+  async function onRoleSwitched(role) {
+    shellMounted = false;
+    document.body.classList.remove('table-mode');
+    applyRoleSystemBars(role);
+    const defaultRoute = role === 'master' ? 'party' : 'scheda';
+    await renderShell();
+    await navigate(defaultRoute, { skipStack: true });
   }
 
   async function refreshCurrentView() {
@@ -358,7 +433,22 @@
     });
   }
 
-  function openSheet(innerHtml, sheetId = 'active-sheet') {
+  function openSheet(innerHtmlOrTitle, maybeBodyHtml) {
+    let innerHtml = innerHtmlOrTitle;
+    let sheetId = 'active-sheet';
+    if (typeof maybeBodyHtml === 'string' && maybeBodyHtml.indexOf('<') !== -1) {
+      innerHtml = `
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(innerHtmlOrTitle)}</h2>
+          <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        ${maybeBodyHtml}
+      `;
+    } else if (typeof maybeBodyHtml === 'string') {
+      sheetId = maybeBodyHtml;
+    }
     const layer = document.getElementById('sheet-layer');
     layer.innerHTML = `
       <div id="${sheetId}" class="sheet-backdrop" onclick="if(event.target===this) GrimorioApp.closeSheet()">
@@ -511,19 +601,41 @@
         </button>
       </div>
 
+      <div style="margin-bottom:10px;">
+        <button type="button" class="role-pill ${getActiveRole() === 'master' ? 'role-master' : 'role-player'}" style="width:100%;justify-content:space-between;" onclick="GrimorioApp.closeSheet(); window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()">
+          <span>${getActiveRole() === 'master' ? '👑 Modalità Master attiva' : '⚔️ Modalità Giocatore attiva'}</span>
+          <span>Cambia / PIN</span>
+        </button>
+      </div>
+
       <div class="more-grid">
-        <button type="button" class="more-tile${currentRoute === 'diario' ? ' active' : ''}" onclick="GrimorioApp.navigate('diario')">
-          <span class="material-symbols-outlined icon-fill">history_edu</span>
-          <span class="t-label-sm">Diario</span>
-        </button>
-        <button type="button" class="more-tile${currentRoute === 'party' ? ' active' : ''}" onclick="GrimorioApp.navigate('party')">
-          <span class="material-symbols-outlined icon-fill">groups</span>
-          <span class="t-label-sm">Party</span>
-        </button>
-        <button type="button" class="more-tile${currentRoute === 'archivio' ? ' active' : ''}" onclick="GrimorioApp.navigate('archivio')">
-          <span class="material-symbols-outlined icon-fill">folder_managed</span>
-          <span class="t-label-sm">Archivio</span>
-        </button>
+        ${getActiveRole() === 'master' ? `
+          <button type="button" class="more-tile${currentRoute === 'dm-campagna' ? ' active' : ''}" onclick="GrimorioApp.navigate('dm-campagna')">
+            <span class="material-symbols-outlined icon-fill">castle</span>
+            <span class="t-label-sm">Campagna</span>
+          </button>
+          <button type="button" class="more-tile${currentRoute === 'dm-bestiario' ? ' active' : ''}" onclick="GrimorioApp.navigate('dm-bestiario')">
+            <span class="material-symbols-outlined icon-fill">skull</span>
+            <span class="t-label-sm">Bestiario</span>
+          </button>
+          <button type="button" class="more-tile${currentRoute === 'sync' ? ' active' : ''}" onclick="GrimorioApp.navigate('sync')">
+            <span class="material-symbols-outlined icon-fill">sync</span>
+            <span class="t-label-sm">Sync</span>
+          </button>
+        ` : `
+          <button type="button" class="more-tile${currentRoute === 'diario' ? ' active' : ''}" onclick="GrimorioApp.navigate('diario')">
+            <span class="material-symbols-outlined icon-fill">history_edu</span>
+            <span class="t-label-sm">Diario</span>
+          </button>
+          <button type="button" class="more-tile${currentRoute === 'sync' ? ' active' : ''}" onclick="GrimorioApp.navigate('sync')">
+            <span class="material-symbols-outlined icon-fill">sync</span>
+            <span class="t-label-sm">Sync</span>
+          </button>
+          <button type="button" class="more-tile${currentRoute === 'archivio' ? ' active' : ''}" onclick="GrimorioApp.navigate('archivio')">
+            <span class="material-symbols-outlined icon-fill">folder_managed</span>
+            <span class="t-label-sm">Archivio</span>
+          </button>
+        `}
         <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); GrimorioApp.openCreateCharacterModal()">
           <span class="material-symbols-outlined c-primary">person_add</span>
           <span class="t-label-sm">Nuova Scheda</span>
@@ -912,11 +1024,12 @@
   }
 
   // ---------------- Bootstrap ----------------
-  function init() {
+  async function init() {
     bindGlobalLongPressAndKeys();
     window.addEventListener('hashchange', () => {
       const h = (window.location.hash || '').replace('#', '');
-      if (ROUTES.some(r => r.id === h) && h !== currentRoute) {
+      const allowed = getRoutesForRole(getActiveRole());
+      if (allowed.some(r => r.id === h) && h !== currentRoute) {
         navigate(h, { skipStack: true });
       }
     });
@@ -926,13 +1039,34 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
+    // Handle Android App Shortcut launch role (?role=master | ?role=player)
+    const params = new URLSearchParams(window.location.search || '');
+    const launchRole = params.get('role');
+    if (window.GrimorioRoles) {
+      if (launchRole === 'player') {
+        GrimorioRoles.setRole('player');
+      } else if (launchRole === 'master') {
+        await GrimorioRoles.switchRole('master');
+      } else if (!GrimorioRoles.getRole()) {
+        await GrimorioRoles.showRoleGate();
+      } else if (GrimorioRoles.getRole() === 'master' && GrimorioRoles.hasPin() && !GrimorioRoles.isPinUnlocked()) {
+        const ok = await GrimorioRoles.showPinModal('verify');
+        if (!ok) GrimorioRoles.setRole('player');
+      }
+    }
+
+    const role = getActiveRole();
+    applyRoleSystemBars(role);
+    const allowed = getRoutesForRole(role);
     const initialHash = (window.location.hash || '').replace('#', '');
-    currentRoute = ROUTES.some(r => r.id === initialHash) ? initialHash : 'scheda';
-    navigate(currentRoute, { skipStack: true });
+    currentRoute = allowed.some(r => r.id === initialHash) ? initialHash : (role === 'master' ? 'party' : 'scheda');
+    await navigate(currentRoute, { skipStack: true });
   }
 
   window.GrimorioApp = {
     ROUTES,
+    getRoutesForRole,
+    onRoleSwitched,
     isMobileViewport,
     getCurrentRoute,
     navigate,
