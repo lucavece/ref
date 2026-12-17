@@ -297,39 +297,41 @@
               const conds = dbChar ? dbChar.conditions : (c.conditions || []);
 
               return `
-                <article id="cb-card-${c.id}" class="card row-between${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
-                  <div class="row-md" style="min-width:0;flex:1;">
-                    <button type="button" onclick="editCombatantInit('${c.id}')" class="init-box init-box-btn t-mono-md" title="Clicca per modificare l'iniziativa">${c.init}</button>
-                    ${avatarHtml}
-                    <div style="min-width:0;">
-                      <div class="row-wrap">
-                        <h2 class="t-title-md c-surface">${Grimorio.escapeHtml(c.name)}</h2>
-                        ${roleBadge}
-                        ${conds.map((tag, ci) => `<span class="pill pill-sm pill-warning t-label-sm cond-chip-btn${/conc\.?|concentrazione/i.test(tag) ? ' pill-conc-pulse' : ''}"><button type="button" onclick="Grimorio.openConditionInfo('${Grimorio.escapeHtml(tag).replace(/'/g, "\\'")}')">${Grimorio.escapeHtml(tag)}</button><button type="button" onclick="removeCombatantCond('${c.id}', ${ci})" aria-label="Rimuovi stato" style="display:inline-flex;"><span class="material-symbols-outlined" style="font-size:13px">close</span></button></span>`).join('')}
-                        <button type="button" onclick="openCombatantCondModal('${c.id}')" class="t-label-sm c-primary" title="Aggiungi condizione">+ Stato</button>
-                        ${down ? '<span class="pill pill-sm pill-error t-label-sm">Sconfitto</span>' : ''}
-                      </div>
-                      <div class="t-body-sm c-muted" style="margin-top:2px;">
-                        CA <strong class="t-mono-sm c-surface">${st.ac}</strong>${c.note ? ` • ${Grimorio.escapeHtml(c.note)}` : ''}${dbChar ? ' • <span class="c-primary">Sincronizzato DB</span>' : ''}
+                <article id="cb-card-${c.id}" class="card stack-sm${isAct ? ' card-active-turn' : ''}" style="${down ? 'opacity:0.58;' : ''}">
+                  <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+                    <div class="row-md" style="min-width:0;flex:1;">
+                      <button type="button" onclick="editCombatantInit('${c.id}')" class="init-box init-box-btn t-mono-md" title="Clicca per modificare l'iniziativa">${c.init}</button>
+                      ${avatarHtml}
+                      <div style="min-width:0;">
+                        <div class="row-wrap">
+                          <h2 class="t-title-md c-surface">${Grimorio.escapeHtml(c.name)}</h2>
+                          ${roleBadge}
+                          ${conds.map((tag, ci) => `<span class="pill pill-sm pill-warning t-label-sm cond-chip-btn${/conc\.?|concentrazione/i.test(tag) ? ' pill-conc-pulse' : ''}"><button type="button" onclick="Grimorio.openConditionInfo('${Grimorio.escapeHtml(tag).replace(/'/g, "\\'")}')">${Grimorio.escapeHtml(tag)}</button><button type="button" onclick="removeCombatantCond('${c.id}', ${ci})" aria-label="Rimuovi stato" style="display:inline-flex;"><span class="material-symbols-outlined" style="font-size:13px">close</span></button></span>`).join('')}
+                          <button type="button" onclick="openCombatantCondModal('${c.id}')" class="t-label-sm c-primary" title="Aggiungi condizione">+ Stato</button>
+                          ${down ? '<span class="pill pill-sm pill-error t-label-sm">Sconfitto</span>' : ''}
+                        </div>
+                        <div class="t-body-sm c-muted" style="margin-top:2px;">
+                          CA <strong class="t-mono-sm c-surface">${st.ac}</strong>${c.note ? ` • ${Grimorio.escapeHtml(c.note)}` : ''}${dbChar ? ' • <span class="c-primary">Sincronizzato DB</span>' : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div class="row-xs" style="flex-shrink:0;">
-                    <button type="button" onclick="adjustHp('${c.id}', -5)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft t-mono-sm" title="-5 PF">-5</button>
-                    <button type="button" onclick="adjustHp('${c.id}', -1)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft" title="-1 PF">
-                      <span class="material-symbols-outlined" style="font-size:15px">remove</span>
-                    </button>
-                    <span class="t-mono-md ${Grimorio.hpColorClass(st.cur, st.max)}" style="min-width:56px;text-align:center;">${st.cur}/${st.max}</span>
-                    <button type="button" onclick="adjustHp('${c.id}', 1)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft" title="+1 PF">
-                      <span class="material-symbols-outlined" style="font-size:15px">add</span>
-                    </button>
-                    <button type="button" onclick="adjustHp('${c.id}', 5)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft t-mono-sm" title="+5 PF">+5</button>
-                    <button type="button" onclick="removeCombatant('${c.id}')" class="icon-btn-sm icon-btn-danger" title="Rimuovi dallo scontro" aria-label="Rimuovi ${Grimorio.escapeHtml(c.name)}">
-                      <span class="material-symbols-outlined" style="font-size:16px">close</span>
-                    </button>
+                    <div class="row-xs" style="flex-shrink:0;">
+                      <button type="button" onclick="adjustHp('${c.id}', -5)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft t-mono-sm" title="-5 PF">-5</button>
+                      <button type="button" onclick="adjustHp('${c.id}', -1)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft" title="-1 PF">
+                        <span class="material-symbols-outlined" style="font-size:15px">remove</span>
+                      </button>
+                      <span class="t-mono-md ${Grimorio.hpColorClass(st.cur, st.max)}" style="min-width:56px;text-align:center;">${st.cur}/${st.max}</span>
+                      <button type="button" onclick="adjustHp('${c.id}', 1)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft" title="+1 PF">
+                        <span class="material-symbols-outlined" style="font-size:15px">add</span>
+                      </button>
+                      <button type="button" onclick="adjustHp('${c.id}', 5)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft t-mono-sm" title="+5 PF">+5</button>
+                      <button type="button" onclick="removeCombatant('${c.id}')" class="icon-btn-sm icon-btn-danger" title="Rimuovi dallo scontro" aria-label="Rimuovi ${Grimorio.escapeHtml(c.name)}">
+                        <span class="material-symbols-outlined" style="font-size:16px">close</span>
+                      </button>
+                    </div>
                   </div>
-                  <div class="row-sm" style="width:100%;margin-top:8px;padding-top:8px;border-top:1px dashed var(--color-outline-variant);flex-wrap:wrap;gap:6px;">
+                  <div class="row-sm" style="padding-top:8px;border-top:1px dashed var(--color-outline-variant);flex-wrap:wrap;gap:6px;">
                     <button type="button" class="btn btn-secondary btn-sm" onclick="toggleCombatantHidden('${c.id}')" title="Nascondi ai giocatori nel pacchetto pubblico">
                       ${c.hidden ? '🙈 Nascosto' : '👁️ Visibile'}
                     </button>

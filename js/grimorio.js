@@ -346,8 +346,12 @@
   async function renderSidebar(activePageId, options = {}) {
     if (window.GrimorioRoles) {
       const allowed = options.allowedRoles || PAGE_ALLOWED_ROLES[activePageId] || ['player', 'master'];
-      const ok = await window.GrimorioRoles.enforceRoleOnPage(allowed);
-      if (!ok) return;
+      const curRole = window.GrimorioRoles.getRole();
+      const needsAsyncGate = !curRole || (curRole === 'master' && window.GrimorioRoles.hasMasterPin() && !window.GrimorioRoles.isMasterUnlocked()) || !allowed.includes(curRole);
+      if (needsAsyncGate) {
+        const ok = await window.GrimorioRoles.enforceRoleOnPage(allowed);
+        if (!ok) return;
+      }
     }
 
     const mount = document.getElementById('sidebar-mount');
@@ -386,12 +390,10 @@
               </a>
             </div>
 
-            <div style="margin-bottom:8px;">
-              <button type="button" class="role-pill ${isMaster ? 'role-master' : 'role-player'}" style="width:100%;justify-content:space-between;" onclick="window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()" title="Cambia modalità Giocatore / Master o gestisci PIN">
-                <span>${isMaster ? '👑 Modalità Master' : '⚔️ Modalità Giocatore'}</span>
-                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">swap_horiz</span>
-              </button>
-            </div>
+            <button type="button" class="role-pill ${isMaster ? 'role-master' : 'role-player'}" style="width:100%;justify-content:space-between;" onclick="window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()" title="Cambia modalità Giocatore / Master o gestisci PIN">
+              <span>${isMaster ? '👑 Modalità Master' : '⚔️ Modalità Giocatore'}</span>
+              <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">swap_horiz</span>
+            </button>
 
             <!-- Fantasy Theme Dropdown Selector -->
             <div id="style-dropdown-wrap" class="style-dropdown">
