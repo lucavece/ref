@@ -29,6 +29,7 @@
     const c = await GrimorioDB.getActiveCharacter();
     if (!c) return;
     await Grimorio.applyHpChange(c, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
+    if (window.GrimorioLive) GrimorioLive.pushMyVitals(c);
     await render(document.getElementById('view-root'));
   }
 
@@ -52,6 +53,13 @@
     const text = `🎲 ${c ? c.name : 'Giocatore'} — ${label}: ${res && res.total != null ? res.total : ''}`;
     try { if (navigator.clipboard) await navigator.clipboard.writeText(text); } catch {}
     Grimorio.showToast('Tiro dichiarato', text, 'campaign', false);
+  }
+
+  async function openLevelUp() {
+    const c = await GrimorioDB.getActiveCharacter();
+    if (c && window.GrimorioLive) {
+      GrimorioLive.openLevelUpWizard(c, () => render(document.getElementById('view-root')));
+    }
   }
 
   async function render(root) {
@@ -83,9 +91,25 @@
     const isTable = document.body.classList.contains('table-mode');
     const initMod = Grimorio.rules.initiativeMod(char);
     const inbox = Array.isArray(char.inbox) ? char.inbox : [];
+    const online = window.GrimorioRealtime && GrimorioRealtime.isConnected();
+    const liveSess = online ? GrimorioRealtime.getSession() : null;
+    const liveMap = window.GrimorioLive ? GrimorioLive.getState().liveMap : null;
 
     root.innerHTML = `
       <div class="stack-md">
+        <div class="sub-panel row-between" style="flex-wrap:wrap;gap:8px;">
+          <div class="row-xs">
+            <span class="live-dot ${online ? 'online' : 'offline'}"></span>
+            <span class="t-body-sm">${online ? `Stanza <strong>${Grimorio.escapeHtml(liveSess.room)}</strong>` : 'Tavolo Offline'}</span>
+          </div>
+          <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.GrimorioLive && GrimorioLive.openConnectModal()">${online ? 'Stanza' : 'Entra Live'}</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="window.GrimorioLive && GrimorioLive.toggleDrawer()">Chat</button>
+            ${online ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Riposo</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openLevelUp()">Liv. +1</button>
+          </div>
+        </div>
+
         <div class="row-between" style="flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn ${isTable ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioViewSessione.toggleTableMode()">
             <span class="material-symbols-outlined" style="font-size:17px">${isTable ? 'fullscreen_exit' : 'fullscreen'}</span>
@@ -159,6 +183,16 @@
           }).join('') || '<p class="t-body-sm c-muted">Importa un pacchetto dal Master in Sync per seguire l\'incontro.</p>'}
         </div>
 
+        ${liveMap ? `
+          <div class="card stack-sm" style="padding:14px;">
+            <div class="row-between">
+              <div class="t-title-md">Mappa Tattica Live</div>
+              <span class="t-label-sm c-muted">${liveMap.playerMoveLocked ? 'Bloccata' : 'Muovi il tuo PG'}</span>
+            </div>
+            <div id="android-player-bmap"></div>
+          </div>
+        ` : ''}
+
         ${inbox.length ? `
           <div class="card non-table-only stack-sm" style="padding:16px;">
             <div class="t-title-md">Handout dal Master (${inbox.length})</div>
@@ -172,10 +206,24 @@
         ` : ''}
       </div>
     `;
+    if (liveMap && window.GrimorioBattlemap) {
+      const host = document.getElementById('android-player-bmap');
+      if (host) {
+        GrimorioBattlemap.render(host, liveMap, {
+          mode: 'player',
+          tool: 'move',
+          myCharacterId: char.id,
+          activeCombatantId: activeCombatant ? activeCombatant.id : null,
+          onPlayerMove: (tokId, x, y) => window.GrimorioLive && GrimorioLive.requestTokenMove(tokId, x, y),
+          onPing: (x, y) => window.GrimorioLive && GrimorioLive.sendMapPing(x, y)
+        });
+      }
+    }
   }
 
   window.GrimorioViewSessione = {
     render,
+    openLevelUp,
     toggleTableMode,
     toggleEconomy,
     resetEconomy,

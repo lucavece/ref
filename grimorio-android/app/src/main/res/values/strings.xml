@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Grimorio</string>
-    <string name="shortcut_player_short">Giocatore</string>
-    <string name="shortcut_player_long">Apri come Giocatore</string>
-    <string name="shortcut_master_short">Master</string>
-    <string name="shortcut_master_long">Apri come Master</string>
+    <string name="shortcut_player_short">Tavolo Live</string>
+    <string name="shortcut_player_long">Apri Tavolo Live Giocatore</string>
+    <string name="shortcut_master_short">Regia Live</string>
+    <string name="shortcut_master_long">Apri Console Master</string>
 </resources>

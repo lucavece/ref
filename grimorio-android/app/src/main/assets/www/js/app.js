@@ -128,6 +128,12 @@
           <button type="button" class="topbar-icon-btn accent" onclick="GrimorioApp.openDiceSheet()" aria-label="Apri Vassoio Dadi" title="Lancia Dadi">
             <span class="material-symbols-outlined icon-fill">casino</span>
           </button>
+          <button type="button" class="topbar-icon-btn" onclick="window.GrimorioLive && GrimorioLive.openConnectModal()" aria-label="Stanza Live" title="Stanza Live Master / Giocatore">
+            <span class="material-symbols-outlined">wifi</span>
+          </button>
+          <button type="button" class="topbar-icon-btn" onclick="window.GrimorioLive && GrimorioLive.toggleDrawer()" aria-label="Feed e Chat" title="Feed Dadi e Chat">
+            <span class="material-symbols-outlined">forum</span>
+          </button>
           <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openMoreSheet()" aria-label="Menu e Temi" title="Menu, Temi e Stampa">
             <span class="material-symbols-outlined">tune</span>
           </button>
@@ -186,6 +192,8 @@
               <span>${isMaster ? '👑 Master' : '⚔️ Giocatore'}</span>
               <span class="material-symbols-outlined" style="font-size:15px">swap_horiz</span>
             </button>
+
+            <div id="sidebar-live-slot"></div>
 
             <button type="button" class="sidebar-btn-leather" style="justify-content:space-between;width:100%;" onclick="GrimorioApp.openThemeSheet()">
               <span class="row-xs">
@@ -1066,6 +1074,17 @@
     const initialHash = (window.location.hash || '').replace('#', '');
     currentRoute = allowed.some(r => r.id === initialHash) ? initialHash : (role === 'master' ? 'party' : 'scheda');
     await navigate(currentRoute, { skipStack: true });
+    if (window.GrimorioLive && typeof GrimorioLive.mount === 'function') {
+      GrimorioLive.mount();
+    }
+    window.addEventListener('grimorio:live-update', (ev) => {
+      const t = ev.detail && ev.detail.topic;
+      if (t === 'combat' || t === 'map' || t === 'mapPing' || t === 'vitals' || t === 'characterChanged' || t === 'status') {
+        if (currentRoute === 'sessione' || currentRoute === 'party' || currentRoute === 'scheda') {
+          navigate(currentRoute, { skipStack: true });
+        }
+      }
+    });
   }
 
   window.GrimorioApp = {

@@ -469,6 +469,7 @@
     });
     if (list.length > 30) list.pop();
     try { sessionStorage.setItem(ROLL_HISTORY_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+    try { window.dispatchEvent(new CustomEvent('grimorio:roll', { detail: { label, text } })); } catch { /* ignore */ }
   }
 
   function clearRollHistory() {

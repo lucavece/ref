@@ -11,11 +11,29 @@ android {
         applicationId = "com.grimorio.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "3.0.0"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    flavorDimensions += "role"
+    productFlavors {
+        create("master") {
+            dimension = "role"
+            applicationIdSuffix = ".master"
+            versionNameSuffix = "-master"
+            resValue("string", "app_name", "Grimorio Master")
+            buildConfigField("String", "APP_ROLE", "\"master\"")
+        }
+        create("player") {
+            dimension = "role"
+            applicationIdSuffix = ".player"
+            versionNameSuffix = "-player"
+            resValue("string", "app_name", "Grimorio Player")
+            buildConfigField("String", "APP_ROLE", "\"player\"")
         }
     }
 

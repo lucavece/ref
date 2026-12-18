@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campagna Master — Il Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
+  <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/db.js"></script>
+  <script src="../grimorio-core/js/roles.js"></script>
+  <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
+  <script src="../grimorio-core/js/sync.js"></script>
+  <script src="../grimorio-core/js/dm.js"></script>
+  <script src="../grimorio-core/js/realtime.js"></script>
+  <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/grimorio.js"></script>
+  <script src="../grimorio-core/js/live.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-area">
+      <div class="page-container">
+        <header class="card card-elevated page-header">
+          <div>
+            <div class="t-label-sm c-muted">CONSOLE DUNGEON MASTER</div>
+            <h1 class="t-display-sm">Gestione Campagna</h1>
+          </div>
+          <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="invitePlayers()">
+              <span class="material-symbols-outlined" style="font-size:18px">qr_code_2</span>
+              <span>Invita Giocatori</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openNewCampaignModal()">+ Nuova Campagna</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.printPage('dm-sessione')">Stampa Riepilogo</button>
+          </div>
+        </header>
+
+        <div id="dm-campaign-root"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let campaigns = [];
+    let activeCamp = null;
+    let allChars = [];
+    let campCounts = { npcs: 0, encounters: 0, notes: 0 };
+    let sessSearch = '';
+    let showAllSessions = false;
+
+    async function initCampaignPage() {
+      await Grimorio.renderSidebar('dm-campagna', { allowedRoles: ['master'] });
+      await loadAndRender();
+    }
+
+    async function loadAndRender() {
+      activeCamp = await GrimorioDM.ensureDefaultCampaign();
+      let npcs = [], encs = [], notes = [];
+      [campaigns, allChars, npcs, encs, notes] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('campaign'),
+        GrimorioDB.getAllCharacters(),
+        GrimorioDB.getDmRecordsByType('npc'),
+        GrimorioDB.getDmRecordsByType('encounter'),
+        GrimorioDB.getDmRecordsByType('dmNote')
+      ]);
+      const cid = activeCamp ? activeCamp.id : '';
+      campCounts = {
+        npcs: npcs.filter(x => !x.campaignId || x.campaignId === cid).length,
+        encounters: encs.filter(x => !x.campaignId || x.campaignId === cid).length,
+        notes: notes.filter(x => !x.campaignId || x.campaignId === cid).length
+      };
+      renderCampaignPage();
+    }
+
+    async function selectCampaign(id) {
+      await GrimorioDB.setActiveCampaignId(id);
+      await loadAndRender();
+    }
+
+    function openNewCampaignModal() {
+      Grimorio.openUtilityModal('Nuova Campagna', `
+        <form onsubmit="createCampaign(event)" class="stack-md">
+          <div>
+            <label class="t-label-sm">Nome Campagna</label>
+            <input id="nc-name" type="text" required class="input-field" placeholder="es. La Maledizione di Strahd" />
+          </div>
+          <div>
+            <label class="t-label-sm">Nome Master</label>
+            <input id="nc-dm" type="text" class="input-field" value="Dungeon Master" />
+          </div>
+          <div>
+            <label class="t-label-sm">Descrizione</label>
+            <textarea id="nc-desc" rows="3" class="textarea-field" placeholder="Ambientazione, tono, note iniziali..."></textarea>
+          </div>
+          <div class="row-sm" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.closeUtilityModal()">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Crea Campagna</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function createCampaign(e) {
+      e.preventDefault();
+      const camp = {
+        id: 'camp_' + Date.now().toString(36),
+        type: 'campaign',
+        name: document.getElementById('nc-name').value.trim() || 'Nuova Campagna',
+        dmName: document.getElementById('nc-dm').value.trim() || 'Dungeon Master',
+        description: document.getElementById('nc-desc').value.trim(),
+        memberIds: [],
+        sessions: [],
+        createdAt: new Date().toISOString()
+      };
+      await GrimorioDB.saveDmRecord(camp);
+      await GrimorioDB.setActiveCampaignId(camp.id);
+      Grimorio.closeUtilityModal();
+      await loadAndRender();
+    }
+
+    async function saveCampaignMeta() {
+      if (!activeCamp) return;
+      activeCamp.name = (document.getElementById('camp-name').value || '').trim() || activeCamp.name;
+      activeCamp.dmName = (document.getElementById('camp-dm').value || '').trim();
+      activeCamp.description = (document.getElementById('camp-desc').value || '').trim();
+      await GrimorioDB.saveDmRecord(activeCamp);
+      Grimorio.showToast('Salvata', 'Dettagli campagna aggiornati', 'check_circle', false);
+      await loadAndRender();
+    }
+
+    async function addSessionLog(e) {
+      e.preventDefault();
+      if (!activeCamp) return;
+      activeCamp.sessions = activeCamp.sessions || [];
+      activeCamp.sessions.unshift({
+        id: 'sess_' + Date.now().toString(36),
+        title: document.getElementById('sess-title').value.trim() || `Sessione ${activeCamp.sessions.length + 1}`,
+        date: document.getElementById('sess-date').value || new Date().toISOString().slice(0, 10),
+        summary: document.getElementById('sess-summary').value.trim()
+      });
+      await GrimorioDB.saveDmRecord(activeCamp);
+      await loadAndRender();
+    }
+
+    async function deleteSessionLog(sessId) {
+      if (!activeCamp) return;
+      activeCamp.sessions = (activeCamp.sessions || []).filter(s => s.id !== sessId);
+      await GrimorioDB.saveDmRecord(activeCamp);
+      await loadAndRender();
+    }
+
+    async function invitePlayers() {
+      if (!activeCamp) return;
+      const pkt = await GrimorioSync.buildCampaignInvitePacket(activeCamp, activeCamp.dmName || 'Dungeon Master');
+      await GrimorioSync.presentPacket(
+        `Invita in "${activeCamp.name}"`,
+        pkt,
+        'Fai scansionare il QR o condividi il codice con i giocatori (Sync → Ricevi).'
+      );
+    }
+
+    async function distributeRewards(e) {
+      e.preventDefault();
+      if (!activeCamp) return;
+      const totalXp = parseInt(document.getElementById('dist-xp').value, 10) || 0;
+      const splitCount = Math.max(1, parseInt(document.getElementById('dist-split').value, 10) || 1);
+      const split = GrimorioDM.splitXp(totalXp, splitCount);
+      const gp = parseInt(document.getElementById('dist-gp').value, 10) || 0;
+      const item = (document.getElementById('dist-item').value || '').trim();
+      const target = document.getElementById('dist-target').value;
+      const hTitle = (document.getElementById('dist-ho-title').value || '').trim();
+      const hText = (document.getElementById('dist-ho-text').value || '').trim();
+
+      const pkt = await GrimorioSync.buildMasterPushPacket({
+        campaignId: activeCamp.id,
+        recipient: target === '*' ? 'all' : target,
+        xp: split.perCharacter,
+        coins: gp > 0 ? { mo: gp } : null,
+        loot: item ? [{ name: item, qty: 1 }] : [],
+        handout: (hTitle || hText) ? { title: hTitle || 'Handout del Master', body: hText } : null
+      });
+      await GrimorioSync.presentPacket(
+        'Pacchetto Distribuzione Pronto',
+        pkt,
+        `${split.perCharacter > 0 ? `<strong>+${split.perCharacter} PE</strong> a testa (totale ${split.total} ÷ ${split.count}, resto ${split.remainder}). ` : ''}Filtrato da <code>sanitizeForPlayers()</code>.`
+      );
+    }
+
+    function updateSplitPreview() {
+      const total = parseInt(document.getElementById('dist-xp')?.value, 10) || 0;
+      const cnt = Math.max(1, parseInt(document.getElementById('dist-split')?.value, 10) || 1);
+      const s = GrimorioDM.splitXp(total, cnt);
+      const out = document.getElementById('dist-xp-preview');
+      if (out) out.textContent = `${s.perCharacter} PE / PG${s.remainder ? ` (resto ${s.remainder})` : ''}`;
+    }
+
+    function renderCampaignPage() {
+      const root = document.getElementById('dm-campaign-root');
+      if (!activeCamp) return;
+
+      root.innerHTML = `
+        <div class="card row-between" style="padding:14px 18px;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+          <div class="row-sm" style="flex-wrap:wrap;gap:10px;align-items:center;">
+            <label for="camp-selector" class="t-label-sm c-muted">CAMPAGNA ATTIVA</label>
+            <select id="camp-selector" class="input-field" style="min-width:220px;" onchange="selectCampaign(this.value)">
+              ${campaigns.map(c => `<option value="${Grimorio.escapeHtml(c.id)}" ${c.id === activeCamp.id ? 'selected' : ''}>${Grimorio.escapeHtml(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <span class="t-body-sm c-muted">
+            PNG: <strong>${campCounts.npcs}</strong> · Incontri: <strong>${campCounts.encounters}</strong> · Note DM: <strong>${campCounts.notes}</strong>
+          </span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+          <!-- Dettagli Campagna -->
+          <div class="card stack-md" style="padding:18px;">
+            <h2 class="t-title-md">Dettagli Campagna</h2>
+            <div>
+              <label class="t-label-sm">Nome</label>
+              <input id="camp-name" type="text" class="input-field" value="${Grimorio.escapeHtml(activeCamp.name || '')}" />
+            </div>
+            <div>
+              <label class="t-label-sm">Dungeon Master</label>
+              <input id="camp-dm" type="text" class="input-field" value="${Grimorio.escapeHtml(activeCamp.dmName || '')}" />
+            </div>
+            <div>
+              <label class="t-label-sm">Descrizione &amp; Ambientazione</label>
+              <textarea id="camp-desc" rows="3" class="textarea-field">${Grimorio.escapeHtml(activeCamp.description || '')}</textarea>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCampaignMeta()">Salva Modifiche</button>
+          </div>
+
+          <!-- Distribuzione PE / Bottino / Handout -->
+          <form class="card stack-md" style="padding:18px;" onsubmit="distributeRewards(event)">
+            <h2 class="t-title-md">Distribuisci PE, Bottino &amp; Handout</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label class="t-label-sm">PE Totali</label>
+                <input id="dist-xp" type="number" min="0" value="0" class="input-field" oninput="updateSplitPreview()" />
+              </div>
+              <div>
+                <label class="t-label-sm">Dividi tra N PG</label>
+                <input id="dist-split" type="number" min="1" value="${Math.max(1, allChars.length)}" class="input-field" oninput="updateSplitPreview()" />
+              </div>
+            </div>
+            <div id="dist-xp-preview" class="t-body-sm c-muted">0 PE / PG</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label class="t-label-sm">Destinatario</label>
+                <select id="dist-target" class="input-field">
+                  <option value="*">Tutti i giocatori</option>
+                  ${allChars.map(c => `<option value="${Grimorio.escapeHtml(c.id)}">${Grimorio.escapeHtml(c.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="t-label-sm">Oro (mo)</label>
+                <input id="dist-gp" type="number" min="0" value="0" class="input-field" />
+              </div>
+            </div>
+            <div>
+              <label class="t-label-sm">Oggetto bottino</label>
+              <input id="dist-item" type="text" class="input-field" placeholder="es. Spada Lunga +1" />
+            </div>
+            <div>
+              <label class="t-label-sm">Handout (titolo + testo)</label>
+              <input id="dist-ho-title" type="text" class="input-field" placeholder="Titolo handout" style="margin-bottom:6px;" />
+              <textarea id="dist-ho-text" rows="2" class="textarea-field" placeholder="Testo per i giocatori..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Genera Pacchetto Master → Giocatori</button>
+          </form>
+        </div>
+
+        <!-- Registro Sessioni -->
+        <div class="card stack-md" style="padding:18px;margin-top:16px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+            <h2 class="t-title-md">Registro Sessioni (${(activeCamp.sessions || []).length})</h2>
+            <input type="text" class="input-field" style="max-width:260px;" placeholder="Cerca sessione..." value="${Grimorio.escapeHtml(sessSearch)}" oninput="sessSearch=this.value;renderCampaignPage();" />
+          </div>
+          <form onsubmit="addSessionLog(event)" style="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:end;">
+            <div>
+              <label class="t-label-sm">Titolo sessione</label>
+              <input id="sess-title" type="text" class="input-field" placeholder="es. Sessione 4 — La Cripta" required />
+            </div>
+            <div>
+              <label class="t-label-sm">Data</label>
+              <input id="sess-date" type="date" class="input-field" value="${new Date().toISOString().slice(0, 10)}" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Aggiungi</button>
+            <div style="grid-column:1 / -1;">
+              <textarea id="sess-summary" rows="2" class="textarea-field" placeholder="Riepilogo degli eventi principali..."></textarea>
+            </div>
+          </form>
+
+          ${(() => {
+            const sq = sessSearch.toLowerCase().trim();
+            const allSess = (activeCamp.sessions || []).slice().reverse();
+            const filtered = allSess.filter(s => !sq || `${s.title} ${s.date} ${s.summary}`.toLowerCase().includes(sq));
+            const shown = showAllSessions ? filtered : filtered.slice(0, 12);
+            return `
+              <div class="stack-sm">
+                ${shown.map(s => `
+                  <div class="card row-between" style="padding:12px;background:var(--color-surface-container-low);align-items:flex-start;">
+                    <div>
+                      <strong>${Grimorio.escapeHtml(s.title)}</strong> <span class="t-body-sm c-muted">(${Grimorio.escapeHtml(s.date || '')})</span>
+                      <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${Grimorio.escapeHtml(s.summary || '')}</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="deleteSessionLog('${Grimorio.escapeHtml(s.id)}')">Elimina</button>
+                  </div>
+                `).join('') || '<p class="t-body-sm c-muted">Nessuna sessione trovata.</p>'}
+              </div>
+              ${filtered.length > 12 ? `
+                <button type="button" class="btn btn-secondary btn-sm" onclick="showAllSessions=!showAllSessions;renderCampaignPage();">
+                  ${showAllSessions ? 'Mostra solo ultime 12' : `Mostra tutte (${filtered.length})`}
+                </button>
+              ` : ''}
+            `;
+          })()}
+        </div>
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', initCampaignPage);
+  </script>
+</body>
+</html>

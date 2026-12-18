@@ -1,0 +1,502 @@
+/* ==========================================================================
+   GrimorioBattlemap — Tactical SVG Grid, Tokens, Fog-of-War, Walls, AoE & Ruler
+   Shared between Master (full control) and Player (sanitized view + own token).
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'battlemap';
+  const CELL_PX = 44;
+
+  const TERRAINS = {
+    stone:  { name: 'Pietra / Dungeon', bg: '#2c2927', line: 'rgba(255,255,255,0.12)', wall: '#57534e' },
+    tavern: { name: 'Taverna / Legno',  bg: '#3f2a1d', line: 'rgba(255,236,200,0.13)', wall: '#78350f' },
+    forest: { name: 'Foresta / Radura', bg: '#1e3322', line: 'rgba(210,255,215,0.12)', wall: '#365314' },
+    crypt:  { name: 'Cripta / Ombra',   bg: '#1c1926', line: 'rgba(200,190,255,0.12)', wall: '#4c1d95' },
+    sand:   { name: 'Deserto / Arena',  bg: '#59452a', line: 'rgba(255,244,214,0.16)', wall: '#92400e' },
+    parchment: { name: 'Pergamena',     bg: '#e8d7b4', line: 'rgba(92,66,41,0.22)',    wall: '#5c4229' }
+  };
+
+  function cellKey(x, y) { return `${x},${y}`; }
+
+  function createDefaultState(overrides = {}) {
+    return {
+      name: overrides.name || 'Mappa Tattica',
+      cols: Math.max(6, Math.min(30, parseInt(overrides.cols, 10) || 16)),
+      rows: Math.max(6, Math.min(24, parseInt(overrides.rows, 10) || 12)),
+      cellMeters: 1.5,
+      terrain: overrides.terrain && TERRAINS[overrides.terrain] ? overrides.terrain : 'stone',
+      fogEnabled: !!overrides.fogEnabled,
+      revealed: Array.isArray(overrides.revealed) ? [...overrides.revealed] : [],
+      walls: Array.isArray(overrides.walls) ? [...overrides.walls] : [],
+      tokens: Array.isArray(overrides.tokens) ? overrides.tokens.map(t => ({ ...t })) : [],
+      aoe: Array.isArray(overrides.aoe) ? overrides.aoe.map(a => ({ ...a })) : [],
+      playerMoveLocked: !!overrides.playerMoveLocked,
+      updatedAt: overrides.updatedAt || new Date().toISOString()
+    };
+  }
+
+  function normalizeState(raw) {
+    if (!raw || typeof raw !== 'object' || raw.empty) return createDefaultState();
+    return createDefaultState(raw);
+  }
+
+  async function loadState() {
+    if (!window.GrimorioDB || !GrimorioDB.getCampaignValue) return createDefaultState();
+    const rec = await GrimorioDB.getCampaignValue(STORAGE_KEY, { empty: true });
+    return normalizeState(rec);
+  }
+
+  async function saveState(state) {
+    const clean = normalizeState(state);
+    clean.updatedAt = new Date().toISOString();
+    if (window.GrimorioDB && GrimorioDB.setCampaignValue) {
+      await GrimorioDB.setCampaignValue(STORAGE_KEY, clean);
+    }
+    return clean;
+  }
+
+  function initialsOf(name) {
+    const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function hpDescriptor(hp, maxHp) {
+    if (window.GrimorioSync && GrimorioSync.hpToDescriptor) {
+      return GrimorioSync.hpToDescriptor(hp, maxHp);
+    }
+    const pct = (Number(hp) || 0) / Math.max(1, Number(maxHp) || 1);
+    if (pct <= 0) return 'A terra';
+    if (pct <= 0.3) return 'Gravemente ferito';
+    if (pct < 0.85) return 'Ferito';
+    return 'Illeso';
+  }
+
+  // Sync tokens automatically from the Master's combat tracker
+  function syncTokensFromCombat(mapState, combat, allCharacters = []) {
+    const st = normalizeState(mapState);
+    const combatants = (combat && Array.isArray(combat.combatants)) ? combat.combatants : [];
+    const byId = new Map((allCharacters || []).map(c => [c.id, c]));
+    const existingById = new Map(st.tokens.map(t => [t.id, t]));
+    const used = new Set();
+
+    const findFreeCell = (preferRight) => {
+      const startX = preferRight ? Math.max(1, st.cols - 3) : 1;
+      const stepX = preferRight ? -1 : 1;
+      for (let y = 1; y < st.rows; y++) {
+        for (let i = 0; i < st.cols; i++) {
+          const x = (startX + i * stepX + st.cols) % st.cols;
+          const k = cellKey(x, y);
+          if (!used.has(k) && !st.walls.includes(k)) {
+            used.add(k);
+            return { x, y };
+          }
+        }
+      }
+      return { x: 0, y: 0 };
+    };
+
+    const nextTokens = [];
+    combatants.forEach((cb) => {
+      const ch = cb.characterId ? byId.get(cb.characterId) : null;
+      const prev = existingById.get(cb.id);
+      let pos;
+      if (prev && prev.x >= 0 && prev.x < st.cols && prev.y >= 0 && prev.y < st.rows) {
+        pos = { x: prev.x, y: prev.y };
+        used.add(cellKey(pos.x, pos.y));
+      } else {
+        pos = findFreeCell(cb.role !== 'ally');
+      }
+      nextTokens.push({
+        id: cb.id,
+        characterId: cb.characterId || null,
+        name: cb.name || 'Combattente',
+        label: initialsOf(cb.name),
+        role: cb.role === 'ally' ? 'ally' : 'enemy',
+        x: pos.x,
+        y: pos.y,
+        size: prev ? (prev.size || 1) : 1,
+        hp: ch ? ch.vitals.hp : (cb.hp ?? 10),
+        maxHp: ch ? ch.vitals.maxHp : (cb.maxHp ?? 10),
+        conditions: ch ? [...(ch.conditions || [])] : [...(cb.conditions || [])],
+        hidden: !!cb.hidden,
+        hpVisibility: cb.hpVisibility || (cb.role === 'ally' ? 'exact' : 'descriptor')
+      });
+    });
+
+    // Keep any manually placed prop/NPC tokens that are not bound to combatants
+    st.tokens.forEach((t) => {
+      if (t.manual && !nextTokens.some(n => n.id === t.id)) {
+        nextTokens.push({ ...t });
+      }
+    });
+
+    st.tokens = nextTokens;
+    return st;
+  }
+
+  // ---------------- ZERO-LEAK SANITIZER (Master -> Players) ----------------
+  function sanitizeForPlayers(mapState) {
+    const st = normalizeState(mapState);
+    const revealedSet = new Set(st.revealed || []);
+
+    const isCellVisible = (x, y) => !st.fogEnabled || revealedSet.has(cellKey(x, y));
+
+    const visibleWalls = st.fogEnabled
+      ? st.walls.filter(k => revealedSet.has(k))
+      : [...st.walls];
+
+    const visibleTokens = [];
+    st.tokens.forEach((t) => {
+      if (t.hidden) return; // NEVER expose hidden combatants
+      if (st.fogEnabled && t.role !== 'ally' && !isCellVisible(t.x, t.y)) return; // NEVER expose enemies in fog
+      const vis = t.hpVisibility || (t.role === 'ally' ? 'exact' : 'descriptor');
+      const clean = {
+        id: t.id,
+        characterId: t.characterId || null,
+        name: t.name,
+        label: t.label || initialsOf(t.name),
+        role: t.role,
+        x: t.x,
+        y: t.y,
+        size: t.size || 1,
+        conditions: Array.isArray(t.conditions) ? [...t.conditions] : [],
+        hpVisibility: vis
+      };
+      if (vis === 'exact') {
+        clean.hp = t.hp;
+        clean.maxHp = t.maxHp;
+      } else if (vis === 'descriptor') {
+        clean.hpStatus = t.hpStatus || hpDescriptor(t.hp, t.maxHp);
+      }
+      // When vis === 'hidden': no hp or hpStatus at all
+      visibleTokens.push(clean);
+    });
+
+    const visibleAoe = (st.aoe || []).filter(a => !a.hidden);
+
+    return {
+      name: st.name,
+      cols: st.cols,
+      rows: st.rows,
+      cellMeters: st.cellMeters,
+      terrain: st.terrain,
+      fogEnabled: st.fogEnabled,
+      revealed: st.fogEnabled ? [...revealedSet] : [],
+      walls: visibleWalls,
+      tokens: visibleTokens,
+      aoe: visibleAoe.map(a => ({ ...a })),
+      playerMoveLocked: !!st.playerMoveLocked,
+      updatedAt: st.updatedAt
+    };
+  }
+
+  // ---------------- Interactive SVG Renderer ----------------
+  const activePings = []; // { x, y, color, name, expires }
+
+  function addPing(x, y, name = '', color = '#f59e0b') {
+    activePings.push({ x, y, name, color, expires: Date.now() + 3500 });
+    setTimeout(() => {
+      const now = Date.now();
+      for (let i = activePings.length - 1; i >= 0; i--) {
+        if (activePings[i].expires <= now) activePings.splice(i, 1);
+      }
+    }, 3600);
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  /**
+   * Renders an interactive tactical map inside container.
+   * opts: {
+   *   mode: 'master' | 'player',
+   *   tool: 'move' | 'fog-reveal' | 'fog-hide' | 'wall' | 'aoe' | 'ruler' | 'ping',
+   *   aoeConfig: { shape: 'sphere'|'cube'|'cone'|'line', radiusMeters: 6, color: '#ef4444' },
+   *   myCharacterId: string | null,
+   *   activeCombatantId: string | null,
+   *   onChange(nextState),
+   *   onPlayerMove(tokenId, x, y),
+   *   onPing(x, y)
+   * }
+   */
+  function render(container, rawState, opts = {}) {
+    if (!container) return;
+    const state = normalizeState(rawState);
+    const mode = opts.mode === 'master' ? 'master' : 'player';
+    const tool = opts.tool || 'move';
+    const terrain = TERRAINS[state.terrain] || TERRAINS.stone;
+    const width = state.cols * CELL_PX;
+    const height = state.rows * CELL_PX;
+    const revealedSet = new Set(state.revealed || []);
+    const wallSet = new Set(state.walls || []);
+    const now = Date.now();
+
+    // Grid lines
+    let gridLines = '';
+    for (let c = 0; c <= state.cols; c++) {
+      gridLines += `<line x1="${c * CELL_PX}" y1="0" x2="${c * CELL_PX}" y2="${height}" stroke="${terrain.line}" stroke-width="1"/>`;
+    }
+    for (let r = 0; r <= state.rows; r++) {
+      gridLines += `<line x1="0" y1="${r * CELL_PX}" x2="${width}" y2="${r * CELL_PX}" stroke="${terrain.line}" stroke-width="1"/>`;
+    }
+
+    // Walls
+    let wallsSvg = '';
+    wallSet.forEach((k) => {
+      const [wx, wy] = k.split(',').map(Number);
+      if (wx >= 0 && wx < state.cols && wy >= 0 && wy < state.rows) {
+        wallsSvg += `<rect x="${wx * CELL_PX + 2}" y="${wy * CELL_PX + 2}" width="${CELL_PX - 4}" height="${CELL_PX - 4}" rx="5" fill="${terrain.wall}" stroke="rgba(0,0,0,0.45)" stroke-width="1.5"/>`;
+      }
+    });
+
+    // AoE templates
+    let aoeSvg = '';
+    (state.aoe || []).forEach((a) => {
+      const cx = (a.x + 0.5) * CELL_PX;
+      const cy = (a.y + 0.5) * CELL_PX;
+      const cells = Math.max(1, (Number(a.radiusMeters) || 6) / state.cellMeters);
+      const rPx = cells * CELL_PX;
+      const col = a.color || '#ef4444';
+      if (a.shape === 'cube') {
+        const half = rPx / 2;
+        aoeSvg += `<rect x="${cx - half}" y="${cy - half}" width="${rPx}" height="${rPx}" fill="${col}" fill-opacity="0.26" stroke="${col}" stroke-width="2" stroke-dasharray="5 3"/>`;
+      } else if (a.shape === 'line') {
+        aoeSvg += `<rect x="${cx}" y="${cy - CELL_PX * 0.45}" width="${rPx}" height="${CELL_PX * 0.9}" rx="4" fill="${col}" fill-opacity="0.28" stroke="${col}" stroke-width="2"/>`;
+      } else if (a.shape === 'cone') {
+        const halfW = rPx * 0.52;
+        aoeSvg += `<polygon points="${cx},${cy} ${cx + rPx},${cy - halfW} ${cx + rPx},${cy + halfW}" fill="${col}" fill-opacity="0.28" stroke="${col}" stroke-width="2"/>`;
+      } else {
+        aoeSvg += `<circle cx="${cx}" cy="${cy}" r="${rPx}" fill="${col}" fill-opacity="0.25" stroke="${col}" stroke-width="2" stroke-dasharray="6 3"/>`;
+      }
+      if (a.label) {
+        aoeSvg += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" paint-order="stroke" stroke="rgba(0,0,0,0.8)" stroke-width="3">${esc(a.label)}</text>`;
+      }
+    });
+
+    // Fog of war overlay (Master sees translucent dark veil; Player sees opaque fog)
+    let fogSvg = '';
+    if (state.fogEnabled) {
+      const fogFill = mode === 'master' ? 'rgba(8,10,16,0.52)' : '#090b10';
+      for (let y = 0; y < state.rows; y++) {
+        for (let x = 0; x < state.cols; x++) {
+          if (!revealedSet.has(cellKey(x, y))) {
+            fogSvg += `<rect x="${x * CELL_PX}" y="${y * CELL_PX}" width="${CELL_PX}" height="${CELL_PX}" fill="${fogFill}"/>`;
+          }
+        }
+      }
+    }
+
+    // Tokens
+    let tokensSvg = '';
+    state.tokens.forEach((t) => {
+      const cx = (t.x + 0.5) * CELL_PX;
+      const cy = (t.y + 0.5) * CELL_PX;
+      const radius = CELL_PX * 0.39 * Math.min(2, t.size || 1);
+      const isMine = opts.myCharacterId && t.characterId === opts.myCharacterId;
+      const isActive = opts.activeCombatantId && t.id === opts.activeCombatantId;
+      const fill = t.role === 'ally' ? (isMine ? '#2563eb' : '#15803d') : '#991b1b';
+      const stroke = isActive ? '#facc15' : (isMine ? '#93c5fd' : '#f8fafc');
+      const opacity = t.hidden ? 0.55 : 1;
+      const hpPct = (t.hp != null && t.maxHp) ? Math.max(0, Math.min(1, t.hp / Math.max(1, t.maxHp))) : null;
+      const condRing = (t.conditions && t.conditions.length)
+        ? `<circle cx="${cx}" cy="${cy}" r="${radius + 3}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 2"/>`
+        : '';
+      const activeHalo = isActive
+        ? `<circle cx="${cx}" cy="${cy}" r="${radius + 5}" fill="none" stroke="#facc15" stroke-width="2.5" opacity="0.9"/>`
+        : '';
+      const hpBar = hpPct != null
+        ? `<rect x="${cx - 15}" y="${cy + radius - 2}" width="30" height="4" rx="2" fill="rgba(0,0,0,0.75)"/><rect x="${cx - 15}" y="${cy + radius - 2}" width="${Math.round(30 * hpPct)}" height="4" rx="2" fill="${hpPct > 0.5 ? '#22c55e' : hpPct > 0.25 ? '#f59e0b' : '#ef4444'}"/>`
+        : '';
+      const titleTip = `${t.name}${t.hp != null ? ` (${t.hp}/${t.maxHp} PF)` : (t.hpStatus ? ` (${t.hpStatus})` : '')}${t.hidden ? ' [NASCOSTO]' : ''}`;
+      tokensSvg += `
+        <g class="bmap-token" data-token-id="${esc(t.id)}" style="cursor:${tool === 'move' ? 'grab' : 'pointer'};opacity:${opacity};">
+          <title>${esc(titleTip)}</title>
+          ${activeHalo}
+          ${condRing}
+          <circle cx="${cx}" cy="${cy}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.5 : 1.8}"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff" font-family="Red Hat Mono, monospace" pointer-events="none">${esc(t.label || initialsOf(t.name))}</text>
+          ${hpBar}
+        </g>`;
+    });
+
+    // Active pings
+    let pingsSvg = '';
+    activePings.forEach((p) => {
+      if (p.expires <= now) return;
+      const cx = (p.x + 0.5) * CELL_PX;
+      const cy = (p.y + 0.5) * CELL_PX;
+      pingsSvg += `
+        <g pointer-events="none">
+          <circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="${p.color}" stroke-width="3" opacity="0.9"/>
+          <circle cx="${cx}" cy="${cy}" r="9" fill="${p.color}" opacity="0.45"/>
+          ${p.name ? `<text x="${cx}" y="${cy - 20}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" paint-order="stroke" stroke="#000" stroke-width="3">${esc(p.name)}</text>` : ''}
+        </g>`;
+    });
+
+    container.innerHTML = `
+      <div class="bmap-stage-wrap">
+        <svg class="bmap-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Mappa tattica ${esc(state.name)}">
+          <rect x="0" y="0" width="${width}" height="${height}" fill="${terrain.bg}"/>
+          ${gridLines}
+          ${wallsSvg}
+          ${aoeSvg}
+          ${fogSvg}
+          ${tokensSvg}
+          ${pingsSvg}
+          <g class="bmap-ruler-layer" pointer-events="none"></g>
+        </svg>
+      </div>
+    `;
+
+    const svg = container.querySelector('svg.bmap-svg');
+    if (!svg) return;
+
+    const getCell = (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const sx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * width;
+      const sy = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * height;
+      return {
+        x: Math.max(0, Math.min(state.cols - 1, Math.floor(sx / CELL_PX))),
+        y: Math.max(0, Math.min(state.rows - 1, Math.floor(sy / CELL_PX)))
+      };
+    };
+
+    let draggingTokenId = null;
+    let painting = false;
+    let rulerStart = null;
+
+    const applyBrush = (cell) => {
+      const k = cellKey(cell.x, cell.y);
+      let mutated = false;
+      if (tool === 'fog-reveal') {
+        if (!state.revealed.includes(k)) { state.revealed.push(k); mutated = true; }
+      } else if (tool === 'fog-hide') {
+        const idx = state.revealed.indexOf(k);
+        if (idx >= 0) { state.revealed.splice(idx, 1); mutated = true; }
+      } else if (tool === 'wall') {
+        const idx = state.walls.indexOf(k);
+        if (idx >= 0) state.walls.splice(idx, 1);
+        else state.walls.push(k);
+        mutated = true;
+      }
+      if (mutated && typeof opts.onChange === 'function') {
+        opts.onChange(state);
+      }
+    };
+
+    const drawRuler = (a, b) => {
+      const layer = svg.querySelector('.bmap-ruler-layer');
+      if (!layer) return;
+      if (!a || !b) { layer.innerHTML = ''; return; }
+      const x1 = (a.x + 0.5) * CELL_PX, y1 = (a.y + 0.5) * CELL_PX;
+      const x2 = (b.x + 0.5) * CELL_PX, y2 = (b.y + 0.5) * CELL_PX;
+      const squares = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      const meters = (squares * state.cellMeters).toFixed(1).replace('.0', '');
+      const feet = squares * 5;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      layer.innerHTML = `
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#facc15" stroke-width="3" stroke-dasharray="6 4"/>
+        <circle cx="${x1}" cy="${y1}" r="5" fill="#facc15"/>
+        <circle cx="${x2}" cy="${y2}" r="5" fill="#facc15"/>
+        <rect x="${mx - 44}" y="${my - 22}" width="88" height="20" rx="6" fill="rgba(15,23,42,0.9)" stroke="#facc15" stroke-width="1"/>
+        <text x="${mx}" y="${my - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#fef08a" font-family="Red Hat Mono, monospace">${meters} m (${feet} ft)</text>
+      `;
+    };
+
+    svg.addEventListener('pointerdown', (ev) => {
+      const cell = getCell(ev);
+      if (tool === 'ping') {
+        if (typeof opts.onPing === 'function') opts.onPing(cell.x, cell.y);
+        return;
+      }
+      if (tool === 'ruler') {
+        rulerStart = cell;
+        drawRuler(cell, cell);
+        return;
+      }
+      if (mode === 'master' && (tool === 'fog-reveal' || tool === 'fog-hide' || tool === 'wall')) {
+        painting = true;
+        applyBrush(cell);
+        return;
+      }
+      if (mode === 'master' && tool === 'aoe') {
+        const cfg = opts.aoeConfig || {};
+        state.aoe.push({
+          id: `aoe_${Date.now().toString(36)}`,
+          shape: cfg.shape || 'sphere',
+          radiusMeters: Number(cfg.radiusMeters) || 6,
+          color: cfg.color || '#ef4444',
+          label: cfg.label || `${cfg.radiusMeters || 6}m`,
+          x: cell.x,
+          y: cell.y
+        });
+        if (typeof opts.onChange === 'function') opts.onChange(state);
+        return;
+      }
+      if (tool === 'move') {
+        const tokEl = ev.target.closest('.bmap-token');
+        const tok = tokEl ? state.tokens.find(t => t.id === tokEl.dataset.tokenId) : state.tokens.find(t => t.x === cell.x && t.y === cell.y);
+        if (!tok) return;
+        if (mode === 'player') {
+          if (state.playerMoveLocked) {
+            if (window.Grimorio) Grimorio.showToast('Movimento bloccato', 'Il Master ha bloccato il movimento dei token.', 'lock', false);
+            return;
+          }
+          if (!opts.myCharacterId || tok.characterId !== opts.myCharacterId) return;
+        }
+        draggingTokenId = tok.id;
+        try { svg.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
+      }
+    });
+
+    svg.addEventListener('pointermove', (ev) => {
+      const cell = getCell(ev);
+      if (rulerStart) { drawRuler(rulerStart, cell); return; }
+      if (painting && (tool === 'fog-reveal' || tool === 'fog-hide')) {
+        applyBrush(cell);
+      }
+    });
+
+    svg.addEventListener('pointerup', (ev) => {
+      const cell = getCell(ev);
+      if (rulerStart) {
+        drawRuler(rulerStart, cell);
+        rulerStart = null;
+        return;
+      }
+      if (painting) { painting = false; return; }
+      if (draggingTokenId) {
+        const tok = state.tokens.find(t => t.id === draggingTokenId);
+        draggingTokenId = null;
+        if (!tok || (tok.x === cell.x && tok.y === cell.y)) return;
+        if (wallSet.has(cellKey(cell.x, cell.y)) && mode === 'player') return;
+        if (mode === 'master') {
+          tok.x = cell.x;
+          tok.y = cell.y;
+          if (typeof opts.onChange === 'function') opts.onChange(state);
+        } else if (typeof opts.onPlayerMove === 'function') {
+          opts.onPlayerMove(tok.id, cell.x, cell.y);
+        }
+      }
+    });
+  }
+
+  window.GrimorioBattlemap = {
+    TERRAINS,
+    CELL_PX,
+    cellKey,
+    createDefaultState,
+    normalizeState,
+    loadState,
+    saveState,
+    syncTokensFromCombat,
+    sanitizeForPlayers,
+    addPing,
+    render
+  };
+})();

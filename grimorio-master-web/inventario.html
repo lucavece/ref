@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventario ed Equipaggiamento — Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
+  <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/db.js"></script>
+  <script src="../grimorio-core/js/roles.js"></script>
+  <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
+  <script src="../grimorio-core/js/sync.js"></script>
+  <script src="../grimorio-core/js/dm.js"></script>
+  <script src="../grimorio-core/js/realtime.js"></script>
+  <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/grimorio.js"></script>
+  <script src="../grimorio-core/js/live.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-area">
+      <div id="inv-root" class="page-container"></div>
+    </main>
+  </div>
+
+  <!-- Coins Modal -->
+  <div id="coins-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('coins-modal')">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="coins-modal-title">
+      <div class="row-between">
+        <h2 id="coins-modal-title" class="t-headline-md c-surface">Modifica Borsello Monete</h2>
+        <button type="button" onclick="closeModal('coins-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="coins-form" class="stack-md">
+        <div class="form-grid-3">
+          <div class="stack-xs">
+            <label for="c-mo" class="t-label-sm c-muted">ORO (MO)</label>
+            <input id="c-mo" type="number" min="0" class="input-field t-mono-md">
+          </div>
+          <div class="stack-xs">
+            <label for="c-ma" class="t-label-sm c-muted">ARGENTO (MA)</label>
+            <input id="c-ma" type="number" min="0" class="input-field t-mono-md">
+          </div>
+          <div class="stack-xs">
+            <label for="c-mr" class="t-label-sm c-muted">RAME (MR)</label>
+            <input id="c-mr" type="number" min="0" class="input-field t-mono-md">
+          </div>
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('coins-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva Monete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Item CRUD Modal -->
+  <div id="item-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('item-modal')">
+    <div class="modal-panel modal-panel-lg" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+      <div class="row-between">
+        <h2 id="item-modal-title" class="t-headline-md c-surface">Nuovo Oggetto</h2>
+        <button type="button" onclick="closeModal('item-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="item-form" class="stack-md">
+        <input type="hidden" id="it-id">
+        <div class="row-wrap">
+          <span class="t-label-sm c-muted">PRESET 5E:</span>
+          <button type="button" onclick="applyItemPreset('pozione')" class="chip-filter">Pozione Guarigione</button>
+          <button type="button" onclick="applyItemPreset('pozione_sup')" class="chip-filter">Pozione Superiore</button>
+          <button type="button" onclick="applyItemPreset('torcia')" class="chip-filter">Torcia</button>
+          <button type="button" onclick="applyItemPreset('razioni')" class="chip-filter">Razioni (5g)</button>
+          <button type="button" onclick="applyItemPreset('corda')" class="chip-filter">Corda 15m</button>
+        </div>
+        <div class="form-grid-3">
+          <div class="stack-xs" style="grid-column:span 2;">
+            <label for="it-name" class="t-label-sm c-muted">NOME OGGETTO *</label>
+            <input id="it-name" type="text" required placeholder="Es. Spada Corta, Pozione di Guarigione..." class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="it-cat" class="t-label-sm c-muted">CATEGORIA</label>
+            <select id="it-cat" class="input-field">
+              <option value="combattimento">Armi &amp; Armature</option>
+              <option value="consumabile">Pozioni &amp; Consumabili</option>
+              <option value="magico">Oggetti Magici</option>
+              <option value="zaino">Zaino &amp; Varie</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-4">
+          <div class="stack-xs">
+            <label for="it-qty" class="t-label-sm c-muted">QUANTITÀ</label>
+            <input id="it-qty" type="number" min="1" value="1" class="input-field t-mono-md">
+          </div>
+          <div class="stack-xs">
+            <label for="it-weight" class="t-label-sm c-muted">PESO UNIT. (kg)</label>
+            <input id="it-weight" type="number" min="0" step="0.1" value="0.5" class="input-field t-mono-md">
+          </div>
+          <div class="stack-xs">
+            <label for="it-value" class="t-label-sm c-muted">VALORE</label>
+            <input id="it-value" type="text" placeholder="Es. 50 MO" class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="it-rarity" class="t-label-sm c-muted">RARITÀ</label>
+            <input id="it-rarity" type="text" placeholder="Comune / Raro" class="input-field">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="it-props" class="t-label-sm c-muted">PROPRIETÀ</label>
+            <input id="it-props" type="text" placeholder="Es. Versatile (1d10), +2 CA..." class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="it-formula" class="t-label-sm c-muted">FORMULA EFFETTO (opz.)</label>
+            <input id="it-formula" type="text" placeholder="Es. 2d4 + 2 PF (per pozioni)" class="input-field t-mono-md">
+          </div>
+        </div>
+        <div class="row-wrap">
+          <label class="check-row t-body-sm c-surface">
+            <input type="checkbox" id="it-equipped">
+            <span>Equipaggiato</span>
+          </label>
+          <label class="check-row t-body-sm c-surface">
+            <input type="checkbox" id="it-magic">
+            <span>Oggetto Magico</span>
+          </label>
+          <label class="check-row t-body-sm c-surface">
+            <input type="checkbox" id="it-attune-req">
+            <span>Richiede Sintonia</span>
+          </label>
+        </div>
+        <div class="stack-xs">
+          <label for="it-desc" class="t-label-sm c-muted">DESCRIZIONE</label>
+          <textarea id="it-desc" rows="2" placeholder="Dettagli o effetti dell'oggetto..." class="textarea-field"></textarea>
+        </div>
+        <div class="stack-xs">
+          <label for="it-notes" class="t-label-sm c-muted">NOTE DI CAMPAGNA (opz.)</label>
+          <input id="it-notes" type="text" placeholder="Dove è stato trovato o annotazioni..." class="input-field">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('item-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva Oggetto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let char = null;
+    let selectedItemId = null;
+    let currentFilter = 'tutti';
+
+    function closeModal(id) {
+      document.getElementById(id).hidden = true;
+    }
+
+    function formatKg(val) {
+      const n = Math.round((parseFloat(val) || 0) * 10) / 10;
+      return n % 1 === 0 ? `${n} kg` : `${n.toFixed(1).replace('.', ',')} kg`;
+    }
+
+    async function persist() {
+      char = await GrimorioDB.saveCharacter(char);
+    }
+
+    async function initPage() {
+      const [, activeChar] = await Promise.all([
+        Grimorio.renderSidebar('inventario', {
+          onCharacterChange: (next) => {
+            char = next;
+            selectedItemId = char?.inventory?.[0]?.id || null;
+            renderPage();
+            Grimorio.animateTabSwap(document.getElementById('inv-root'));
+          }
+        }),
+        GrimorioDB.getActiveCharacter()
+      ]);
+      char = activeChar;
+      selectedItemId = char?.inventory?.[0]?.id || null;
+      renderPage();
+    }
+
+    function renderPage() {
+      const root = document.getElementById('inv-root');
+      if (!char) {
+        document.title = 'Inventario ed Equipaggiamento — Grimorio';
+        Grimorio.renderNoCharacterState(root, () => initPage());
+        return;
+      }
+
+      document.title = `Inventario — ${char.name} | Grimorio`;
+      const totalMo = char.coins.mo + char.coins.ma / 10 + char.coins.mr / 100;
+      const totalKg = Math.round(char.inventory.reduce((s, it) => s + (parseFloat(it.unitWeight) || 0) * (parseInt(it.qty, 10) || 1), 0) * 10) / 10;
+      const maxKg = Grimorio.rules.carryCapacityKg(char);
+      const wPct = maxKg > 0 ? Math.min(100, Math.round((totalKg / maxKg) * 100)) : 0;
+      const attunedItems = char.inventory.filter(i => i.attuned);
+      const equippedCount = char.inventory.filter(i => i.equipped).length;
+      const prevSearch = document.getElementById('item-search')?.value || '';
+
+      root.innerHTML = `
+        <header class="card card-elevated page-header">
+          <div class="header-identity">
+            <img src="${Grimorio.characterPortraitSrc(char)}" alt="${Grimorio.escapeHtml(char.name)}" class="portrait">
+            <div class="header-meta">
+              <div class="header-title-row">
+                <h1 class="t-headline-lg c-surface">Inventario ed Equipaggiamento</h1>
+                <span class="pill pill-primary-soft t-mono-sm">${Grimorio.escapeHtml(char.name)} • Liv. ${char.level}</span>
+              </div>
+              <p class="t-body-md c-muted">
+                Armi, armature, oggetti magici in sintonia e borsello del personaggio
+              </p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" onclick="Grimorio.printPage('inventario')" class="btn btn-secondary" title="Stampa inventario ed equipaggiamento con lo stile selezionato">
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Stampa Inventario</span>
+            </button>
+            <button type="button" onclick="openItemModal()" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              <span>Nuovo Oggetto</span>
+            </button>
+            <button type="button" onclick="openCoinsModal()" class="btn btn-secondary">
+              <span class="material-symbols-outlined" aria-hidden="true">monetization_on</span>
+              <span>Modifica Monete</span>
+            </button>
+          </div>
+        </header>
+
+        <section aria-label="Riepilogo borsello e carico" class="grid-metrics-4">
+          <article class="card card-between">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">BORSELLO MONETE</span>
+              <div class="row-xs">
+                <button type="button" onclick="addGold(-5)" class="t-label-sm c-muted" title="-5 MO">-5</button>
+                <span class="c-muted">•</span>
+                <button type="button" onclick="addGold(5)" class="t-label-sm c-primary" title="+5 MO">+5 MO</button>
+              </div>
+            </div>
+            <div class="row-wrap" style="align-items:baseline;gap:12px;">
+              <span class="t-mono-lg c-tertiary">${char.coins.mo} MO</span>
+              <span class="t-mono-md c-muted">${char.coins.ma} MA</span>
+              <span class="t-mono-md c-muted">${char.coins.mr} MR</span>
+            </div>
+            <div class="t-body-sm c-muted">Valore stimato: <strong class="t-mono-sm c-surface">${totalMo.toFixed(2).replace('.', ',')} MO</strong></div>
+          </article>
+
+          <article class="card card-between">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">CAPACITÀ DI CARICO</span>
+              <span class="t-mono-sm ${wPct > 75 ? 'c-error' : wPct > 50 ? 'c-warning' : 'c-success'}">${wPct > 75 ? 'Sovraccarico' : wPct > 50 ? 'Appesantito' : 'Normale'}</span>
+            </div>
+            <div class="row-xs" style="align-items:baseline;">
+              <span class="t-mono-lg c-surface">${totalKg % 1 === 0 ? totalKg : totalKg.toFixed(1).replace('.', ',')}</span>
+              <span class="t-mono-md c-muted">/ ${maxKg} kg</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${wPct > 75 ? 'danger' : wPct > 50 ? 'warning' : 'primary'}" style="width:${wPct}%;"></div>
+            </div>
+          </article>
+
+          <article class="card card-between">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">SINTONIA MAGICA</span>
+              <span class="t-mono-md c-primary">${attunedItems.length} / 3</span>
+            </div>
+            <div class="row-sm">
+              ${[0, 1, 2].map(i => `<span class="attune-dot${i < attunedItems.length ? ' active' : ''}"></span>`).join('')}
+              <span class="t-body-sm c-muted" style="margin-left:4px;">${3 - attunedItems.length} ${3 - attunedItems.length === 1 ? 'slot libero' : 'slot liberi'}</span>
+            </div>
+            <div class="t-body-sm c-muted">${attunedItems.length ? Grimorio.escapeHtml(attunedItems.map(i => i.name).join(', ')) : 'Nessun oggetto in sintonia'}</div>
+          </article>
+
+          <article class="card card-between">
+            <div class="row-between">
+              <span class="t-label-sm c-muted">ASSETTO ATTUALE</span>
+              <span class="material-symbols-outlined icon-fill c-primary" aria-hidden="true">shield</span>
+            </div>
+            <div class="t-mono-lg c-surface">CA ${char.vitals.ac}</div>
+            <div class="t-body-sm c-muted">${equippedCount} ${equippedCount === 1 ? 'oggetto equipaggiato' : 'oggetti equipaggiati'}</div>
+          </article>
+        </section>
+
+        <section aria-label="Filtri inventario" class="card filter-bar">
+          <div class="search-wrap">
+            <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+            <input id="item-search" type="text" value="${Grimorio.escapeHtml(prevSearch)}" oninput="renderListAndInspector()" placeholder="Cerca arma, armatura, pozione o oggetto..." class="input-field input-search">
+          </div>
+          <div class="row-wrap" role="group" aria-label="Filtra per categoria">
+            ${[
+              { k: 'tutti', l: 'Tutti' },
+              { k: 'equipaggiato', l: 'Equipaggiati' },
+              { k: 'combattimento', l: 'Armi & Armature' },
+              { k: 'consumabile', l: 'Pozioni' },
+              { k: 'magico', l: 'Oggetti Magici' }
+            ].map(f => `<button type="button" data-item-filter="${f.k}" onclick="setItemFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+          </div>
+        </section>
+
+        <div class="grid-master-detail">
+          <div class="col-lg-7 stack-md" id="items-list"></div>
+          <aside class="col-lg-5 sticky-inspector card card-elevated stack-lg" id="item-inspector" aria-label="Dettaglio oggetto"></aside>
+        </div>
+      `;
+
+      renderListAndInspector();
+    }
+
+    function renderListAndInspector() {
+      const q = (document.getElementById('item-search')?.value || '').toLowerCase().trim();
+      const filtered = char.inventory.filter(it => {
+        const txt = `${it.name} ${it.props} ${it.description} ${it.rarity}`.toLowerCase();
+        const matchQ = !q || txt.includes(q);
+        let matchF = true;
+        if (currentFilter === 'equipaggiato') matchF = !!it.equipped;
+        else if (currentFilter === 'combattimento') matchF = it.category === 'combattimento';
+        else if (currentFilter === 'consumabile') matchF = it.category === 'consumabile';
+        else if (currentFilter === 'magico') matchF = !!it.magic || it.category === 'magico';
+        return matchQ && matchF;
+      });
+
+      const listEl = document.getElementById('items-list');
+      if (!char.inventory.length) {
+        listEl.innerHTML = `
+          <div class="card empty-state stack-sm" style="align-items:center;">
+            <p class="t-body-md">Lo zaino di ${Grimorio.escapeHtml(char.name)} è vuoto.</p>
+            <button type="button" onclick="openItemModal()" class="btn btn-primary btn-sm">+ Aggiungi il primo Oggetto</button>
+          </div>
+        `;
+      } else if (!filtered.length) {
+        listEl.innerHTML = '<div class="card empty-state t-body-md">Nessun oggetto corrisponde ai filtri selezionati.</div>';
+      } else {
+        if (!filtered.some(i => i.id === selectedItemId)) selectedItemId = filtered[0].id;
+        listEl.innerHTML = filtered.map(it => {
+          const badge = it.attuned
+            ? '<span class="pill pill-sm pill-warning t-label-sm">Sintonia</span>'
+            : it.equipped
+              ? '<span class="pill pill-sm pill-success t-label-sm">Equipaggiato</span>'
+              : it.qty > 1
+                ? `<span class="tag tag-primary-soft t-mono-sm">×${it.qty}</span>`
+                : '<span class="tag tag-neutral t-label-sm">Zaino</span>';
+          return `
+            <article role="button" tabindex="0" onclick="selectItem('${it.id}')" class="card card-selectable stack-sm${it.id === selectedItemId ? ' selected' : ''}">
+              <header class="row-between">
+                <div class="row-wrap">
+                  ${badge}
+                  <h2 class="t-title-lg c-surface">${Grimorio.escapeHtml(it.name)}</h2>
+                  ${it.qty > 1 && (it.equipped || it.attuned) ? `<span class="tag tag-primary-soft t-mono-sm">×${it.qty}</span>` : ''}
+                </div>
+                <span class="t-mono-sm c-muted" style="white-space:nowrap;">${formatKg((parseFloat(it.unitWeight) || 0) * (parseInt(it.qty, 10) || 1))}</span>
+              </header>
+              <p class="t-body-md c-muted">${Grimorio.escapeHtml([it.props, it.description].filter(Boolean).join(' • ') || 'Oggetto in inventario')}</p>
+            </article>
+          `;
+        }).join('');
+      }
+
+      const insp = document.getElementById('item-inspector');
+      const it = char.inventory.find(x => x.id === selectedItemId);
+      if (!it) {
+        insp.innerHTML = '<div class="empty-state t-body-md">Seleziona o crea un oggetto per gestirne quantità, equipaggiamento e sintonia.</div>';
+        return;
+      }
+
+      const catNames = { combattimento: 'ARMI & ARMATURE', consumabile: 'CONSUMABILE', magico: 'OGGETTO MAGICO', zaino: 'EQUIPAGGIAMENTO' };
+      insp.innerHTML = `
+        <header class="stack-xs inspector-header">
+          <div class="row-between">
+            <span class="t-label-sm c-primary">${catNames[it.category] || 'OGGETTO'}${it.rarity ? ` • ${Grimorio.escapeHtml(it.rarity.toUpperCase())}` : ''}</span>
+            <div class="row-xs">
+              <button type="button" onclick="openItemModal('${it.id}')" class="icon-btn-sm" title="Modifica oggetto">
+                <span class="material-symbols-outlined" style="font-size:17px">edit</span>
+              </button>
+              <button type="button" onclick="deleteItem('${it.id}')" class="icon-btn-sm icon-btn-danger" title="Elimina oggetto">
+                <span class="material-symbols-outlined" style="font-size:17px">delete</span>
+              </button>
+            </div>
+          </div>
+          <h2 class="t-headline-lg c-surface">${Grimorio.escapeHtml(it.name)}</h2>
+        </header>
+
+        <dl class="sub-panel dl-grid-2">
+          <div>
+            <dt class="t-label-sm c-muted">PESO TOTALE</dt>
+            <dd class="t-mono-md c-surface" style="margin-top:4px;">${formatKg((parseFloat(it.unitWeight) || 0) * (parseInt(it.qty, 10) || 1))}</dd>
+          </div>
+          <div>
+            <dt class="t-label-sm c-muted">VALORE</dt>
+            <dd class="t-mono-md c-tertiary" style="margin-top:4px;">${Grimorio.escapeHtml(it.value || '—')}</dd>
+          </div>
+          <div>
+            <dt class="t-label-sm c-muted">PROPRIETÀ</dt>
+            <dd class="t-body-md c-surface" style="margin-top:4px;">${Grimorio.escapeHtml(it.props || '—')}</dd>
+          </div>
+          <div>
+            <dt class="t-label-sm c-muted">QUANTITÀ</dt>
+            <dd class="row-xs" style="margin-top:4px;">
+              <button type="button" onclick="adjustQty('${it.id}', -1)" class="btn-icon-sq btn-icon-sq-sm btn-danger-soft" aria-label="Diminuisci quantità">
+                <span class="material-symbols-outlined" style="font-size:15px">remove</span>
+              </button>
+              <span class="t-mono-md c-surface" style="min-width:28px;text-align:center;">${it.qty}</span>
+              <button type="button" onclick="adjustQty('${it.id}', 1)" class="btn-icon-sq btn-icon-sq-sm btn-success-soft" aria-label="Aumenta quantità">
+                <span class="material-symbols-outlined" style="font-size:15px">add</span>
+              </button>
+            </dd>
+          </div>
+        </dl>
+
+        <div class="stack-sm">
+          ${it.description ? `<p class="t-body-md c-surface" style="line-height:1.6;">${Grimorio.escapeHtml(it.description)}</p>` : ''}
+          ${it.notes ? `
+            <div class="sub-panel">
+              <div class="t-label-sm c-primary" style="margin-bottom:4px;">NOTE DI CAMPAGNA</div>
+              <p class="t-body-sm c-muted">${Grimorio.escapeHtml(it.notes)}</p>
+            </div>
+          ` : ''}
+        </div>
+
+        <footer class="stack-sm">
+          ${it.category === 'consumabile' ? `
+            <button type="button" onclick="useConsumable('${it.id}')" class="btn btn-primary btn-full">
+              <span class="material-symbols-outlined" aria-hidden="true">local_drink</span>
+              <span>Usa ${Grimorio.escapeHtml(it.name)}${it.formula ? ` (${Grimorio.escapeHtml(it.formula)})` : ''}</span>
+            </button>
+          ` : `
+            <button type="button" onclick="toggleEquip('${it.id}')" class="btn btn-primary btn-full">
+              <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
+              <span>${it.equipped ? 'Riponi nello Zaino' : 'Equipaggia Oggetto'}</span>
+            </button>
+          `}
+          ${it.requiresAttunement ? `
+            <button type="button" onclick="toggleAttune('${it.id}')" class="btn btn-secondary btn-full">
+              <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              <span>${it.attuned ? 'Interrompi Sintonia' : 'Entra in Sintonia'}</span>
+            </button>
+          ` : ''}
+        </footer>
+      `;
+    }
+
+    function selectItem(id) {
+      selectedItemId = id;
+      renderListAndInspector();
+    }
+
+    function setItemFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('[data-item-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.itemFilter === f));
+      });
+      renderListAndInspector();
+      Grimorio.animateTabSwap(document.getElementById('items-list'));
+    }
+
+    async function addGold(delta) {
+      char.coins.mo = Math.max(0, (parseInt(char.coins.mo, 10) || 0) + delta);
+      Grimorio.sfx.coin();
+      await persist();
+      renderPage();
+    }
+
+    function applyItemPreset(kind) {
+      const presets = {
+        pozione: { name: 'Pozione di Guarigione', cat: 'consumabile', qty: 1, w: 0.2, val: '50 MO', rar: 'Comune', props: 'Azione', formula: '2d4 + 2 PF', desc: 'Recupera 2d4 + 2 Punti Ferita quando bevuta.' },
+        pozione_sup: { name: 'Pozione di Guarigione Superiore', cat: 'consumabile', qty: 1, w: 0.2, val: '150 MO', rar: 'Non Comune', props: 'Azione', formula: '4d4 + 4 PF', desc: 'Recupera 4d4 + 4 Punti Ferita quando bevuta.' },
+        torcia: { name: 'Torcia', cat: 'zaino', qty: 5, w: 0.5, val: '1 MR', rar: 'Comune', props: 'Luce 6m / 12m (1 ora)', formula: '', desc: 'Illumina con luce intensa entro 6 metri e fioca per altri 6 metri.' },
+        razioni: { name: 'Razioni da Viaggio', cat: 'zaino', qty: 5, w: 1, val: '5 MA', rar: 'Comune', props: '1 giorno per razione', formula: '', desc: 'Cibo secco adatto a lunghi viaggi.' },
+        corda: { name: 'Corda di Canapa (15 m)', cat: 'zaino', qty: 1, w: 4.5, val: '1 MO', rar: 'Comune', props: '2 PF • CD 17 FOR per spezzare', formula: '', desc: 'Corda robusta da avventuriero.' }
+      };
+      const p = presets[kind];
+      if (!p) return;
+      document.getElementById('it-name').value = p.name;
+      document.getElementById('it-cat').value = p.cat;
+      document.getElementById('it-qty').value = p.qty;
+      document.getElementById('it-weight').value = p.w;
+      document.getElementById('it-value').value = p.val;
+      document.getElementById('it-rarity').value = p.rar;
+      document.getElementById('it-props').value = p.props;
+      document.getElementById('it-formula').value = p.formula;
+      document.getElementById('it-desc').value = p.desc;
+    }
+
+    function openCoinsModal() {
+      document.getElementById('c-mo').value = char.coins.mo || 0;
+      document.getElementById('c-ma').value = char.coins.ma || 0;
+      document.getElementById('c-mr').value = char.coins.mr || 0;
+      document.getElementById('coins-modal').hidden = false;
+    }
+
+    document.getElementById('coins-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      char.coins = {
+        mo: Math.max(0, parseInt(document.getElementById('c-mo').value, 10) || 0),
+        ma: Math.max(0, parseInt(document.getElementById('c-ma').value, 10) || 0),
+        mr: Math.max(0, parseInt(document.getElementById('c-mr').value, 10) || 0)
+      };
+      await persist();
+      closeModal('coins-modal');
+      renderPage();
+      Grimorio.sfx.coin();
+      Grimorio.showToast('Borsello Aggiornato', `${char.coins.mo} MO • ${char.coins.ma} MA • ${char.coins.mr} MR`, 'monetization_on', false);
+    });
+
+    function openItemModal(itemId = null) {
+      const it = itemId ? char.inventory.find(x => x.id === itemId) : null;
+      document.getElementById('item-modal-title').textContent = it ? 'Modifica Oggetto' : 'Nuovo Oggetto';
+      document.getElementById('it-id').value = it ? it.id : '';
+      document.getElementById('it-name').value = it ? it.name : '';
+      document.getElementById('it-cat').value = it ? it.category : 'combattimento';
+      document.getElementById('it-qty').value = it ? it.qty : 1;
+      document.getElementById('it-weight').value = it ? it.unitWeight : 0.5;
+      document.getElementById('it-value').value = it ? it.value : '';
+      document.getElementById('it-rarity').value = it ? it.rarity : 'Comune';
+      document.getElementById('it-props').value = it ? it.props : '';
+      document.getElementById('it-formula').value = it ? it.formula : '';
+      document.getElementById('it-equipped').checked = it ? !!it.equipped : false;
+      document.getElementById('it-magic').checked = it ? !!it.magic : false;
+      document.getElementById('it-attune-req').checked = it ? !!it.requiresAttunement : false;
+      document.getElementById('it-desc').value = it ? it.description : '';
+      document.getElementById('it-notes').value = it ? it.notes : '';
+      document.getElementById('item-modal').hidden = false;
+      document.getElementById('it-name').focus();
+    }
+
+    document.getElementById('item-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('it-id').value || GrimorioDB.uid('it');
+      const existing = char.inventory.find(x => x.id === id);
+      const entry = {
+        id,
+        name: document.getElementById('it-name').value.trim(),
+        category: document.getElementById('it-cat').value,
+        qty: Math.max(1, parseInt(document.getElementById('it-qty').value, 10) || 1),
+        unitWeight: Math.max(0, parseFloat(document.getElementById('it-weight').value) || 0),
+        value: document.getElementById('it-value').value.trim(),
+        rarity: document.getElementById('it-rarity').value.trim(),
+        props: document.getElementById('it-props').value.trim(),
+        formula: document.getElementById('it-formula').value.trim(),
+        equipped: document.getElementById('it-equipped').checked,
+        magic: document.getElementById('it-magic').checked || document.getElementById('it-cat').value === 'magico',
+        requiresAttunement: document.getElementById('it-attune-req').checked,
+        attuned: existing ? (existing.attuned && document.getElementById('it-attune-req').checked) : false,
+        description: document.getElementById('it-desc').value.trim(),
+        notes: document.getElementById('it-notes').value.trim()
+      };
+      const idx = char.inventory.findIndex(x => x.id === id);
+      if (idx >= 0) char.inventory[idx] = entry;
+      else char.inventory.push(entry);
+      selectedItemId = id;
+      await persist();
+      closeModal('item-modal');
+      renderPage();
+    });
+
+    async function deleteItem(id) {
+      char.inventory = char.inventory.filter(x => x.id !== id);
+      if (selectedItemId === id) selectedItemId = char.inventory[0]?.id || null;
+      await persist();
+      renderPage();
+    }
+
+    async function adjustQty(id, delta) {
+      const it = char.inventory.find(x => x.id === id);
+      if (!it) return;
+      it.qty = Math.max(0, (parseInt(it.qty, 10) || 1) + delta);
+      if (it.qty === 0) {
+        char.inventory = char.inventory.filter(x => x.id !== id);
+        selectedItemId = char.inventory[0]?.id || null;
+      }
+      await persist();
+      renderPage();
+    }
+
+    async function toggleEquip(id) {
+      const it = char.inventory.find(x => x.id === id);
+      if (!it) return;
+      it.equipped = !it.equipped;
+      await persist();
+      renderPage();
+      Grimorio.showToast('Inventario', `${it.name}: ${it.equipped ? 'Equipaggiato' : 'Riposto nello zaino'}`, 'backpack', false);
+    }
+
+    async function toggleAttune(id) {
+      const it = char.inventory.find(x => x.id === id);
+      if (!it) return;
+      if (!it.attuned) {
+        const count = char.inventory.filter(x => x.attuned).length;
+        if (count >= 3) {
+          Grimorio.showToast('Sintonia Piena', 'Hai già 3 oggetti magici in sintonia', 'warning', false);
+          return;
+        }
+      }
+      it.attuned = !it.attuned;
+      await persist();
+      renderPage();
+      Grimorio.showToast('Sintonia Magica', `${it.name}: ${it.attuned ? 'Sintonia attiva' : 'Interrotta'}`, 'auto_awesome', false);
+    }
+
+    async function useConsumable(id) {
+      const it = char.inventory.find(x => x.id === id);
+      if (!it || it.qty <= 0) return;
+      it.qty -= 1;
+      if (it.formula && /\d+\s*d\s*\d+/i.test(it.formula)) {
+        const res = Grimorio.rollDiceExpression(it.name, it.formula);
+        if (res && /pf|guarig|cura|heal/i.test(`${it.name} ${it.formula}`)) {
+          char.vitals.hp = Math.min(char.vitals.maxHp, char.vitals.hp + res.total);
+        }
+      } else {
+        Grimorio.showToast('Oggetto Usato', `${it.name} consumato`, 'local_drink', false);
+      }
+      if (it.qty === 0) {
+        char.inventory = char.inventory.filter(x => x.id !== id);
+        selectedItemId = char.inventory[0]?.id || null;
+      }
+      await persist();
+      renderPage();
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

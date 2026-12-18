@@ -42,7 +42,12 @@
     return { cur: c.hp, max: c.maxHp, ac: c.ac };
   }
 
-  async function saveCombat() { combat = await GrimorioDB.saveCombatState(combat); }
+  async function saveCombat() {
+    combat = await GrimorioDB.saveCombatState(combat);
+    if (window.GrimorioLive && window.GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioLive.publishCombat(combat, allCharacters);
+    }
+  }
 
   async function mount(container) {
     rootEl = container;

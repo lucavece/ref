@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Costruttore Incontri 5e — Il Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
+  <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/db.js"></script>
+  <script src="../grimorio-core/js/roles.js"></script>
+  <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
+  <script src="../grimorio-core/js/sync.js"></script>
+  <script src="../grimorio-core/js/dm.js"></script>
+  <script src="../grimorio-core/js/realtime.js"></script>
+  <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/grimorio.js"></script>
+  <script src="../grimorio-core/js/live.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-area">
+      <div class="page-container">
+        <header class="card card-elevated page-header">
+          <div>
+            <div class="t-label-sm c-muted">CONSOLE DUNGEON MASTER · REGOLE D&amp;D 5E</div>
+            <h1 class="t-display-sm">Costruttore di Incontri</h1>
+          </div>
+          <div class="row-sm">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.printPage('dm-incontro')">Stampa Incontri</button>
+          </div>
+        </header>
+
+        <div id="enc-root"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let monsters = [];
+    let encounters = [];
+    let chars = [];
+    let partyLevels = [3, 3, 3, 3];
+    let draftName = 'Nuovo Incontro';
+    let draftMonsters = []; // [{ monsterId, qty }]
+    let activeCampId = '';
+    let showAllCampaigns = false;
+    let encSearch = '';
+    let encDiffFilter = 'tutte';
+    let showAllEncounters = false;
+
+    async function initEncPage() {
+      await Grimorio.renderSidebar('dm-incontri', { allowedRoles: ['master'] });
+      await GrimorioDM.ensureDefaultMonsters();
+      await loadEncData();
+    }
+
+    async function loadEncData() {
+      [monsters, encounters, chars, activeCampId] = await Promise.all([
+        GrimorioDB.getDmRecordsByType('monster'),
+        GrimorioDB.getDmRecordsByType('encounter'),
+        GrimorioDB.getAllCharacters(),
+        GrimorioDB.getActiveCampaignId()
+      ]);
+      if (chars.length) {
+        partyLevels = chars.map(c => Math.max(1, Math.min(20, parseInt(c.level, 10) || 1)));
+      }
+      renderEncPage();
+    }
+
+    function addMonsterToDraft(monId) {
+      const ex = draftMonsters.find(x => x.monsterId === monId);
+      if (ex) ex.qty += 1;
+      else draftMonsters.push({ monsterId: monId, qty: 1 });
+      renderEncPage();
+    }
+
+    function changeDraftQty(monId, delta) {
+      const idx = draftMonsters.findIndex(x => x.monsterId === monId);
+      if (idx < 0) return;
+      draftMonsters[idx].qty += delta;
+      if (draftMonsters[idx].qty <= 0) draftMonsters.splice(idx, 1);
+      renderEncPage();
+    }
+
+    function updatePartyLevelsStr(val) {
+      const parsed = val.split(/[,;\s]+/).map(x => parseInt(x, 10)).filter(n => !isNaN(n) && n >= 1 && n <= 20);
+      if (parsed.length) partyLevels = parsed;
+      renderEncPage();
+    }
+
+    async function saveCurrentEncounter() {
+      if (!draftMonsters.length) {
+        Grimorio.showToast('Incontro vuoto', 'Aggiungi almeno un mostro', 'info', false);
+        return;
+      }
+      const monMap = new Map(monsters.map(m => [m.id, m]));
+      const evalRes = GrimorioDM.evaluateEncounterDifficulty(partyLevels, draftMonsters.map(d => ({
+        qty: d.qty,
+        xp: (monMap.get(d.monsterId) || {}).xp || 0
+      })));
+      const rec = {
+        id: 'enc_' + Date.now().toString(36),
+        type: 'encounter',
+        campaignId: await GrimorioDB.getActiveCampaignId(),
+        name: (draftName || '').trim() || 'Incontro senza nome',
+        monsters: draftMonsters.map(d => {
+          const m = monMap.get(d.monsterId) || {};
+          return { monsterId: d.monsterId, name: m.name || 'Mostro', qty: d.qty, xp: m.xp || 0, ac: m.ac || 10, hp: m.hp || 10, cr: m.cr || '—' };
+        }),
+        baseXp: evalRes.baseXp,
+        adjustedXp: evalRes.adjustedXp,
+        difficultyLabel: evalRes.difficultyLabel,
+        createdAt: new Date().toISOString()
+      };
+      await GrimorioDB.saveDmRecord(rec);
+      Grimorio.showToast('Incontro salvato', `${rec.name} (${rec.difficultyLabel})`, 'check_circle', false);
+      await loadEncData();
+    }
+
+    async function launchEncounter(encId) {
+      const enc = encounters.find(e => e.id === encId);
+      const list = enc ? enc.monsters : draftMonsters.map(d => {
+        const m = monsters.find(x => x.id === d.monsterId) || {};
+        return { monsterId: d.monsterId, name: m.name || 'Mostro', qty: d.qty, ac: m.ac || 10, hp: m.hp || 10, stats: m.stats, legendaryMax: m.legendaryMax || 0 };
+      });
+      if (!list.length) return;
+
+      const combat = await GrimorioDB.getCombatState();
+      combat.encounterName = enc ? enc.name : draftName;
+      combat.round = 1;
+      combat.turnIndex = 0;
+
+      const combatants = [];
+      // Aggiungi i PG del party
+      chars.forEach(c => {
+        const initVal = 10 + Grimorio.rules.initiativeMod(c);
+        combatants.push({
+          id: 'cb_pg_' + c.id,
+          name: c.name,
+          role: 'ally',
+          kind: 'pg',
+          characterId: c.id,
+          init: initVal,
+          initiative: initVal,
+          hp: c.vitals ? c.vitals.hp : 10,
+          maxHp: c.vitals ? c.vitals.maxHp : 10,
+          ac: c.vitals ? c.vitals.ac : 10,
+          conditions: Array.isArray(c.conditions) ? c.conditions.slice() : [],
+          hidden: false,
+          hpVisibility: 'exact',
+          conditionDurations: {},
+          legendaryMax: 0,
+          legendaryUsed: 0,
+          reactionUsed: false
+        });
+      });
+
+      // Aggiungi mostri con tiro iniziativa di gruppo per tipo
+      list.forEach(item => {
+        const full = monsters.find(m => m.id === item.monsterId) || item;
+        const dexMod = full.stats ? GrimorioDM.statMod(full.stats.dex) : 0;
+        const groupInit = Math.floor(Math.random() * 20) + 1 + dexMod;
+        for (let i = 1; i <= (item.qty || 1); i++) {
+          combatants.push({
+            id: 'cb_mon_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            name: (item.qty || 1) > 1 ? `${full.name} #${i}` : full.name,
+            role: 'enemy',
+            kind: 'mostro',
+            statblockId: full.id || '',
+            init: groupInit,
+            initiative: groupInit,
+            hp: full.hp || 10,
+            maxHp: full.hp || 10,
+            ac: full.ac || 10,
+            conditions: [],
+            hidden: false,
+            hpVisibility: 'descriptor',
+            conditionDurations: {},
+            legendaryMax: full.legendaryMax || 0,
+            legendaryUsed: 0,
+            reactionUsed: false
+          });
+        }
+      });
+
+      combatants.sort((a, b) => (b.init || 0) - (a.init || 0));
+      combat.activeTurn = 0;
+      combat.combatants = combatants;
+      await GrimorioDB.saveCombatState(combat);
+      window.location.href = 'combattimento.html';
+    }
+
+    async function deleteEncounter(id) {
+      await GrimorioDB.deleteDmRecord(id);
+      await loadEncData();
+    }
+
+    function renderEncPage() {
+      const root = document.getElementById('enc-root');
+      const monMap = new Map(monsters.map(m => [m.id, m]));
+      const evalRes = GrimorioDM.evaluateEncounterDifficulty(partyLevels, draftMonsters.map(d => ({
+        qty: d.qty,
+        xp: (monMap.get(d.monsterId) || {}).xp || 0
+      })));
+
+      root.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+          <!-- Selettore Mostri -->
+          <div class="card stack-md" style="padding:18px;">
+            <h2 class="t-title-md">Aggiungi Mostri dal Bestiario</h2>
+            <div class="stack-xs" style="max-height:420px;overflow-y:auto;">
+              ${monsters.map(m => `
+                <div class="row-between" style="padding:8px 10px;border-radius:8px;background:var(--color-surface-container-low);">
+                  <div>
+                    <strong>${Grimorio.escapeHtml(m.name)}</strong>
+                    <span class="t-body-sm c-muted"> · GS ${Grimorio.escapeHtml(m.cr || '—')} · ${m.xp || 0} PE · CA ${m.ac} · PF ${m.hp}</span>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="addMonsterToDraft('${Grimorio.escapeHtml(m.id)}')">+ Aggiungi</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Calcolatore Difficoltà 5e -->
+          <div class="card stack-md" style="padding:18px;">
+            <div class="row-between">
+              <h2 class="t-title-md">Incontro Corrente</h2>
+              <span class="diff-badge ${evalRes.difficultyClass}">${Grimorio.escapeHtml(evalRes.difficultyLabel)}</span>
+            </div>
+
+            <div>
+              <label class="t-label-sm">Nome Incontro</label>
+              <input type="text" class="input-field" value="${Grimorio.escapeHtml(draftName)}" oninput="draftName=this.value" />
+            </div>
+
+            <div>
+              <label class="t-label-sm">Livelli del Party (separati da virgola)</label>
+              <input type="text" class="input-field" value="${partyLevels.join(', ')}" onchange="updatePartyLevelsStr(this.value)" />
+              <div class="t-body-sm c-muted" style="margin-top:4px;">
+                Soglie Party (${evalRes.partyCount} PG): Facile ${evalRes.thresholds.easy} · Medio ${evalRes.thresholds.medium} · Difficile ${evalRes.thresholds.hard} · Letale ${evalRes.thresholds.deadly} PE
+              </div>
+            </div>
+
+            <div class="stack-xs">
+              ${draftMonsters.map(d => {
+                const m = monMap.get(d.monsterId) || { name: 'Mostro', xp: 0 };
+                return `
+                  <div class="row-between" style="padding:8px 10px;border-radius:8px;background:var(--color-surface-container-low);">
+                    <div><strong>${d.qty}× ${Grimorio.escapeHtml(m.name)}</strong> <span class="t-body-sm c-muted">(${d.qty * (m.xp || 0)} PE)</span></div>
+                    <div class="row-xs">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="changeDraftQty('${Grimorio.escapeHtml(d.monsterId)}', -1)">-</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="changeDraftQty('${Grimorio.escapeHtml(d.monsterId)}', 1)">+</button>
+                    </div>
+                  </div>
+                `;
+              }).join('') || '<p class="t-body-sm c-muted">Seleziona dei mostri a sinistra per calcolare la difficoltà.</p>'}
+            </div>
+
+            <div class="card" style="padding:12px;background:var(--color-surface-container-low);">
+              <div class="row-between"><span>Mostri totali:</span><strong>${evalRes.monsterCount} (moltiplicatore ×${evalRes.multiplier})</strong></div>
+              <div class="row-between"><span>PE Base (ricompensa):</span><strong>${evalRes.baseXp} PE</strong></div>
+              <div class="row-between"><span>PE Adattati (difficoltà):</span><strong>${evalRes.adjustedXp} PE</strong></div>
+            </div>
+
+            <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="saveCurrentEncounter()">Salva Incontro</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="launchEncounter()">⚔️ Avvia nel Tracker Iniziativa</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Incontri Salvati -->
+        <div class="card stack-md" style="padding:18px;margin-top:16px;">
+          ${(() => {
+            const q = encSearch.toLowerCase().trim();
+            const filtered = encounters.filter(enc => {
+              const campOk = showAllCampaigns || !enc.campaignId || !activeCampId || enc.campaignId === activeCampId;
+              const diffOk = encDiffFilter === 'tutte' || (enc.difficultyLabel || '') === encDiffFilter;
+              const qOk = !q || `${enc.name} ${(enc.monsters || []).map(x => x.name).join(' ')}`.toLowerCase().includes(q);
+              return campOk && diffOk && qOk;
+            }).slice().reverse();
+            const shown = showAllEncounters ? filtered : filtered.slice(0, 12);
+            return `
+              <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+                <h2 class="t-title-md">Incontri Salvati (${filtered.length})</h2>
+                <div class="row-sm" style="flex-wrap:wrap;gap:8px;align-items:center;">
+                  <input type="text" class="input-field" style="max-width:220px;" placeholder="Cerca incontro o mostro..." value="${Grimorio.escapeHtml(encSearch)}" oninput="encSearch=this.value;renderEncPage();" />
+                  <select class="input-field" style="width:auto;" onchange="encDiffFilter=this.value;renderEncPage();">
+                    ${['tutte','Banale','Facile','Medio','Difficile','Letale'].map(d => `<option value="${d}" ${encDiffFilter === d ? 'selected' : ''}>${d === 'tutte' ? 'Tutte le difficoltà' : d}</option>`).join('')}
+                  </select>
+                  <label class="row-xs t-body-sm" style="cursor:pointer;"><input type="checkbox" ${showAllCampaigns ? 'checked' : ''} onchange="showAllCampaigns=this.checked;renderEncPage();" /> Tutte</label>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+                ${shown.map(enc => `
+                  <div class="card stack-xs" style="padding:14px;background:var(--color-surface-container-low);">
+                    <div class="row-between">
+                      <strong>${Grimorio.escapeHtml(enc.name)}</strong>
+                      <span class="badge">${Grimorio.escapeHtml(enc.difficultyLabel || '')}</span>
+                    </div>
+                    <div class="t-body-sm c-muted">${(enc.monsters || []).map(x => `${x.qty}× ${x.name}`).join(', ')}</div>
+                    <div class="t-body-sm">${enc.baseXp || 0} PE base · ${enc.adjustedXp || 0} PE adattati</div>
+                    <div class="row-sm" style="margin-top:6px;">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="launchEncounter('${Grimorio.escapeHtml(enc.id)}')">Avvia</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="deleteEncounter('${Grimorio.escapeHtml(enc.id)}')">Elimina</button>
+                    </div>
+                  </div>
+                `).join('') || '<p class="t-body-sm c-muted">Nessun incontro trovato.</p>'}
+              </div>
+              ${filtered.length > 12 ? `
+                <button type="button" class="btn btn-secondary btn-sm" onclick="showAllEncounters=!showAllEncounters;renderEncPage();">
+                  ${showAllEncounters ? 'Mostra solo ultimi 12' : `Mostra tutti (${filtered.length})`}
+                </button>
+              ` : ''}
+            `;
+          })()}
+        </div>
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', initEncPage);
+  </script>
+</body>
+</html>

@@ -8,6 +8,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.view.HapticFeedbackConstants
@@ -30,6 +33,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import java.io.File
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 class MainActivity : AppCompatActivity() {
 
@@ -106,7 +111,8 @@ class MainActivity : AppCompatActivity() {
                 displayZoomControls = false
                 setSupportZoom(false)
                 mediaPlaybackRequiresUserGesture = false
-                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                // Allow ws:// LAN WebSocket connections from https://appassets.androidplatform.net
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             }
 
             addJavascriptInterface(GrimorioAndroidBridge(), "AndroidBridge")
@@ -318,6 +324,52 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isAndroidApp(): Boolean = true
+
+        @JavascriptInterface
+        fun getAppFlavorRole(): String = BuildConfig.APP_ROLE
+
+        @JavascriptInterface
+        fun getLocalIpAddress(): String {
+            return try {
+                val ifaces = NetworkInterface.getNetworkInterfaces()
+                while (ifaces != null && ifaces.hasMoreElements()) {
+                    val iface = ifaces.nextElement()
+                    if (!iface.isUp || iface.isLoopback) continue
+                    val addrs = iface.inetAddresses
+                    while (addrs.hasMoreElements()) {
+                        val addr = addrs.nextElement()
+                        if (!addr.isLoopbackAddress && addr is Inet4Address) {
+                            return addr.hostAddress ?: ""
+                        }
+                    }
+                }
+                ""
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun vibrate(ms: Long) {
+            runOnUiThread {
+                try {
+                    val duration = ms.coerceIn(20L, 600L)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                        vm.defaultVibrator.vibrate(VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            v.vibrate(VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE))
+                        } else {
+                            @Suppress("DEPRECATION")
+                            v.vibrate(duration)
+                        }
+                    }
+                } catch (_: Exception) { /* ignore */ }
+            }
+        }
 
         @JavascriptInterface
         fun exportJson(filename: String, jsonContent: String) {

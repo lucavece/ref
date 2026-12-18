@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tavolo Live — Grimorio Player</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
+  <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/db.js"></script>
+  <script src="../grimorio-core/js/roles.js"></script>
+  <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
+  <script src="../grimorio-core/js/sync.js"></script>
+  <script src="../grimorio-core/js/realtime.js"></script>
+  <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/grimorio.js"></script>
+  <script src="../grimorio-core/js/live.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-area">
+      <div class="page-container">
+        <header class="card card-elevated page-header">
+          <div>
+            <div class="t-label-sm c-muted">GRIMORIO PLAYER · BATTAGLIA &amp; TAVOLO CONDIVISO</div>
+            <h1 class="t-display-sm">Tavolo Live</h1>
+          </div>
+          <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openConnectModal()">
+              <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">wifi</span>
+              <span>Stanza Live</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.toggleDrawer()">
+              <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">forum</span>
+              <span>Feed &amp; Chat</span>
+            </button>
+            <button type="button" id="table-mode-btn" class="btn btn-secondary btn-sm" onclick="toggleTableMode()">
+              <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">fullscreen</span>
+              <span>Al tavolo</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="quickSendToMaster()">
+              <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">upload</span>
+              <span>Sync Offline</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="session-root"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let turnEconomy = { action: false, bonus: false, reaction: false, movement: false };
+    let playerMapTool = 'move'; // 'move' | 'ruler' | 'ping'
+
+    async function initSessionPage() {
+      await Grimorio.renderSidebar('sessione', {
+        allowedRoles: ['player'],
+        onCharacterChange: async (ch) => {
+          if (ch && window.GrimorioRealtime) {
+            GrimorioRealtime.updateIdentity({ name: ch.name, characterId: ch.id });
+            GrimorioLive.pushMyVitals(ch);
+          }
+          await renderSessionView();
+        }
+      });
+      await renderSessionView();
+      window.addEventListener('grimorio:live-update', () => renderSessionView());
+    }
+
+    function toggleTableMode() {
+      const active = document.body.classList.toggle('table-mode');
+      const btn = document.getElementById('table-mode-btn');
+      if (btn) {
+        btn.innerHTML = active
+          ? '<span class="material-symbols-outlined" style="font-size:18px">fullscreen_exit</span><span>Esci</span>'
+          : '<span class="material-symbols-outlined" style="font-size:18px">fullscreen</span><span>Al tavolo</span>';
+      }
+    }
+
+    function toggleEconomy(key) {
+      turnEconomy[key] = !turnEconomy[key];
+      renderSessionView();
+    }
+
+    function resetEconomy() {
+      turnEconomy = { action: false, bonus: false, reaction: false, movement: false };
+      renderSessionView();
+    }
+
+    function setPlayerMapTool(t) {
+      playerMapTool = t;
+      renderSessionView();
+    }
+
+    async function quickDeltaHp(delta) {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (!c) return;
+      const res = Grimorio.applyHpChange(c, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
+      const saved = await GrimorioDB.saveCharacter(c);
+      await GrimorioLive.pushMyVitals(saved);
+      if (res.concentrationDC && Grimorio.openConcentrationPrompt) {
+        Grimorio.openConcentrationPrompt(saved, res.concentrationDC, async () => {
+          await GrimorioLive.pushMyVitals();
+          renderSessionView();
+        });
+      }
+      await renderSessionView();
+    }
+
+    async function quickSendToMaster() {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (!c) return;
+      if (GrimorioRealtime.isConnected()) {
+        const clean = GrimorioSync.sanitizeCharacterForMaster(c, { mode: 'full' });
+        GrimorioRealtime.send('char:full', { character: clean }, 'master');
+        await GrimorioLive.pushMyVitals(c);
+        Grimorio.showToast('Scheda inviata live', `${c.name} sincronizzato con il Master (note private escluse).`, 'sync', false);
+        return;
+      }
+      c.syncVersion = (parseInt(c.syncVersion, 10) || 0) + 1;
+      await GrimorioDB.saveCharacter(c);
+      const pkt = await GrimorioSync.buildPlayerSyncPacket(c);
+      await GrimorioSync.presentPacket(
+        `Invia ${c.name} al Master`,
+        pkt,
+        `Pacchetto v${c.syncVersion} pronto (note private e diario privato esclusi).`
+      );
+    }
+
+    async function announceRoll(label, mod) {
+      const res = Grimorio.rollD20(label, mod);
+      const c = await GrimorioDB.getActiveCharacter();
+      const text = `🎲 ${c ? c.name : 'Giocatore'} — ${label}: ${res && res.total != null ? res.total : ''}`;
+      if (!GrimorioRealtime.isConnected()) {
+        try { if (navigator.clipboard) await navigator.clipboard.writeText(text); } catch {}
+        Grimorio.showToast('Tiro dichiarato', `${text} (copiato)`, 'campaign', false);
+      }
+    }
+
+    async function openMyLevelUp() {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (c) GrimorioLive.openLevelUpWizard(c, () => renderSessionView());
+    }
+
+    async function renderSessionView() {
+      const root = document.getElementById('session-root');
+      const [char, pubEnc] = await Promise.all([
+        GrimorioDB.getActiveCharacter(),
+        GrimorioDB.getPublicEncounterState()
+      ]);
+
+      if (!char) {
+        Grimorio.renderNoCharacterState(root, () => renderSessionView());
+        return;
+      }
+
+      const online = GrimorioRealtime.isConnected();
+      const sess = GrimorioRealtime.getSession();
+      const liveSt = GrimorioLive.getState();
+      const combatants = (pubEnc && Array.isArray(pubEnc.combatants)) ? pubEnc.combatants : [];
+      const turnIdx = pubEnc ? (pubEnc.activeTurn ?? pubEnc.turnIndex ?? 0) : 0;
+      const activeCombatant = combatants[turnIdx] || null;
+      const nextCombatant = combatants.length > 1 ? combatants[(turnIdx + 1) % combatants.length] : null;
+      const matchesMe = (cb) => cb && (cb.characterId === char.id || (cb.name || '').toLowerCase() === (char.name || '').toLowerCase());
+      const isMyTurn = matchesMe(activeCombatant);
+      const isOnDeck = !isMyTurn && matchesMe(nextCombatant);
+
+      const curHp = char.vitals ? char.vitals.hp : 0;
+      const maxHp = char.vitals ? char.vitals.maxHp : 1;
+      const tempHp = char.vitals ? (char.vitals.tempHp || 0) : 0;
+      const ac = char.vitals ? char.vitals.ac : 10;
+      const initMod = Grimorio.rules.initiativeMod(char);
+      const inbox = Array.isArray(char.inbox) ? char.inbox : [];
+      const canLevelUp = char.level < 20 && (parseInt(char.xp, 10) || 0) >= (parseInt(char.xpNext, 10) || 300);
+      const esc = Grimorio.escapeHtml;
+
+      root.innerHTML = `
+        ${!online ? `
+          <div class="v3-hub-banner" role="region" aria-label="Connessione tavolo live">
+            <div>
+              <strong>Non sei connesso a una stanza live</strong>
+              <div class="t-body-sm c-muted">Chiedi al Master il codice stanza (es. <code>GRM-ABCD</code>) o il QR per battaglie e mappa in tempo reale.</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openConnectModal()">Entra al Tavolo</button>
+          </div>
+        ` : `
+          <div class="sub-panel row-between" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+            <div class="row-sm">
+              <span class="live-dot online"></span>
+              <span class="t-body-sm">Connesso alla stanza <strong class="t-mono-sm">${esc(sess.room)}</strong> (${sess.transport === 'local' ? 'stesso browser' : 'WebSocket'})</span>
+            </div>
+            <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Chiedi Riposo Breve</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Lungo')">Chiedi Riposo Lungo</button>
+            </div>
+          </div>
+        `}
+
+        ${canLevelUp ? `
+          <div class="levelup-banner">
+            <div>
+              <strong>🌟 Pronto per il Livello ${char.level + 1}!</strong>
+              <div class="t-body-sm c-muted">Hai ${char.xp} PE (soglia ${char.xpNext} PE). Avvia il Level-Up guidato per aggiornare PF, competenza e privilegi.</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openMyLevelUp()">Avanza al Liv. ${char.level + 1}</button>
+          </div>
+        ` : ''}
+
+        ${isMyTurn ? `
+          <div class="turn-yours-banner" style="margin-bottom:16px;" role="status" aria-live="polite">
+            <span>⚔️ È IL TUO TURNO, ${esc(char.name)}!</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetEconomy()">Nuovo turno</button>
+          </div>
+        ` : (isOnDeck ? `
+          <div class="sub-panel row-between" style="margin-bottom:14px;border:1px solid var(--color-accent);" role="status">
+            <span>⏳ <strong>Preparati!</strong> Tocca a te subito dopo ${esc(activeCombatant.name)}.</span>
+          </div>
+        ` : '')}
+
+        <div class="live-grid-2">
+          <!-- Pannello Rapido PG -->
+          <div class="card" style="padding:18px;">
+            <div class="row-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="t-title-md">${esc(char.name)}</div>
+                <div class="t-body-sm c-muted">${esc(char.className || '')} Liv. ${char.level} · CA ${ac}</div>
+              </div>
+              <div class="row-sm" style="gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Iniziativa', ${initMod})">
+                  Init (${Grimorio.rules.formatSigned(initMod)})
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openMyLevelUp()" title="Level-up guidato">Liv. +1</button>
+              </div>
+            </div>
+
+            <div class="row-between" style="padding:12px;border-radius:10px;background:var(--color-surface-container-low);margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="t-label-sm c-muted">PUNTI FERITA</div>
+                <div class="t-display-sm">${curHp} / ${maxHp} ${tempHp > 0 ? `<span class="badge">+${tempHp} temp</span>` : ''}</div>
+              </div>
+              <div class="row-sm">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="quickDeltaHp(-5)">-5</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="quickDeltaHp(-1)">-1</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="quickDeltaHp(1)">+1</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="quickDeltaHp(5)">+5</button>
+              </div>
+            </div>
+
+            <div class="t-label-sm c-muted" style="margin-bottom:6px;">ECONOMIA DEL TURNO</div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">
+              ${[
+                ['action', 'Azione'],
+                ['bonus', 'Azione Bonus'],
+                ['reaction', 'Reazione'],
+                ['movement', 'Movimento']
+              ].map(([k, lbl]) => `
+                <button type="button" class="btn ${turnEconomy[k] ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${turnEconomy[k]}" onclick="toggleEconomy('${k}')">
+                  ${turnEconomy[k] ? '✓ ' : ''}${lbl}
+                </button>
+              `).join('')}
+            </div>
+
+            ${(char.conditions && char.conditions.length) ? `
+              <div class="t-label-sm c-muted" style="margin-bottom:6px;">CONDIZIONI ATTIVE</div>
+              <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+                ${char.conditions.map(cond => `<button type="button" class="badge" onclick="Grimorio.openConditionInfo('${esc(cond)}')">${esc(cond)}</button>`).join('')}
+              </div>
+            ` : ''}
+
+            <div class="t-label-sm c-muted" style="margin-bottom:6px;">TIRI RAPIDI AL TAVOLO</div>
+            <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Percezione', ${Grimorio.rules.skillMod(char, 'percezione')})">Percezione ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'percezione'))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Furtività', ${Grimorio.rules.skillMod(char, 'furtivita')})">Furtività ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'furtivita'))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Destrezza', ${Grimorio.rules.saveMod(char, 'des')})">TS DES ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'des'))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Costituzione', ${Grimorio.rules.saveMod(char, 'cos')})">TS COS ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'cos'))}</button>
+            </div>
+          </div>
+
+          <!-- Ordine di Iniziativa Live dal Master -->
+          <div class="card" style="padding:18px;">
+            <div class="row-between" style="margin-bottom:10px;">
+              <div>
+                <div class="t-title-md">${esc((pubEnc && pubEnc.encounterName) || 'Nessuno scontro attivo')}</div>
+                <div class="t-body-sm c-muted">
+                  ${pubEnc && pubEnc.updatedAt ? `Round ${pubEnc.round || 1} · Aggiornato ${Grimorio.formatRelativeDate(pubEnc.updatedAt)}` : 'Appena il Master avvia un incontro, l\'iniziativa apparirà qui in tempo reale.'}
+                </div>
+              </div>
+            </div>
+            ${combatants.length ? `
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${combatants.map((cb, idx) => {
+                  const isTurn = idx === turnIdx;
+                  const hpLabel = cb.hp != null ? `${cb.hp}/${cb.maxHp || '?'} PF` : (cb.hpStatus || cb.hpDescriptor || '—');
+                  return `
+                    <div class="row-between" style="padding:10px 12px;border-radius:10px;border:1px solid ${isTurn ? 'var(--color-primary)' : 'var(--color-outline-variant)'};background:${isTurn ? 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-container-low))' : 'var(--color-surface-container-low)'};">
+                      <div>
+                        <strong>${isTurn ? '▶ ' : ''}${esc(cb.name)}</strong>
+                        <span class="t-body-sm c-muted" style="margin-left:6px;">Init ${cb.init ?? cb.initiative ?? '—'}</span>
+                        ${(cb.conditions && cb.conditions.length) ? `<div class="t-body-sm c-muted">${cb.conditions.map(x => esc(x)).join(', ')}</div>` : ''}
+                      </div>
+                      <span class="badge">${esc(hpLabel)}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p class="t-body-sm c-muted">In attesa di uno scontro dal Dungeon Master (o importa un pacchetto in Sync Offline).</p>`}
+          </div>
+        </div>
+
+        <!-- Mappa Tattica Condivisa (Vista Filtrata Giocatore) -->
+        ${liveSt.liveMap ? `
+          <section class="card" style="padding:18px;margin-top:16px;" aria-label="Mappa tattica condivisa">
+            <div class="row-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="t-label-sm c-muted">MAPPA TATTICA DEL MASTER · ${liveSt.liveMap.playerMoveLocked ? 'MOVIMENTO BLOCCATO' : 'PUOI MUOVERE IL TUO TOKEN'}</div>
+                <h2 class="t-title-md">${esc(liveSt.liveMap.name || 'Campo di Battaglia')}</h2>
+              </div>
+              <div class="bmap-toolbar" style="margin-bottom:0;">
+                <button type="button" class="btn ${playerMapTool==='move'?'btn-primary':'btn-secondary'} btn-sm" onclick="setPlayerMapTool('move')">Sposta mio PG</button>
+                <button type="button" class="btn ${playerMapTool==='ruler'?'btn-primary':'btn-secondary'} btn-sm" onclick="setPlayerMapTool('ruler')">Righello</button>
+                <button type="button" class="btn ${playerMapTool==='ping'?'btn-primary':'btn-secondary'} btn-sm" onclick="setPlayerMapTool('ping')">Ping</button>
+              </div>
+            </div>
+            <div id="player-bmap-host"></div>
+          </section>
+        ` : ''}
+
+        <!-- Handout ricevuti dal Master -->
+        ${inbox.length ? `
+          <div class="card non-table-only" style="padding:18px;margin-top:16px;">
+            <h2 class="t-title-md" style="margin-bottom:10px;">Handout &amp; Messaggi dal Master (${inbox.length})</h2>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+              ${inbox.map(h => `
+                <div class="card" style="padding:12px;background:var(--color-surface-container-low);">
+                  <div class="t-title-sm">${esc(h.title || 'Handout')}</div>
+                  <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${esc(h.body || h.text || '')}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      if (liveSt.liveMap && window.GrimorioBattlemap) {
+        const host = document.getElementById('player-bmap-host');
+        if (host) {
+          GrimorioBattlemap.render(host, liveSt.liveMap, {
+            mode: 'player',
+            tool: playerMapTool,
+            myCharacterId: char.id,
+            activeCombatantId: activeCombatant ? activeCombatant.id : null,
+            onPlayerMove: (tokId, x, y) => GrimorioLive.requestTokenMove(tokId, x, y),
+            onPing: (x, y) => GrimorioLive.sendMapPing(x, y)
+          });
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initSessionPage);
+  </script>
+</body>
+</html>

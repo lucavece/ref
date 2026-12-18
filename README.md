@@ -1,45 +1,34 @@
-# Il Grimorio — D&D 5e (Web App & Android App)
+# Il Grimorio v3 — D&D 5e (Split Master / Player & Tavolo Condiviso Live)
 
-Struttura ordinata del progetto:
+Struttura del monorepo:
 
 ```text
 ref/
-├── grimorio-web/          # 🌐 Web App Desktop/Browser (apri index.html)
-│   ├── index.html         # Punto di ingresso — Scheda Personaggio
-│   ├── incantesimi.html   # Magia & Slot
-│   ├── inventario.html    # Zaino, Peso & Monete
-│   ├── diario.html        # Diario di Sessione (pubblico + privato)
-│   ├── sessione.html      # Giocatore: Vista Sessione & Modalità Al Tavolo
-│   ├── sync.html          # Centro Sincronizzazione Offline (QR / Codice / File)
-│   ├── archivio.html      # Backup JSON & Archivio Schede
-│   ├── dm-campagna.html   # Master: Campagne, Sessioni & Distribuzione Ricompense
-│   ├── party.html         # Master: Dashboard Party & Freschezza Sync
-│   ├── dm-incontri.html   # Master: Costruttore Incontri 5e
-│   ├── dm-bestiario.html  # Master: Bestiario SRD & PNG Segreti
-│   ├── combattimento.html # Master: Tracker Iniziativa, AoE & Condizioni
-│   ├── dm-note.html       # Master: Note Segrete, Tabelle Casuali & Timer
-│   ├── css/               # Fogli di stile (6 temi fantasy + stampa A4)
-│   └── js/                # Motore DB v2, Ruoli/PIN, Sync, DM 5e, QR SVG
-│
-├── grimorio-android/      # 📱 App Android nativa (Kotlin + WebView/PWA)
-│   └── app/src/main/      # MainActivity.kt, AndroidManifest.xml, assets/www/
-│
-├── backups/               # 💾 Database JSON pronti da importare in Archivio
-│   ├── campagna prova.json                 # Campagna simulata 1 anno (52 sessioni, v2)
-│   └── grimorio-backup-2026-12-10 (1).json # Backup originale retrocompatibile (v1)
-│
-├── docs/                  # 📚 Design System e Prompt generati
-│   ├── grimorio_design_system.md
-│   └── prompts/
-│       ├── PROMPT_UPGRADE_GRIMORIO.md
-│       ├── PROMPT_MASTER_GIOCATORI.md
-│       ├── PROMPT_SIMULAZIONE_CAMPAGNA_QA.md
-│       └── PROMPT_FIX_POST_SIMULAZIONE.md
-│
+├── grimorio-core/         # 🧩 Core condiviso (DB, Ruoli, Sync GRM1:, Realtime WS/BC, Mappa Tattica, Live UI, 6 Temi)
+├── grimorio-server/       # 📡 Server WebSocket + HTTP zero-dipendenze (LAN / Cloud, protocollo grimorio-rt-v1)
+├── grimorio-master-web/   # 👑 Web App dedicata al Dungeon Master (Regia Live, Battaglia & Mappa, Party, Bestiario, Note)
+├── grimorio-player-web/   # ⚔️ Web App dedicata al Giocatore (Scheda PG, Tavolo Live, Magia, Zaino, Diario, Level-Up)
+├── grimorio-web/          # 🌐 Hub di avvio / Versione classica retrocompatibile
+├── grimorio-android/      # 📱 App Android nativa con 2 productFlavors:
+│                          #    - master -> com.grimorio.app.master ("Grimorio Master")
+│                          #    - player -> com.grimorio.app.player ("Grimorio Player")
+├── backups/               # 💾 Database JSON v1/v2 pronti da importare
+├── docs/                  # 📚 Design System & Suite di Prompt (incluso PROMPT_SPLIT_REALTIME_GRIMORIO.md)
 └── design-reference/      # 🎨 Mockup HTML iniziali di riferimento
 ```
 
-## Avvio rapido
-- **Web App**: apri `grimorio-web/index.html` nel browser.
-- **App Android**: apri la cartella `grimorio-android/` in Android Studio per compilare l'APK/AAB (oppure servi `grimorio-android/app/src/main/assets/www/` come PWA).
-- **Importa la campagna di prova**: entra in *Modalità Master* → **Backup & Schede** → **Importa JSON** e seleziona `backups/campagna prova.json`.
+## Avvio rapido (Web + LAN)
+1. **Con server LAN condiviso** (richiede Node.js 18+, zero `npm install`):
+   ```bash
+   node grimorio-server/server.js
+   ```
+   Apri l'indirizzo stampato a console (es. `http://localhost:8765/`):
+   - **Master**: `/grimorio-master-web/index.html` → clicca **Apri Stanza Live** per generare codice `GRM-XXXX` e QR.
+   - **Giocatori**: `/grimorio-player-web/sessione.html` (o app Android *Grimorio Player*) → entra con codice o QR.
+2. **Senza server (stesso PC / test doppio monitor)**: apri `grimorio-master-web/index.html` e `grimorio-player-web/sessione.html` in due schede del browser e scegli la modalità **Locale stesso browser (`BroadcastChannel`)**.
+3. **100% Offline**: in entrambe le app resta sempre disponibile il centro **Sync Offline** (`GRM1:` / QR / `.grimorio-pkt.json`).
+
+## Compilazione Android (2 APK distinti)
+Apri `grimorio-android/` in Android Studio e compila i due flavor:
+- `assembleMasterDebug` / `assembleMasterRelease` → **Grimorio Master** (`com.grimorio.app.master`)
+- `assemblePlayerDebug` / `assemblePlayerRelease` → **Grimorio Player** (`com.grimorio.app.player`)

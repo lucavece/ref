@@ -489,7 +489,20 @@
       }
       const ch = await GrimorioDB.getActiveCharacter();
       if (ch && (pkt.recipient === 'all' || pkt.recipient === ch.id)) {
-        let changed = false;
+        const res = await applyMasterPayload(ch, p);
+        if (res.changed) summary = `Aggiornamenti del Master applicati a ${ch.name}`;
+      }
+    }
+
+    markPacketApplied(pkt.checksum);
+    await GrimorioDB.deleteInboxPacket(pkt.id);
+    return { ok: true, summary, packet: pkt };
+  }
+
+  // Shared by offline master-push packets and live `loot:push` events
+  async function applyMasterPayload(ch, p) {
+    p = p || {};
+    let changed = false;
         if (p.xp > 0) { ch.xp = (parseInt(ch.xp, 10) || 0) + p.xp; changed = true; }
         if (p.coins) {
           ch.coins.mo = (ch.coins.mo || 0) + (parseInt(p.coins.mo, 10) || 0);
@@ -544,17 +557,11 @@
         }
         if (changed) {
           await GrimorioDB.saveCharacter(ch);
-          summary = `Aggiornamenti del Master applicati a ${ch.name}`;
           if (concDC && window.Grimorio.openConcentrationPrompt) {
             setTimeout(() => window.Grimorio.openConcentrationPrompt(ch, concDC), 200);
           }
         }
-      }
-    }
-
-    markPacketApplied(pkt.checksum);
-    await GrimorioDB.deleteInboxPacket(pkt.id);
-    return { ok: true, summary, packet: pkt };
+    return { changed, character: ch };
   }
 
   // ---------------- QR Chunking & Delivery Helpers ----------------
@@ -744,6 +751,7 @@
     receivePacketObject,
     receiveExternal,
     applyInboxPacket,
+    applyMasterPayload,
     splitForQr,
     exportPacketFile,
     sharePacketText,

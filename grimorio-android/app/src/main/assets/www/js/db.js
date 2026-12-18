@@ -697,6 +697,8 @@
     deleteDmRecord,
     getActiveCampaignId,
     setActiveCampaignId,
+    getCampaignValue,
+    setCampaignValue,
     getAllInboxPackets,
     saveInboxPacket,
     deleteInboxPacket,

@@ -1,0 +1,492 @@
+/* ==========================================================================
+   GrimorioRealtime — shared live connection between Master and Players
+   Transports: WebSocket (grimorio-server, LAN/cloud) or BroadcastChannel (same browser).
+   Protocol: grimorio-rt-v1. Shared by Web (Master / Player) and Android.
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const KEYS = {
+    session: 'grimorio_rt_session_v1',   // { room, server, transport, name, characterId, auto }
+    hostKeys: 'grimorio_rt_hostkeys_v1', // { [room]: hostKey } (Master only)
+    server: 'grimorio_rt_server_v1'
+  };
+  const FEED_PREFIX = 'grimorio_rt_feed_v1_';
+  const FEED_MAX = 60;
+  const MASTER_ONLY_TYPES = ['combat:state', 'map:state', 'roll:request', 'loot:push', 'rest:reply', 'char:full-request', 'ambience:cue'];
+  const SNAPSHOT_TYPES = ['combat:state', 'map:state'];
+  const ROOM_RE = /^GRM-[A-Z0-9]{4,8}$/;
+
+  const listeners = {};   // type -> [cb]
+  const statusListeners = [];
+  const presenceListeners = [];
+
+  let transport = null;   // active transport object
+  let status = 'offline'; // offline | connecting | online | reconnecting | error
+  let lastError = '';
+  let session = null;
+  let clientId = null;
+  let peers = [];
+  let snapshot = {};
+  let reconnectTimer = null;
+  let reconnectDelay = 1000;
+  let manualClose = false;
+
+  // ---------------- Utilities ----------------
+  function readJson(store, key, fallback) {
+    try {
+      const raw = store.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+
+  function writeJson(store, key, value) {
+    try { store.setItem(key, JSON.stringify(value)); } catch { /* ignore quota */ }
+  }
+
+  function randomId(prefix, len = 8) {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let out = '';
+    if (window.crypto && crypto.getRandomValues) {
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      arr.forEach(b => { out += chars[b % chars.length]; });
+    } else {
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return `${prefix}_${out}`;
+  }
+
+  function getRole() {
+    if (window.GrimorioRoles && typeof GrimorioRoles.getRole === 'function') return GrimorioRoles.getRole() || 'player';
+    return 'player';
+  }
+
+  function isMaster() { return getRole() === 'master'; }
+
+  function normalizeRoom(code) {
+    let c = String(code || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (/^[A-Z0-9]{4,8}$/.test(c)) c = `GRM-${c}`;
+    return c;
+  }
+
+  function isValidRoom(code) { return ROOM_RE.test(normalizeRoom(code)); }
+
+  function createRoomCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no ambiguous 0/O/1/I
+    let out = '';
+    const arr = new Uint8Array(4);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for (let i = 0; i < 4; i++) arr[i] = Math.floor(Math.random() * 256);
+    arr.forEach(b => { out += alphabet[b % alphabet.length]; });
+    return `GRM-${out}`;
+  }
+
+  function getHostKey(room) {
+    const map = readJson(localStorage, KEYS.hostKeys, {});
+    if (!map[room]) {
+      map[room] = randomId('hk', 24);
+      writeJson(localStorage, KEYS.hostKeys, map);
+    }
+    return map[room];
+  }
+
+  function defaultServerUrl() {
+    const saved = localStorage.getItem(KEYS.server);
+    if (saved) return saved;
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      if (location.hostname === 'appassets.androidplatform.net') return '';
+      return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+    }
+    return '';
+  }
+
+  function normalizeServerUrl(url) {
+    let u = String(url || '').trim();
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u)) u = u.replace(/^http/i, 'ws');
+    if (!/^wss?:\/\//i.test(u)) u = `ws://${u}`;
+    try {
+      const parsed = new URL(u);
+      if (!parsed.pathname || parsed.pathname === '/') parsed.pathname = '/ws';
+      return parsed.toString().replace(/\/$/, '');
+    } catch { return ''; }
+  }
+
+  function setStatus(next, err = '') {
+    status = next;
+    lastError = err || (next === 'error' ? lastError : '');
+    statusListeners.forEach(fn => { try { fn(status, lastError); } catch (e) { console.warn(e); } });
+  }
+
+  function setPeers(list) {
+    peers = Array.isArray(list) ? list : [];
+    presenceListeners.forEach(fn => { try { fn(peers); } catch (e) { console.warn(e); } });
+  }
+
+  function emit(type, msg) {
+    (listeners[type] || []).forEach(fn => { try { fn(msg.payload, msg); } catch (e) { console.warn('[GrimorioRealtime]', type, e); } });
+    (listeners['*'] || []).forEach(fn => { try { fn(msg.payload, msg); } catch (e) { console.warn(e); } });
+  }
+
+  // ---------------- Persistent session feed (survives MPA navigation) ----------------
+  function feedKey() { return FEED_PREFIX + (session ? session.room : 'none'); }
+
+  function getFeed() { return readJson(sessionStorage, feedKey(), []); }
+
+  function pushFeed(entry) {
+    const list = getFeed();
+    list.push(Object.assign({ ts: Date.now() }, entry));
+    while (list.length > FEED_MAX) list.shift();
+    writeJson(sessionStorage, feedKey(), list);
+    return list;
+  }
+
+  function clearFeed() { try { sessionStorage.removeItem(feedKey()); } catch { /* ignore */ } }
+
+  // ---------------- Inbound routing ----------------
+  function myCharacterId() { return session ? (session.characterId || null) : null; }
+
+  function isAddressedToMe(to) {
+    if (!to || to === 'all') return true;
+    if (to === 'master') return isMaster();
+    if (to === clientId) return true;
+    if (typeof to === 'string' && to.startsWith('char:')) return !isMaster() && to.slice(5) === myCharacterId();
+    return false;
+  }
+
+  function handleInbound(msg) {
+    if (!msg || msg.t !== 'msg' || !msg.type) return;
+    if (msg.from && msg.from.clientId === clientId) return;
+    // Defence in depth: players ignore Master-only events coming from non-Master senders
+    if (MASTER_ONLY_TYPES.includes(msg.type) && (!msg.from || msg.from.role !== 'master')) return;
+    if (!isAddressedToMe(msg.to)) return;
+    if (SNAPSHOT_TYPES.includes(msg.type) && (!msg.to || msg.to === 'all')) snapshot[msg.type] = msg;
+    emit(msg.type, msg);
+  }
+
+  // ---------------- WebSocket transport ----------------
+  function createWsTransport(url) {
+    let ws = null;
+    let pingTimer = null;
+    const t = {
+      kind: 'ws',
+      open() {
+        try {
+          ws = new WebSocket(url);
+        } catch (err) {
+          setStatus('error', `URL server non valido: ${err.message}`);
+          scheduleReconnect();
+          return;
+        }
+        ws.onopen = () => {
+          const hello = {
+            t: 'hello',
+            room: session.room,
+            role: getRole(),
+            name: session.name,
+            characterId: myCharacterId()
+          };
+          if (isMaster()) hello.hostKey = getHostKey(session.room);
+          ws.send(JSON.stringify(hello));
+          clearInterval(pingTimer);
+          pingTimer = setInterval(() => {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping' }));
+          }, 20000);
+        };
+        ws.onmessage = (ev) => {
+          let msg;
+          try { msg = JSON.parse(ev.data); } catch { return; }
+          if (msg.t === 'welcome') {
+            clientId = msg.clientId;
+            reconnectDelay = 1000;
+            snapshot = {};
+            setPeers(msg.peers);
+            setStatus('online');
+            const snap = msg.snapshot || {};
+            Object.keys(snap).forEach(type => handleInbound(snap[type]));
+            emit('room:welcome', { payload: msg, type: 'room:welcome' });
+          } else if (msg.t === 'presence') {
+            setPeers(msg.peers);
+          } else if (msg.t === 'msg') {
+            handleInbound(msg);
+          } else if (msg.t === 'error') {
+            const fatal = ['room-not-found', 'host-key-mismatch', 'bad-room', 'bad-host-key'].includes(msg.code);
+            emit('room:error', { payload: msg, type: 'room:error' });
+            if (fatal) {
+              manualClose = true;
+              setStatus('error', msg.message || msg.code);
+              try { ws.close(); } catch { /* ignore */ }
+            }
+          }
+        };
+        ws.onclose = () => {
+          clearInterval(pingTimer);
+          if (transport !== t) return;
+          setPeers([]);
+          if (!manualClose) scheduleReconnect();
+          else if (status !== 'error') setStatus('offline');
+        };
+        ws.onerror = () => { /* onclose follows */ };
+      },
+      send(envelope) {
+        if (ws && ws.readyState === 1) {
+          ws.send(JSON.stringify(Object.assign({ t: 'msg' }, envelope)));
+          return true;
+        }
+        return false;
+      },
+      close() {
+        clearInterval(pingTimer);
+        if (ws) {
+          try { ws.send(JSON.stringify({ t: 'leave' })); } catch { /* ignore */ }
+          try { ws.close(); } catch { /* ignore */ }
+        }
+        ws = null;
+      }
+    };
+    return t;
+  }
+
+  // ---------------- BroadcastChannel transport (no server, same browser) ----------------
+  function createLocalTransport() {
+    let ch = null;
+    let beat = null;
+    let pruneTimer = null;
+    const seen = new Map(); // clientId -> { info, last }
+    const t = {
+      kind: 'local',
+      open() {
+        if (typeof BroadcastChannel === 'undefined') {
+          setStatus('error', 'BroadcastChannel non supportato: usa un server.');
+          return;
+        }
+        clientId = clientId || randomId('cl');
+        ch = new BroadcastChannel(`grimorio-rt-${session.room}`);
+        const me = () => ({ clientId, role: getRole(), name: session.name, characterId: myCharacterId() });
+        const refreshPeers = () => {
+          const list = [me(), ...[...seen.values()].map(v => v.info)];
+          setPeers(list);
+        };
+        ch.onmessage = (ev) => {
+          const m = ev.data || {};
+          if (m.t === 'beat' || m.t === 'hello') {
+            if (!m.info || m.info.clientId === clientId) return;
+            const isNew = !seen.has(m.info.clientId);
+            seen.set(m.info.clientId, { info: m.info, last: Date.now() });
+            if (isNew) refreshPeers();
+            if (m.t === 'hello') {
+              ch.postMessage({ t: 'beat', info: me() });
+              // Master replays its snapshots to newcomers
+              if (isMaster()) {
+                Object.keys(snapshot).forEach(type => {
+                  const s = snapshot[type];
+                  if (s && s.from && s.from.clientId === clientId) ch.postMessage(Object.assign({}, s, { to: m.info.clientId }));
+                });
+              }
+            }
+          } else if (m.t === 'bye') {
+            if (seen.delete(m.clientId)) refreshPeers();
+          } else if (m.t === 'msg') {
+            // Recipient filtering for direct messages addressed to a clientId
+            if (m.to && m.to !== 'all' && m.to !== 'master' && !String(m.to).startsWith('char:') && m.to !== clientId) return;
+            handleInbound(m);
+          }
+        };
+        ch.postMessage({ t: 'hello', info: me() });
+        beat = setInterval(() => ch && ch.postMessage({ t: 'beat', info: me() }), 4000);
+        pruneTimer = setInterval(() => {
+          const now = Date.now();
+          let changed = false;
+          seen.forEach((v, k) => { if (now - v.last > 12000) { seen.delete(k); changed = true; } });
+          if (changed) refreshPeers();
+        }, 5000);
+        snapshot = {};
+        setStatus('online');
+        refreshPeers();
+        emit('room:welcome', { payload: { room: session.room, clientId, transport: 'local' }, type: 'room:welcome' });
+      },
+      send(envelope) {
+        if (!ch) return false;
+        const role = getRole();
+        if (MASTER_ONLY_TYPES.includes(envelope.type) && role !== 'master') return false;
+        const msg = {
+          t: 'msg',
+          id: randomId('m'),
+          ts: Date.now(),
+          from: { clientId, role, name: session.name, characterId: myCharacterId() },
+          to: envelope.to || 'all',
+          type: envelope.type,
+          payload: envelope.payload || {}
+        };
+        if (SNAPSHOT_TYPES.includes(msg.type) && msg.to === 'all') snapshot[msg.type] = msg;
+        ch.postMessage(msg);
+        return true;
+      },
+      close() {
+        clearInterval(beat);
+        clearInterval(pruneTimer);
+        if (ch) {
+          try { ch.postMessage({ t: 'bye', clientId }); } catch { /* ignore */ }
+          ch.close();
+        }
+        ch = null;
+        seen.clear();
+      }
+    };
+    return t;
+  }
+
+  // ---------------- Lifecycle ----------------
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    if (manualClose || !session) return;
+    setStatus('reconnecting');
+    reconnectTimer = setTimeout(() => {
+      if (!session || manualClose) return;
+      openTransport();
+    }, reconnectDelay);
+    reconnectDelay = Math.min(15000, Math.round(reconnectDelay * 1.8));
+  }
+
+  function openTransport() {
+    if (transport) { const old = transport; transport = null; old.close(); }
+    const wantLocal = session.transport === 'local' || (session.transport === 'auto' && !session.server);
+    transport = wantLocal ? createLocalTransport() : createWsTransport(session.server);
+    session.transport = wantLocal ? 'local' : 'ws';
+    setStatus(status === 'reconnecting' ? 'reconnecting' : 'connecting');
+    transport.open();
+  }
+
+  /**
+   * connect({ room, server, transport: 'auto'|'ws'|'local', name, characterId })
+   */
+  function connect(opts = {}) {
+    const room = normalizeRoom(opts.room);
+    if (!isValidRoom(room)) throw new Error('Codice stanza non valido (formato GRM-XXXX).');
+    const server = opts.transport === 'local' ? '' : normalizeServerUrl(opts.server != null ? opts.server : defaultServerUrl());
+    if (opts.transport === 'ws' && !server) throw new Error('Indirizzo server non valido.');
+    if (server) { try { localStorage.setItem(KEYS.server, server); } catch { /* ignore */ } }
+    disconnect({ keepSession: false, silent: true });
+    manualClose = false;
+    reconnectDelay = 1000;
+    session = {
+      room,
+      server,
+      transport: opts.transport || 'auto',
+      name: String(opts.name || (isMaster() ? 'Dungeon Master' : 'Giocatore')).slice(0, 40),
+      characterId: opts.characterId || null,
+      auto: true
+    };
+    writeJson(localStorage, KEYS.session, session);
+    openTransport();
+    return session;
+  }
+
+  function disconnect(opts = {}) {
+    clearTimeout(reconnectTimer);
+    manualClose = true;
+    if (transport) { const old = transport; transport = null; old.close(); }
+    setPeers([]);
+    if (!opts.keepSession) {
+      session = null;
+      try { localStorage.removeItem(KEYS.session); } catch { /* ignore */ }
+    }
+    if (!opts.silent) setStatus('offline');
+    else status = 'offline';
+  }
+
+  function resume() {
+    const saved = readJson(localStorage, KEYS.session, null);
+    if (!saved || !saved.auto || !isValidRoom(saved.room)) return false;
+    if (transport && session && session.room === saved.room) return true;
+    session = saved;
+    manualClose = false;
+    openTransport();
+    return true;
+  }
+
+  function updateIdentity({ name, characterId } = {}) {
+    if (!session) return;
+    let changed = false;
+    if (name != null && name !== session.name) { session.name = String(name).slice(0, 40); changed = true; }
+    if (characterId !== undefined && characterId !== session.characterId) { session.characterId = characterId; changed = true; }
+    if (changed) {
+      writeJson(localStorage, KEYS.session, session);
+      if (status === 'online') openTransport(); // re-hello with the new identity
+    }
+  }
+
+  function send(type, payload, to = 'all') {
+    if (!transport || status !== 'online') return false;
+    if (MASTER_ONLY_TYPES.includes(type) && !isMaster()) return false;
+    const ok = transport.send({ type, payload: payload || {}, to });
+    if (ok && SNAPSHOT_TYPES.includes(type) && to === 'all') {
+      snapshot[type] = { type, payload, to, from: { clientId, role: getRole() } };
+    }
+    return ok;
+  }
+
+  function on(type, cb) {
+    if (typeof cb !== 'function') return () => {};
+    (listeners[type] = listeners[type] || []).push(cb);
+    return () => { listeners[type] = (listeners[type] || []).filter(f => f !== cb); };
+  }
+
+  function onStatus(cb) {
+    if (typeof cb === 'function') statusListeners.push(cb);
+    return () => { const i = statusListeners.indexOf(cb); if (i >= 0) statusListeners.splice(i, 1); };
+  }
+
+  function onPresence(cb) {
+    if (typeof cb === 'function') presenceListeners.push(cb);
+    return () => { const i = presenceListeners.indexOf(cb); if (i >= 0) presenceListeners.splice(i, 1); };
+  }
+
+  function buildJoinUrl(baseUrl) {
+    if (!session) return '';
+    let base = baseUrl;
+    if (!base) {
+      const cfg = window.GRIMORIO_APP || {};
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        base = new URL(cfg.playerJoinPath || '../grimorio-player-web/sessione.html', location.href).toString();
+      } else {
+        base = cfg.playerJoinPath || '../grimorio-player-web/sessione.html';
+      }
+    }
+    const params = new URLSearchParams({ room: session.room });
+    if (session.server) params.set('server', session.server);
+    if (session.transport === 'local') params.set('transport', 'local');
+    return `${base}${base.includes('?') ? '&' : '?'}${params.toString()}`;
+  }
+
+  window.GrimorioRealtime = {
+    PROTOCOL: 'grimorio-rt-v1',
+    MASTER_ONLY_TYPES,
+    connect,
+    disconnect,
+    resume,
+    send,
+    on,
+    onStatus,
+    onPresence,
+    updateIdentity,
+    createRoomCode,
+    normalizeRoom,
+    isValidRoom,
+    normalizeServerUrl,
+    defaultServerUrl,
+    buildJoinUrl,
+    getStatus: () => status,
+    getError: () => lastError,
+    getSession: () => (session ? Object.assign({}, session) : null),
+    getPeers: () => peers.slice(),
+    getClientId: () => clientId,
+    getSnapshot: (type) => snapshot[type] || null,
+    getFeed,
+    pushFeed,
+    clearFeed,
+    isConnected: () => status === 'online'
+  };
+})();

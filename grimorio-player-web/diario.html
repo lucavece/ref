@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diario di Sessione — Grimorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
+  <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/db.js"></script>
+  <script src="../grimorio-core/js/roles.js"></script>
+  <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
+  <script src="../grimorio-core/js/sync.js"></script>
+  <script src="../grimorio-core/js/realtime.js"></script>
+  <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/grimorio.js"></script>
+  <script src="../grimorio-core/js/live.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main-area">
+      <div id="diary-root" class="page-container"></div>
+    </main>
+  </div>
+
+  <!-- Journal Entry CRUD Modal -->
+  <div id="note-modal" class="modal-backdrop" hidden onclick="if(event.target===this) closeModal('note-modal')">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+      <div class="row-between">
+        <h2 id="note-modal-title" class="t-headline-md c-surface">Nuova Voce di Diario</h2>
+        <button type="button" onclick="closeModal('note-modal')" aria-label="Chiudi">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="note-form" class="stack-md">
+        <input type="hidden" id="nt-id">
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="nt-cat" class="t-label-sm c-muted">CATEGORIA</label>
+            <select id="nt-cat" class="input-field">
+              <option value="sessione">Cronaca Sessione</option>
+              <option value="missione">Missione</option>
+              <option value="png">PNG &amp; Fazioni</option>
+            </select>
+          </div>
+          <div class="stack-xs">
+            <label for="nt-badge" class="t-label-sm c-muted">ETICHETTA / SESSIONE</label>
+            <input id="nt-badge" type="text" placeholder="Es. Sessione 1, Alleato, Principale" class="input-field">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="nt-title" class="t-label-sm c-muted">TITOLO *</label>
+            <input id="nt-title" type="text" required placeholder="Es. L'Arrivo al Villaggio..." class="input-field">
+          </div>
+          <div class="stack-xs">
+            <label for="nt-date" class="t-label-sm c-muted">DATA / LUOGO</label>
+            <input id="nt-date" type="text" placeholder="Es. Giorno 1 • Taverna" class="input-field">
+          </div>
+        </div>
+        <div class="stack-xs">
+          <label for="nt-body" class="t-label-sm c-muted">RACCONTO / DETTAGLI *</label>
+          <textarea id="nt-body" rows="4" required placeholder="Annota eventi chiave, indizi, luoghi o informazioni su PNG..." class="textarea-field"></textarea>
+        </div>
+        <label class="row-sm" style="align-items:center;cursor:pointer;margin-bottom:8px;">
+          <input id="nt-private" type="checkbox" />
+          <span class="t-body-sm">Nota privata (esclusa dall'invio al Master)</span>
+        </label>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" onclick="closeModal('note-modal')" class="btn btn-secondary">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva nel Diario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let char = null;
+    let selectedEntryId = null;
+    let currentFilter = 'tutti';
+
+    function closeModal(id) {
+      document.getElementById(id).hidden = true;
+    }
+
+    async function persist() {
+      char = await GrimorioDB.saveCharacter(char);
+    }
+
+    async function initPage() {
+      const [, activeChar] = await Promise.all([
+        Grimorio.renderSidebar('diario', {
+          onCharacterChange: (next) => {
+            char = next;
+            selectedEntryId = char?.journal?.[0]?.id || null;
+            renderPage();
+            Grimorio.animateTabSwap(document.getElementById('diary-root'));
+          }
+        }),
+        GrimorioDB.getActiveCharacter()
+      ]);
+      char = activeChar;
+      selectedEntryId = char?.journal?.[0]?.id || null;
+      renderPage();
+    }
+
+    function badgeStyleFor(cat) {
+      if (cat === 'missione') return 'pill pill-sm pill-warning t-label-sm';
+      if (cat === 'png') return 'pill pill-sm pill-success t-label-sm';
+      return 'tag tag-primary-soft t-mono-sm';
+    }
+
+    function renderPage() {
+      const root = document.getElementById('diary-root');
+      if (!char) {
+        document.title = 'Diario di Sessione — Grimorio';
+        Grimorio.renderNoCharacterState(root, () => initPage());
+        return;
+      }
+
+      document.title = `Diario di Sessione — ${char.name} | Grimorio`;
+      const entries = char.journal || [];
+      const sessions = entries.filter(e => e.category === 'sessione').length;
+      const quests = entries.filter(e => e.category === 'missione').length;
+      const npcs = entries.filter(e => e.category === 'png').length;
+      const prevSearch = document.getElementById('journal-search')?.value || '';
+
+      root.innerHTML = `
+        <header class="card card-elevated page-header">
+          <div class="header-identity">
+            <img src="${Grimorio.characterPortraitSrc(char)}" alt="${Grimorio.escapeHtml(char.name)}" class="portrait">
+            <div class="header-meta">
+              <div class="header-title-row">
+                <h1 class="t-headline-lg c-surface">Diario di Sessione</h1>
+                <span class="pill pill-primary-soft t-mono-sm">${Grimorio.escapeHtml(char.name)} • Liv. ${char.level}</span>
+              </div>
+              <p class="t-body-md c-muted">
+                Cronaca delle sessioni, missioni in corso, indizi e PNG annotati
+              </p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" onclick="Grimorio.printPage('diario')" class="btn btn-secondary" title="Stampa il diario di sessione con lo stile selezionato">
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Stampa Diario</span>
+            </button>
+            <button type="button" onclick="openNoteModal()" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+              <span>Nuova Nota</span>
+            </button>
+          </div>
+        </header>
+
+        <section aria-label="Riepilogo diario" class="grid-metrics-4">
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">SESSIONI ANNOTATE</span>
+            <span class="t-mono-lg c-primary">${sessions}</span>
+            <span class="t-body-sm c-muted">Cronaca della campagna</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">MISSIONI</span>
+            <span class="t-mono-lg c-surface">${quests}</span>
+            <span class="t-body-sm c-muted">Incarichi e obiettivi</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">PNG &amp; FAZIONI</span>
+            <span class="t-mono-lg c-surface">${npcs}</span>
+            <span class="t-body-sm c-muted">Alleati e contatti</span>
+          </article>
+
+          <article class="card card-between">
+            <span class="t-label-sm c-muted">APPUNTO RAPIDO</span>
+            <button type="button" onclick="openNoteModal()" class="btn btn-secondary btn-full">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              <span>Aggiungi Voce</span>
+            </button>
+          </article>
+        </section>
+
+        <section aria-label="Filtri diario" class="card filter-bar">
+          <div class="search-wrap">
+            <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+            <input id="journal-search" type="text" value="${Grimorio.escapeHtml(prevSearch)}" oninput="renderListAndInspector()" placeholder="Cerca negli appunti, missioni o PNG..." class="input-field input-search">
+          </div>
+          <div class="row-wrap" role="group" aria-label="Filtra per categoria">
+            ${[
+              { k: 'tutti', l: 'Tutti' },
+              { k: 'sessione', l: 'Cronaca Sessioni' },
+              { k: 'missione', l: 'Missioni' },
+              { k: 'png', l: 'PNG & Fazioni' }
+            ].map(f => `<button type="button" data-entry-filter="${f.k}" onclick="setEntryFilter('${f.k}')" aria-pressed="${currentFilter === f.k}" class="chip-filter">${f.l}</button>`).join('')}
+          </div>
+        </section>
+
+        <div class="grid-master-detail">
+          <div class="col-lg-7 stack-md" id="entries-list"></div>
+          <aside class="col-lg-5 sticky-inspector card card-elevated stack-lg" id="entry-inspector" aria-label="Dettaglio voce di diario"></aside>
+        </div>
+      `;
+
+      renderListAndInspector();
+    }
+
+    function renderListAndInspector() {
+      const q = (document.getElementById('journal-search')?.value || '').toLowerCase().trim();
+      const entries = char.journal || [];
+      const filtered = entries.filter(e => {
+        const txt = `${e.title} ${e.body} ${e.note} ${e.badge} ${e.dateLabel}`.toLowerCase();
+        const matchQ = !q || txt.includes(q);
+        const matchCat = currentFilter === 'tutti' || e.category === currentFilter;
+        return matchQ && matchCat;
+      });
+
+      const listEl = document.getElementById('entries-list');
+      if (!entries.length) {
+        listEl.innerHTML = `
+          <div class="card empty-state stack-sm" style="align-items:center;">
+            <p class="t-body-md">Il diario di ${Grimorio.escapeHtml(char.name)} non contiene ancora appunti.</p>
+            <button type="button" onclick="openNoteModal()" class="btn btn-primary btn-sm">+ Scrivi la prima Nota</button>
+          </div>
+        `;
+      } else if (!filtered.length) {
+        listEl.innerHTML = '<div class="card empty-state t-body-md">Nessuna voce corrisponde ai filtri di ricerca.</div>';
+      } else {
+        if (!filtered.some(e => e.id === selectedEntryId)) selectedEntryId = filtered[0].id;
+        listEl.innerHTML = filtered.map(e => {
+          const clues = e.clues || [];
+          const done = clues.filter(c => c.done).length;
+          const rightMeta = clues.length
+            ? `<span class="t-mono-sm c-primary" style="white-space:nowrap;">${done} / ${clues.length} obiettivi</span>`
+            : `<span class="t-body-sm c-muted" style="white-space:nowrap;">${Grimorio.escapeHtml(e.dateLabel || '')}</span>`;
+          const excerpt = e.body.length > 140 ? e.body.slice(0, 137) + '...' : e.body;
+          return `
+            <article role="button" tabindex="0" onclick="selectEntry('${e.id}')" class="card card-selectable stack-sm${e.id === selectedEntryId ? ' selected' : ''}">
+              <header class="row-between">
+                <div class="row-wrap">
+                  <span class="${badgeStyleFor(e.category)}">${Grimorio.escapeHtml(e.badge || e.category)}</span>
+                  ${e.isPrivate ? '<span class="pill pill-sm t-label-sm" title="Non inviata al Master">🔒 Privata</span>' : ''}
+                  <h2 class="t-title-lg c-surface">${Grimorio.escapeHtml(e.title)}</h2>
+                </div>
+                ${rightMeta}
+              </header>
+              <p class="t-body-md c-muted">${Grimorio.escapeHtml(excerpt)}</p>
+            </article>
+          `;
+        }).join('');
+      }
+
+      const insp = document.getElementById('entry-inspector');
+      const e = entries.find(x => x.id === selectedEntryId);
+      if (!e) {
+        insp.innerHTML = '<div class="empty-state t-body-md">Seleziona o crea una voce per gestire indizi, obiettivi e note personali.</div>';
+        return;
+      }
+
+      const clues = e.clues || [];
+      const done = clues.filter(c => c.done).length;
+      const catMeta = { sessione: 'CRONACA DI SESSIONE', missione: 'MISSIONE', png: 'PNG & FAZIONI' }[e.category] || 'DIARIO';
+
+      insp.innerHTML = `
+        <header class="stack-xs inspector-header">
+          <div class="row-between">
+            <span class="t-label-sm c-primary">${catMeta}${e.dateLabel ? ` • ${Grimorio.escapeHtml(e.dateLabel.toUpperCase())}` : ''}</span>
+            <div class="row-xs">
+              <button type="button" onclick="openNoteModal('${e.id}')" class="icon-btn-sm" title="Modifica voce">
+                <span class="material-symbols-outlined" style="font-size:17px">edit</span>
+              </button>
+              <button type="button" onclick="deleteEntry('${e.id}')" class="icon-btn-sm icon-btn-danger" title="Elimina voce">
+                <span class="material-symbols-outlined" style="font-size:17px">delete</span>
+              </button>
+            </div>
+          </div>
+          <h2 class="t-headline-lg c-surface">${Grimorio.escapeHtml(e.title)}</h2>
+        </header>
+
+        <div class="stack-md">
+          <p class="t-body-md c-surface" style="line-height:1.6;white-space:pre-line;">${Grimorio.escapeHtml(e.body)}</p>
+
+          <div class="sub-panel stack-sm">
+            <div class="row-between">
+              <span class="t-label-sm c-primary">INDIZI E OBIETTIVI</span>
+              <span class="t-mono-sm c-muted">${clues.length ? `${done} / ${clues.length}` : '0'}</span>
+            </div>
+            <div class="stack-sm">
+              ${clues.map((c, idx) => `
+                <div class="row-between">
+                  <label class="check-row t-body-sm c-surface" style="flex:1;">
+                    <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleClue(${idx})">
+                    <span>${Grimorio.escapeHtml(c.text)}</span>
+                  </label>
+                  <button type="button" onclick="removeClue(${idx})" class="icon-btn-sm icon-btn-danger" aria-label="Rimuovi obiettivo">
+                    <span class="material-symbols-outlined" style="font-size:15px">close</span>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+            <div class="row-xs" style="margin-top:4px;">
+              <input id="new-clue-input" type="text" placeholder="Nuovo obiettivo o indizio..." class="input-field" style="background:var(--color-surface-container-lowest);" onkeydown="if(event.key==='Enter'){event.preventDefault();addClue();}">
+              <button type="button" onclick="addClue()" class="btn btn-secondary btn-sm">Aggiungi</button>
+            </div>
+          </div>
+
+          <div class="stack-xs">
+            <label for="quick-note" class="t-label-sm c-muted">APPUNTO PERSONALE</label>
+            <textarea id="quick-note" rows="3" class="textarea-field" placeholder="Annotazioni personali su questa voce...">${Grimorio.escapeHtml(e.note || '')}</textarea>
+          </div>
+        </div>
+
+        <footer>
+          <button type="button" onclick="saveNote()" class="btn btn-primary btn-full">
+            <span class="material-symbols-outlined" aria-hidden="true">save</span>
+            <span>Salva Appunto</span>
+          </button>
+        </footer>
+      `;
+    }
+
+    function selectEntry(id) {
+      selectedEntryId = id;
+      renderListAndInspector();
+    }
+
+    function setEntryFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('[data-entry-filter]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.entryFilter === f));
+      });
+      renderListAndInspector();
+      Grimorio.animateTabSwap(document.getElementById('entries-list'));
+    }
+
+    function openNoteModal(entryId = null) {
+      const e = entryId ? char.journal.find(x => x.id === entryId) : null;
+      document.getElementById('note-modal-title').textContent = e ? 'Modifica Voce di Diario' : 'Nuova Voce di Diario';
+      document.getElementById('nt-id').value = e ? e.id : '';
+      document.getElementById('nt-cat').value = e ? e.category : 'sessione';
+      document.getElementById('nt-badge').value = e ? e.badge : '';
+      document.getElementById('nt-title').value = e ? e.title : '';
+      document.getElementById('nt-date').value = e ? e.dateLabel : '';
+      document.getElementById('nt-body').value = e ? e.body : '';
+      const privEl = document.getElementById('nt-private');
+      if (privEl) privEl.checked = !!(e && e.isPrivate);
+      document.getElementById('note-modal').hidden = false;
+      document.getElementById('nt-title').focus();
+    }
+
+    document.getElementById('note-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('nt-id').value || GrimorioDB.uid('nt');
+      const cat = document.getElementById('nt-cat').value;
+      const defaultBadges = { sessione: 'Sessione', missione: 'Missione', png: 'PNG' };
+      const existing = char.journal.find(x => x.id === id);
+      const entry = {
+        id,
+        category: cat,
+        badge: document.getElementById('nt-badge').value.trim() || defaultBadges[cat],
+        dateLabel: document.getElementById('nt-date').value.trim(),
+        title: document.getElementById('nt-title').value.trim(),
+        body: document.getElementById('nt-body').value.trim(),
+        isPrivate: !!(document.getElementById('nt-private') && document.getElementById('nt-private').checked),
+        note: existing ? existing.note : '',
+        clues: existing ? existing.clues : []
+      };
+      const idx = char.journal.findIndex(x => x.id === id);
+      if (idx >= 0) char.journal[idx] = entry;
+      else char.journal.unshift(entry);
+      selectedEntryId = id;
+      await persist();
+      closeModal('note-modal');
+      renderPage();
+    });
+
+    async function deleteEntry(id) {
+      char.journal = char.journal.filter(x => x.id !== id);
+      if (selectedEntryId === id) selectedEntryId = char.journal[0]?.id || null;
+      await persist();
+      renderPage();
+    }
+
+    async function toggleClue(idx) {
+      const e = char.journal.find(x => x.id === selectedEntryId);
+      if (!e || !e.clues?.[idx]) return;
+      e.clues[idx].done = !e.clues[idx].done;
+      await persist();
+      renderListAndInspector();
+    }
+
+    async function addClue() {
+      const inp = document.getElementById('new-clue-input');
+      const text = (inp?.value || '').trim();
+      const e = char.journal.find(x => x.id === selectedEntryId);
+      if (!e || !text) return;
+      e.clues = e.clues || [];
+      e.clues.push({ text, done: false });
+      await persist();
+      renderListAndInspector();
+    }
+
+    async function removeClue(idx) {
+      const e = char.journal.find(x => x.id === selectedEntryId);
+      if (!e || !e.clues) return;
+      e.clues.splice(idx, 1);
+      await persist();
+      renderListAndInspector();
+    }
+
+    async function saveNote() {
+      const e = char.journal.find(x => x.id === selectedEntryId);
+      if (!e) return;
+      e.note = document.getElementById('quick-note').value;
+      await persist();
+      Grimorio.showToast('Diario di Sessione', 'Appunto salvato in IndexedDB', 'history_edu', false);
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

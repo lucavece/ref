@@ -13,7 +13,21 @@
   const listeners = [];
   let pinInput = '';
 
+  function getFlavorLockedRole() {
+    try {
+      if (window.AndroidBridge && typeof AndroidBridge.getAppFlavorRole === 'function') {
+        const r = AndroidBridge.getAppFlavorRole();
+        if (r === 'master' || r === 'player') return r;
+      }
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  function isRoleLocked() { return !!getFlavorLockedRole(); }
+
   function getRole() {
+    const locked = getFlavorLockedRole();
+    if (locked) return locked;
     const r = localStorage.getItem(ROLE_KEY);
     return (r === 'master' || r === 'player') ? r : null;
   }
@@ -27,6 +41,8 @@
 
   function setRole(role) {
     if (role !== 'master' && role !== 'player') return;
+    const locked = getFlavorLockedRole();
+    if (locked && role !== locked) return;
     localStorage.setItem(ROLE_KEY, role);
     if (role === 'player') sessionStorage.removeItem(MASTER_SESSION_KEY);
     listeners.forEach(fn => { try { fn(role); } catch { /* ignore */ } });
@@ -125,6 +141,11 @@
   }
 
   function showRoleGate(onChosen) {
+    const locked = getFlavorLockedRole();
+    if (locked) {
+      if (typeof onChosen === 'function') onChosen(locked);
+      return Promise.resolve(locked);
+    }
     return new Promise((resolve) => {
       removeOverlay('grimorio-role-gate');
       const done = (role) => {
@@ -277,6 +298,7 @@
   function openRoleSettingsModal(onChanged = null) {
     const cur = getRole() || 'player';
     const hasPin = hasMasterPin();
+    const locked = isRoleLocked();
     const html = `
       <div class="row-between">
         <h2 class="t-headline-md c-surface">Ruolo &amp; Protezione Master</h2>
@@ -287,9 +309,10 @@
           <div class="t-label-sm c-muted">RUOLO ATTUALE</div>
           <div class="t-title-lg c-primary">${cur === 'master' ? 'Dungeon Master' : 'Giocatore'}</div>
         </div>
+        ${locked ? `<span class="badge">App ${cur === 'master' ? 'Master' : 'Player'}</span>` : `
         <button type="button" id="rs-switch-btn" class="btn btn-primary btn-sm">
           Passa a ${cur === 'master' ? 'Giocatore' : 'Master'}
-        </button>
+        </button>`}
       </div>
       ${cur === 'master' ? `
         <div class="sub-panel stack-sm">
@@ -359,6 +382,8 @@
 
   async function switchRole(target) {
     const dest = target === 'master' ? 'master' : 'player';
+    const locked = getFlavorLockedRole();
+    if (locked && dest !== locked) return false;
     if (dest === 'master' && hasMasterPin() && !isMasterUnlocked()) {
       const ok = await showPinModal();
       if (!ok) return false;
@@ -407,6 +432,7 @@
   window.GrimorioRoles = {
     getRole,
     setRole,
+    isRoleLocked,
     isMaster,
     isPlayer,
     onRoleChange,
