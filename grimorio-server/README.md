@@ -7,9 +7,12 @@ Server leggero **zero-dipendenze** in Node.js puro (usa solo `http`, `fs`, `path
 
 ## Avvio rapido
 
-```bash
-node server.js
-```
+- **Windows (1 clic)**: fai doppio clic su `Avvia-Grimorio-Tavolo.bat` (apre automaticamente la Regia Live del Master nel browser).
+- **macOS / Linux**: `./avvia-grimorio-tavolo.sh`
+- **Terminale**:
+  ```bash
+  node server.js
+  ```
 
 Opzioni disponibili (o variabili d'ambiente `GRIMORIO_PORT`, `GRIMORIO_HOST`):
 
@@ -17,11 +20,10 @@ Opzioni disponibili (o variabili d'ambiente `GRIMORIO_PORT`, `GRIMORIO_HOST`):
 node server.js --port 8765 --host 0.0.0.0
 ```
 
-All'avvio il server stampa gli indirizzi IP della rete Wi-Fi locale (es. `http://192.168.1.20:8765/`):
-- Il **Master** apre `/grimorio-master-web/index.html` e crea una stanza `GRM-XXXX`.
-- I **Giocatori** aprono `/grimorio-player-web/sessione.html` (da browser o dall'app Android *Grimorio Player*) e scansionano il QR o inseriscono il codice stanza.
+All'avvio il server rileva automaticamente l'IP Wi-Fi locale (esposto su `GET /api/server-info`): il QR e il codice invito `GRMLIVE:...` generati dalla Regia Master punteranno sempre all'IP LAN reale del PC, pronti per gli smartphone/tablet al tavolo.
 
 ## Endpoints
 - `GET /` — Pagina hub con link a Master, Player e indirizzi LAN
 - `GET /health` — Stato JSON (`{ ok: true, rooms, protocol }`)
+- `GET /api/server-info` — IP Wi-Fi LAN rilevati, URL WebSocket e link di join per QR
 - `WS /ws` — Relay WebSocket `grimorio-rt-v1`

@@ -39,6 +39,10 @@
               <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">forum</span>
               <span>Feed &amp; Chat</span>
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openDmScreenModal()">
+              <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">menu_book</span>
+              <span>Schermo DM 5e</span>
+            </button>
             <a href="combattimento.html" class="btn btn-secondary btn-sm">
               <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">swords</span>
               <span>Battaglia &amp; Mappa</span>
@@ -152,7 +156,10 @@
       const vitalsList = Object.values(liveSt.liveVitals || {});
       const pendingRests = (liveSt.restRequests || []).filter(r => r.status === 'pending');
       const joinUrl = online ? GrimorioRealtime.buildJoinUrl() : '';
-      const qrSvg = joinUrl && window.GrimorioQR ? GrimorioQR.toSvg(joinUrl, 148) : '';
+      const inviteCode = online ? GrimorioRealtime.encodeInviteCode() : '';
+      const srvInfo = GrimorioRealtime.getServerInfo();
+      const qrPayload = joinUrl || inviteCode;
+      const qrSvg = qrPayload && window.GrimorioQR ? GrimorioQR.toSvg(qrPayload, 160) : '';
       const esc = Grimorio.escapeHtml;
 
       const targetOptions = `<option value="all">Tutti i giocatori al tavolo (${playerPeers.length})</option>` +
@@ -169,19 +176,24 @@
               </div>
               ${online && sess ? `
                 <div class="t-display-sm c-primary t-mono-lg">${esc(sess.room)}</div>
-                <p class="t-body-sm c-muted">I giocatori possono collegarsi con l'app <strong>Grimorio Player</strong> (Web o Android) usando il codice stanza o il QR qui accanto.</p>
+                <div class="invite-code-pill">
+                  <span class="t-label-sm c-muted">CODICE INVITO RAPIDO${srvInfo && srvInfo.primaryLanIp ? ` · WIFI ${esc(srvInfo.primaryLanIp)}:${srvInfo.port}` : ''}</span>
+                  <code class="t-mono-sm" style="word-break:break-all;">${esc(inviteCode)}</code>
+                </div>
                 <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-                  <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.copyJoinLink()">Copia link invito</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.copyRoomCode()">Copia codice</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openConnectModal()">Impostazioni stanza</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Chiudi stanza</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.shareInvite()">Condividi Invito</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.copyInviteCode()">Copia Codice</button>
+                  ${joinUrl && joinUrl.startsWith('http') ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.copyJoinLink()">Copia Link</button>` : ''}
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openConnectModal()">Impostazioni</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Chiudi</button>
                 </div>
               ` : `
-                <h2 class="t-headline-md">Apri una Stanza Condivisa</h2>
-                <p class="t-body-sm c-muted">Crea un codice stanza <code>GRM-XXXX</code> per connettere i dispositivi dei giocatori in tempo reale (via server LAN/cloud oppure in locale nello stesso browser per test immediato).</p>
+                <h2 class="t-headline-md">Apri il Tavolo Live in 1 clic</h2>
+                <p class="t-body-sm c-muted">${srvInfo && srvInfo.primaryLanIp ? `Server Wi-Fi rilevato su <code>${esc(srvInfo.primaryLanIp)}:${srvInfo.port}</code>. ` : ''}Genera subito QR e codice invito <code>GRMLIVE:</code> da far scansionare o incollare ai giocatori.</p>
                 <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-                  <button type="button" class="btn btn-primary" onclick="GrimorioLive.openConnectModal()">Apri Stanza Live</button>
-                  <a href="sync.html" class="btn btn-secondary">Usa Sync Offline (QR / GRM1:)</a>
+                  <button type="button" class="btn btn-primary" onclick="GrimorioLive.quickHostRoom()">🎲 Apri Tavolo Live</button>
+                  <button type="button" class="btn btn-secondary" onclick="GrimorioLive.openConnectModal()">Opzioni Stanza</button>
+                  <a href="sync.html" class="btn btn-secondary">Sync Offline</a>
                 </div>
               `}
             </div>

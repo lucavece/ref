@@ -62,6 +62,51 @@
     }
   }
 
+  async function quickJoinInline(ev) {
+    ev.preventDefault();
+    const inp = document.getElementById('adr-inline-invite');
+    if (!inp || !inp.value.trim() || !window.GrimorioLive) return;
+    const ok = await GrimorioLive.connectFromInvite(inp.value.trim());
+    if (ok) inp.value = '';
+  }
+
+  async function joinRecent(idx) {
+    const recent = window.GrimorioRealtime ? GrimorioRealtime.getRecentRooms() : [];
+    const rec = recent[idx];
+    if (!rec) return;
+    const c = await GrimorioDB.getActiveCharacter();
+    GrimorioRealtime.connect({
+      room: rec.room, server: rec.server, transport: rec.transport,
+      name: c ? c.name : 'Giocatore', characterId: c ? c.id : null
+    });
+  }
+
+  async function runAction(actionId) {
+    const c = await GrimorioDB.getActiveCharacter();
+    if (c && window.GrimorioLive) GrimorioLive.quickRollAction(c, actionId);
+  }
+
+  async function runSpell(spellId) {
+    const c = await GrimorioDB.getActiveCharacter();
+    if (c && window.GrimorioLive) {
+      await GrimorioLive.quickCastSpell(c, spellId);
+      await render(document.getElementById('view-root'));
+    }
+  }
+
+  async function runDeathSave() {
+    const c = await GrimorioDB.getActiveCharacter();
+    if (c && window.GrimorioLive) {
+      await GrimorioLive.rollDeathSave(c);
+      await render(document.getElementById('view-root'));
+    }
+  }
+
+  async function openMacros() {
+    const c = await GrimorioDB.getActiveCharacter();
+    if (c && window.GrimorioLive) GrimorioLive.openDiceMacrosModal(c, () => render(document.getElementById('view-root')));
+  }
+
   async function render(root) {
     if (!root) return;
     const [char, pubEnc] = await Promise.all([
@@ -94,21 +139,53 @@
     const online = window.GrimorioRealtime && GrimorioRealtime.isConnected();
     const liveSess = online ? GrimorioRealtime.getSession() : null;
     const liveMap = window.GrimorioLive ? GrimorioLive.getState().liveMap : null;
+    const recentRooms = window.GrimorioRealtime ? GrimorioRealtime.getRecentRooms() : [];
+    const actions = Array.isArray(char.actions) ? char.actions : [];
+    const quickSpells = (Array.isArray(char.spells) ? char.spells : []).filter(s => (parseInt(s.level, 10) || 0) === 0 || s.prepared !== false).slice(0, 6);
+    const macros = window.GrimorioLive ? GrimorioLive.getDiceMacros(char.id) : [];
+    const ds = char.deathSaves || { successes: 0, failures: 0 };
 
     root.innerHTML = `
       <div class="stack-md">
-        <div class="sub-panel row-between" style="flex-wrap:wrap;gap:8px;">
-          <div class="row-xs">
-            <span class="live-dot ${online ? 'online' : 'offline'}"></span>
-            <span class="t-body-sm">${online ? `Stanza <strong>${Grimorio.escapeHtml(liveSess.room)}</strong>` : 'Tavolo Offline'}</span>
+        ${!online ? `
+          <div class="card stack-sm" style="padding:14px;border:1px solid var(--color-gold-border, var(--color-accent));">
+            <div class="t-title-sm">Unisciti subito al Tavolo del Master</div>
+            <form onsubmit="GrimorioViewSessione.quickJoinInline(event)" class="row-xs">
+              <input id="adr-inline-invite" class="input-field t-mono-sm" placeholder="GRMLIVE:... o GRM-ABCD" style="flex:1;" autocomplete="off">
+              <button type="submit" class="btn btn-primary btn-sm" style="min-height:44px;">Entra</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="window.GrimorioLive && GrimorioLive.openQrScannerModal()" aria-label="Scansiona QR">📷</button>
+            </form>
+            ${recentRooms.length ? `
+              <div class="row-xs" style="flex-wrap:wrap;">
+                ${recentRooms.map((r, i) => `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.joinRecent(${i})">⚡ ${Grimorio.escapeHtml(r.room)}</button>`).join('')}
+              </div>
+            ` : ''}
           </div>
-          <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="window.GrimorioLive && GrimorioLive.openConnectModal()">${online ? 'Stanza' : 'Entra Live'}</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="window.GrimorioLive && GrimorioLive.toggleDrawer()">Chat</button>
-            ${online ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Riposo</button>` : ''}
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openLevelUp()">Liv. +1</button>
+        ` : `
+          <div class="sub-panel row-between" style="flex-wrap:wrap;gap:8px;">
+            <div class="row-xs">
+              <span class="live-dot online"></span>
+              <span class="t-body-sm">Stanza <strong>${Grimorio.escapeHtml(liveSess.room)}</strong></span>
+            </div>
+            <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.toggleDrawer()">Chat</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Riposo</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openLevelUp()">Liv. +1</button>
+            </div>
           </div>
-        </div>
+        `}
+
+        ${char.vitals.hp <= 0 ? `
+          <div class="death-saves-live-card" role="alert">
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="t-label-sm c-error">0 PF — TS CONTRO LA MORTE</div>
+                <div class="t-title-sm">Successi ${ds.successes || 0}/3 · Fallimenti ${ds.failures || 0}/3</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" style="min-height:44px;" onclick="GrimorioViewSessione.runDeathSave()">🎲 Tira TS Morte</button>
+            </div>
+          </div>
+        ` : ''}
 
         <div class="row-between" style="flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn ${isTable ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioViewSessione.toggleTableMode()">
@@ -162,8 +239,46 @@
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.announceRoll('Percezione', ${Grimorio.rules.skillMod(char, 'percezione')})">Percezione ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'percezione'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.announceRoll('Furtività', ${Grimorio.rules.skillMod(char, 'furtivita')})">Furtività ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'furtivita'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.announceRoll('TS Costituzione', ${Grimorio.rules.saveMod(char, 'cos')})">TS COS ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'cos'))}</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openMacros()">⚙️ Macro (${macros.length})</button>
           </div>
+          ${macros.length ? `
+            <div class="row-xs" style="flex-wrap:wrap;">
+              ${macros.map(m => `<button type="button" class="btn btn-primary btn-sm" onclick="Grimorio.rollDiceExpression('${Grimorio.escapeHtml(m.name)}', '${Grimorio.escapeHtml(m.expr)}')">🎲 ${Grimorio.escapeHtml(m.name)}</button>`).join('')}
+            </div>
+          ` : ''}
         </div>
+
+        ${(actions.length || quickSpells.length) ? `
+          <div class="card stack-sm" style="padding:14px;">
+            ${actions.length ? `
+              <div class="t-title-sm">⚔️ Armi &amp; Azioni 1-Tap</div>
+              <div class="quick-combat-grid">
+                ${actions.slice(0, 6).map(a => `
+                  <div class="quick-combat-item">
+                    <div style="min-width:0;"><strong class="t-body-sm">${Grimorio.escapeHtml(a.name)}</strong><div class="t-label-sm c-muted">${Grimorio.escapeHtml(a.hitBonus || a.damageFormula || '')}</div></div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSessione.runAction('${Grimorio.escapeHtml(a.id)}')">Tira</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${quickSpells.length ? `
+              <div class="t-title-sm" style="margin-top:6px;">✨ Incantesimi 1-Tap</div>
+              <div class="quick-combat-grid">
+                ${quickSpells.map(sp => {
+                  const lvl = parseInt(sp.level, 10) || 0;
+                  const slots = lvl > 0 && char.spellcasting && char.spellcasting.slots ? (char.spellcasting.slots[lvl] || []) : [];
+                  const avail = slots.filter(Boolean).length;
+                  return `
+                    <div class="quick-combat-item">
+                      <div style="min-width:0;"><strong class="t-body-sm">${Grimorio.escapeHtml(sp.name)}</strong><div class="t-label-sm c-muted">${lvl === 0 ? 'Trucchetto' : `Liv.${lvl} (${avail}/${slots.length})`}</div></div>
+                      <button type="button" class="btn ${lvl === 0 || avail > 0 ? 'btn-primary' : 'btn-secondary'} btn-sm" ${lvl > 0 && avail === 0 ? 'disabled' : ''} onclick="GrimorioViewSessione.runSpell('${Grimorio.escapeHtml(sp.id)}')">Lancia</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
 
         <div class="card stack-sm" style="padding:16px;">
           <div class="t-title-md">${Grimorio.escapeHtml((pubEnc && pubEnc.encounterName) || 'Ordine di Iniziativa')}</div>
@@ -199,7 +314,7 @@
             ${inbox.map(h => `
               <div class="card" style="padding:10px;background:var(--color-surface-container-low);">
                 <strong>${Grimorio.escapeHtml(h.title || 'Handout')}</strong>
-                <div class="t-body-sm" style="white-space:pre-wrap;margin-top:4px;">${Grimorio.escapeHtml(h.text || '')}</div>
+                <div class="t-body-sm" style="white-space:pre-wrap;margin-top:4px;">${Grimorio.escapeHtml(h.body || h.text || '')}</div>
               </div>
             `).join('')}
           </div>
@@ -224,6 +339,12 @@
   window.GrimorioViewSessione = {
     render,
     openLevelUp,
+    quickJoinInline,
+    joinRecent,
+    runAction,
+    runSpell,
+    runDeathSave,
+    openMacros,
     toggleTableMode,
     toggleEconomy,
     resetEconomy,

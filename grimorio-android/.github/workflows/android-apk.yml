@@ -1,4 +1,4 @@
-name: Build Grimorio Android APK
+name: Build Grimorio Android APKs (Master & Player)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [ main, master ]
 
 jobs:
-  build-debug-apk:
+  build-debug-apks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,11 +23,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Assemble Debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Assemble Master & Player Debug APKs
+        run: gradle assembleMasterDebug assemblePlayerDebug --stacktrace
 
-      - name: Upload APK artifact
+      - name: Upload Grimorio Master APK
         uses: actions/upload-artifact@v4
         with:
-          name: grimorio-android-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: grimorio-master-debug-apk
+          path: app/build/outputs/apk/master/debug/*.apk
+
+      - name: Upload Grimorio Player APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: grimorio-player-debug-apk
+          path: app/build/outputs/apk/player/debug/*.apk

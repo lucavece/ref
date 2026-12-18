@@ -1,9 +1,11 @@
 package com.grimorio.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -16,6 +18,7 @@ import android.print.PrintManager
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -27,6 +30,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -43,6 +47,18 @@ class MainActivity : AppCompatActivity() {
     private var pendingExportJson: String? = null
     private var webPageLoaded: Boolean = false
     private var pendingExternalPayload: Pair<String, String>? = null
+    private var pendingWebPermission: PermissionRequest? = null
+    private val lanServer = GrimorioLanServer()
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val req = pendingWebPermission
+        pendingWebPermission = null
+        if (req != null) {
+            if (granted) req.grant(req.resources) else req.deny()
+        }
+    }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -150,6 +166,25 @@ class MainActivity : AppCompatActivity() {
             }
 
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest?) {
+                    if (request == null) return
+                    val wantsVideo = request.resources.any { it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }
+                    if (!wantsVideo) { request.deny(); return }
+                    runOnUiThread {
+                        val granted = ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            request.grant(request.resources)
+                        } else {
+                            pendingWebPermission?.deny()
+                            pendingWebPermission = request
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                }
+
                 override fun onShowFileChooser(
                     webView: WebView?,
                     filePathCallback: ValueCallback<Array<Uri>>?,
@@ -244,7 +279,7 @@ class MainActivity : AppCompatActivity() {
                 val type = intent.type ?: ""
                 if (type.startsWith("text/")) {
                     val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-                    if (!sharedText.isNullOrEmpty() && sharedText.startsWith("GRM")) {
+                    if (!sharedText.isNullOrEmpty() && (sharedText.startsWith("GRM") || sharedText.contains("GRMLIVE:", ignoreCase = true))) {
                         deliverExternalPayload(sharedText, "intent-text")
                     }
                 } else {
@@ -288,10 +323,17 @@ class MainActivity : AppCompatActivity() {
         val quotedRaw = JSONObject.quote(raw)
         val quotedSource = JSONObject.quote(source)
         runOnUiThread {
-            webView.evaluateJavascript(
-                "(function(){ if(window.GrimorioSync && GrimorioSync.receiveExternal){ GrimorioSync.receiveExternal($quotedRaw, $quotedSource).then(function(r){ if(r && r.ok && window.GrimorioViewSync && window.GrimorioApp){ GrimorioViewSync.setTab('inbox'); GrimorioApp.navigate('sync'); } }); } })();",
-                null
-            )
+            if (raw.contains("GRMLIVE:", ignoreCase = true)) {
+                webView.evaluateJavascript(
+                    "(function(){ if(window.GrimorioLive && GrimorioLive.connectFromInvite){ GrimorioLive.connectFromInvite($quotedRaw).then(function(ok){ if(ok && window.GrimorioApp){ GrimorioApp.navigate('sessione'); } }); } })();",
+                    null
+                )
+            } else {
+                webView.evaluateJavascript(
+                    "(function(){ if(window.GrimorioSync && GrimorioSync.receiveExternal){ GrimorioSync.receiveExternal($quotedRaw, $quotedSource).then(function(r){ if(r && r.ok && window.GrimorioViewSync && window.GrimorioApp){ GrimorioViewSync.setTab('inbox'); GrimorioApp.navigate('sync'); } }); } })();",
+                    null
+                )
+            }
         }
     }
 
@@ -304,6 +346,11 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
+    }
+
+    override fun onDestroy() {
+        lanServer.stop()
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")
@@ -330,6 +377,49 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getLocalIpAddress(): String {
+            return findLocalIpv4()
+        }
+
+        @JavascriptInterface
+        fun startLanServer(requestedPort: Int): String {
+            if (BuildConfig.APP_ROLE != "master") {
+                return JSONObject().put("ok", false).put("error", "Solo Grimorio Master può ospitare una stanza.").toString()
+            }
+            return try {
+                val p = lanServer.start(if (requestedPort in 1024..65535) requestedPort else 8765)
+                val ip = findLocalIpv4().ifBlank { "127.0.0.1" }
+                JSONObject().apply {
+                    put("ok", true)
+                    put("running", true)
+                    put("ip", ip)
+                    put("port", p)
+                    put("wsUrl", "ws://$ip:$p/ws")
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Errore avvio server LAN").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun stopLanServer(): Boolean {
+            lanServer.stop()
+            return true
+        }
+
+        @JavascriptInterface
+        fun getLanServerInfo(): String {
+            val ip = findLocalIpv4()
+            val running = lanServer.running
+            val p = lanServer.port
+            return JSONObject().apply {
+                put("running", running)
+                put("ip", ip)
+                put("port", p)
+                put("wsUrl", if (running && ip.isNotBlank()) "ws://$ip:$p/ws" else "")
+            }.toString()
+        }
+
+        private fun findLocalIpv4(): String {
             return try {
                 val ifaces = NetworkInterface.getNetworkInterfaces()
                 while (ifaces != null && ifaces.hasMoreElements()) {

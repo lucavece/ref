@@ -115,8 +115,30 @@ function serveStatic(req, res) {
     return;
   }
   if (urlPath === '/health') {
-    res.writeHead(200, { 'Content-Type': MIME['.json'] });
+    res.writeHead(200, { 'Content-Type': MIME['.json'], 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify({ ok: true, rooms: rooms.size, protocol: 'grimorio-rt-v1' }));
+    return;
+  }
+  if (urlPath === '/api/server-info') {
+    const ips = lanAddresses();
+    const addr = server.address();
+    const actualPort = (addr && typeof addr === 'object' && addr.port) ? addr.port : PORT;
+    const primaryLanIp = ips[0] || null;
+    res.writeHead(200, {
+      'Content-Type': MIME['.json'],
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify({
+      ok: true,
+      protocol: 'grimorio-rt-v1',
+      port: actualPort,
+      lanIps: ips,
+      primaryLanIp,
+      wsLanUrl: primaryLanIp ? `ws://${primaryLanIp}:${actualPort}/ws` : null,
+      playerJoinLanUrl: primaryLanIp ? `http://${primaryLanIp}:${actualPort}/grimorio-player-web/sessione.html` : null,
+      roomsCount: rooms.size
+    }));
     return;
   }
 

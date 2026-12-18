@@ -136,20 +136,188 @@
     `;
   }
 
-  // ---------------- Connect / Create Room Modal ----------------
+  // ---------------- Zero-Friction Connect / Create Room Modal ----------------
+  let activeQrStream = null;
+  let activeQrRaf = null;
+  const knownPeerIds = new Set();
+
+  function stopQrScanner() {
+    if (activeQrRaf) { cancelAnimationFrame(activeQrRaf); activeQrRaf = null; }
+    if (activeQrStream) {
+      activeQrStream.getTracks().forEach(t => { try { t.stop(); } catch { /* ignore */ } });
+      activeQrStream = null;
+    }
+  }
+
+  async function ensureAndroidLanServer() {
+    if (!isMaster() || !window.AndroidBridge || typeof AndroidBridge.startLanServer !== 'function') return null;
+    try {
+      const raw = AndroidBridge.startLanServer(8765);
+      const info = raw ? JSON.parse(raw) : null;
+      if (info && info.ok && info.wsUrl) {
+        await GrimorioRealtime.refreshServerInfo();
+        return info;
+      }
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  async function quickHostRoom(opts = {}) {
+    if (!isMaster() || !window.GrimorioRealtime) return null;
+    await GrimorioRealtime.refreshServerInfo();
+    let srvInfo = GrimorioRealtime.getServerInfo();
+    let transport = opts.transport || 'auto';
+    let server = opts.server || '';
+
+    if (transport !== 'local') {
+      if (!server && window.AndroidBridge && typeof AndroidBridge.startLanServer === 'function') {
+        const lan = await ensureAndroidLanServer();
+        if (lan && lan.wsUrl) {
+          server = lan.wsUrl;
+          transport = 'ws';
+          srvInfo = GrimorioRealtime.getServerInfo();
+        }
+      }
+      if (!server && srvInfo && srvInfo.wsLanUrl) {
+        server = srvInfo.wsLanUrl;
+        transport = 'ws';
+      } else if (!server) {
+        const def = GrimorioRealtime.defaultServerUrl();
+        if (def) { server = def; transport = 'ws'; }
+        else { transport = 'local'; }
+      }
+    }
+
+    const room = opts.room ? GrimorioRealtime.normalizeRoom(opts.room) : GrimorioRealtime.createRoomCode();
+    const name = (opts.name || 'Dungeon Master').trim() || 'Dungeon Master';
+    GrimorioRealtime.connect({ room, server, transport, name });
+    if (window.Grimorio) {
+      Grimorio.showToast(
+        'Tavolo Aperto',
+        `Stanza ${room} pronta (${transport === 'local' ? 'stesso browser' : 'Wi-Fi / WebSocket'})`,
+        'podcasts',
+        false
+      );
+    }
+    return room;
+  }
+
+  async function connectFromInvite(rawInput, nameOverride = '') {
+    if (!window.GrimorioRealtime) return false;
+    try {
+      const parsed = GrimorioRealtime.parseInviteInput(rawInput);
+      const activeChar = !isMaster() && window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
+      const name = (nameOverride || (isMaster() ? 'Dungeon Master' : (activeChar ? activeChar.name : 'Giocatore'))).trim();
+      GrimorioRealtime.connect({
+        room: parsed.room,
+        server: parsed.server,
+        transport: parsed.transport,
+        name,
+        characterId: activeChar ? activeChar.id : null
+      });
+      if (window.Grimorio) {
+        Grimorio.showToast('Connessione al Tavolo', `Entro in ${parsed.room}...`, 'wifi', false);
+      }
+      return true;
+    } catch (err) {
+      if (window.Grimorio) Grimorio.showToast('Codice non valido', err.message, 'error', false);
+      return false;
+    }
+  }
+
+  async function openQrScannerModal(onDecoded) {
+    stopQrScanner();
+    const canDetect = typeof window.BarcodeDetector !== 'undefined';
+    const hasCam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+    const html = `
+      <div class="stack-md">
+        ${hasCam && canDetect ? `
+          <div class="qr-scanner-box">
+            <video id="qr-scan-video" autoplay playsinline muted class="qr-scanner-video"></video>
+            <div class="qr-scanner-frame" aria-hidden="true"></div>
+          </div>
+          <div id="qr-scan-status" class="t-body-sm c-muted" style="text-align:center;">Inquadra il QR sullo schermo del Master...</div>
+        ` : `
+          <div class="sub-panel stack-xs">
+            <div class="t-title-sm">Scanner fotocamera non disponibile in questo browser</div>
+            <p class="t-body-sm c-muted">Inquadra il QR con l'app Fotocamera del telefono (aprirà automaticamente Grimorio Player) oppure incolla qui sotto il codice <code>GRMLIVE:...</code> ricevuto dal Master.</p>
+          </div>
+        `}
+        <form id="qr-manual-fallback" class="row-xs">
+          <input id="qr-manual-inp" class="input-field t-mono-sm" placeholder="Incolla GRMLIVE:... o GRM-XXXX" autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">Entra</button>
+        </form>
+        <button type="button" id="qr-scan-cancel" class="btn btn-secondary btn-full">Chiudi</button>
+      </div>
+    `;
+    openDialog('Scansiona QR del Master', html);
+
+    const finish = async (val) => {
+      stopQrScanner();
+      closeDialog();
+      if (typeof onDecoded === 'function') onDecoded(val);
+      else await connectFromInvite(val);
+    };
+
+    document.getElementById('qr-scan-cancel')?.addEventListener('click', () => { stopQrScanner(); closeDialog(); });
+    document.getElementById('qr-manual-fallback')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const val = (document.getElementById('qr-manual-inp')?.value || '').trim();
+      if (val) finish(val);
+    });
+
+    if (hasCam && canDetect) {
+      const video = document.getElementById('qr-scan-video');
+      const statusEl = document.getElementById('qr-scan-status');
+      try {
+        activeQrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        if (video) {
+          video.srcObject = activeQrStream;
+          await video.play();
+        }
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const tick = async () => {
+          if (!activeQrStream || !video || !document.getElementById('qr-scan-video')) { stopQrScanner(); return; }
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              vibrateDevice(100);
+              playCueTones([523, 659]);
+              await finish(codes[0].rawValue);
+              return;
+            }
+          } catch { /* retry next frame */ }
+          activeQrRaf = requestAnimationFrame(tick);
+        };
+        activeQrRaf = requestAnimationFrame(tick);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Fotocamera non accessibile (${err.message || 'permesso negato'}). Incolla il codice qui sotto.`;
+      }
+    }
+  }
+
   async function openConnectModal() {
     if (!window.GrimorioRealtime) return;
+    await GrimorioRealtime.refreshServerInfo();
     const st = GrimorioRealtime.getStatus();
     const sess = GrimorioRealtime.getSession();
     const err = GrimorioRealtime.getError();
     const peers = GrimorioRealtime.getPeers();
-    const defServer = (sess && sess.server) || GrimorioRealtime.defaultServerUrl() || '';
+    const srvInfo = GrimorioRealtime.getServerInfo();
+    const recent = GrimorioRealtime.getRecentRooms();
+    const defServer = (sess && sess.server) || (srvInfo && srvInfo.wsLanUrl) || GrimorioRealtime.defaultServerUrl() || '';
     const char = !isMaster() && window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
     const defName = (sess && sess.name) || (isMaster() ? 'Dungeon Master' : (char ? char.name : 'Giocatore'));
     const suggestedRoom = (sess && sess.room) || (isMaster() ? GrimorioRealtime.createRoomCode() : '');
     const joinUrl = st === 'online' ? GrimorioRealtime.buildJoinUrl() : '';
-    const qrSvg = joinUrl && window.GrimorioQR ? GrimorioQR.toSvg(joinUrl, 180) : '';
-    const lanIp = (window.AndroidBridge && typeof AndroidBridge.getLocalIpAddress === 'function') ? AndroidBridge.getLocalIpAddress() : '';
+    const inviteCode = st === 'online' ? GrimorioRealtime.encodeInviteCode() : '';
+    const qrPayload = joinUrl || inviteCode;
+    const qrSvg = qrPayload && window.GrimorioQR ? GrimorioQR.toSvg(qrPayload, 200) : '';
+    const hasAndroidServer = isMaster() && !!(window.AndroidBridge && typeof AndroidBridge.startLanServer === 'function');
+    const lanHint = (srvInfo && srvInfo.primaryLanIp)
+      ? `Wi-Fi pronto: ${srvInfo.primaryLanIp}:${srvInfo.port}`
+      : (hasAndroidServer ? 'Server Wi-Fi integrato su questo dispositivo Android' : (defServer ? 'Server pronto' : 'Modalità stesso browser (nessun server)'));
 
     const html = `
       <div class="stack-md">
@@ -158,58 +326,99 @@
           <div class="sub-panel stack-sm">
             <div class="row-between">
               <div>
-                <div class="t-label-sm c-muted">STANZA CONNESSA (${sess.transport === 'local' ? 'STESSO BROWSER' : 'WEBSOCKET'})</div>
+                <div class="t-label-sm c-muted">TAVOLO ATTIVO · ${sess.transport === 'local' ? 'STESSO BROWSER' : 'WIFI / LIVE'}</div>
                 <div class="t-display-sm c-primary t-mono-lg">${esc(sess.room)}</div>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Disconnetti</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Chiudi</button>
             </div>
-            ${isMaster() && qrSvg ? `
-              <div class="qr-box" style="padding:12px;">
-                ${qrSvg}
-                <div class="t-body-sm c-muted" style="text-align:center;">Fai scansionare ai giocatori o condividi il link</div>
-                <div class="row-sm" style="flex-wrap:wrap;justify-content:center;gap:8px;">
-                  <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.copyJoinLink()">Copia link invito</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.copyRoomCode()">Copia codice</button>
-                </div>
+            ${isMaster() ? `
+              ${qrSvg ? `<div class="qr-box" style="padding:12px;">${qrSvg}<div class="t-body-sm c-muted" style="text-align:center;">Fai inquadrare questo QR ai giocatori</div></div>` : ''}
+              <div class="invite-code-pill">
+                <span class="t-label-sm c-muted">CODICE INVITO RAPIDO</span>
+                <code class="t-mono-sm" style="word-break:break-all;">${esc(inviteCode)}</code>
+              </div>
+              <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="GrimorioLive.shareInvite()">Condividi Invito</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.copyInviteCode()">Copia Codice</button>
+                ${joinUrl && joinUrl.startsWith('http') ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.copyJoinLink()">Copia Link</button>` : ''}
               </div>
             ` : ''}
             <div>
-              <div class="t-label-sm c-muted" style="margin-bottom:6px;">PARTECIPANTI AL TAVOLO (${peers.length})</div>
+              <div class="t-label-sm c-muted" style="margin-bottom:6px;">AL TAVOLO ORA (${peers.length})</div>
               <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
-                ${peers.map(p => `<span class="badge">${p.role === 'master' ? '👑' : '⚔️'} ${esc(p.name)}</span>`).join('') || '<span class="t-body-sm c-muted">Nessun altro connesso</span>'}
+                ${peers.map(p => `<span class="badge">${p.role === 'master' ? '👑' : '⚔️'} ${esc(p.name)}</span>`).join('') || '<span class="t-body-sm c-muted">In attesa di giocatori...</span>'}
               </div>
             </div>
           </div>
-        ` : `
-          <form id="live-connect-form" class="stack-sm">
-            <div>
-              <label class="t-label-sm c-muted" for="live-room-inp">CODICE STANZA</label>
+        ` : (isMaster() ? `
+          <div class="sub-panel stack-sm">
+            <div class="t-title-md">Apri un Tavolo Condiviso in 1 clic</div>
+            <p class="t-body-sm c-muted">${esc(lanHint)}. Verranno generati automaticamente QR e codice invito <code>GRMLIVE:</code> per i tuoi giocatori.</p>
+            <button type="button" id="live-quick-host-btn" class="btn btn-primary btn-full" style="min-height:48px;">
+              🎲 Apri Tavolo Live (${esc(suggestedRoom)})
+            </button>
+          </div>
+          <details class="sub-panel">
+            <summary class="t-label-sm c-muted" style="cursor:pointer;">OPZIONI AVANZATE (CODICE / SERVER PERSONALIZZATO)</summary>
+            <form id="live-connect-form" class="stack-sm" style="margin-top:10px;">
               <div class="row-xs">
                 <input id="live-room-inp" class="input-field t-mono-md" value="${esc(suggestedRoom)}" placeholder="GRM-ABCD" maxlength="12" required style="text-transform:uppercase;">
-                ${isMaster() ? `<button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('live-room-inp').value=GrimorioRealtime.createRoomCode()">Nuovo</button>` : ''}
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('live-room-inp').value=GrimorioRealtime.createRoomCode()">Nuovo</button>
+              </div>
+              <input id="live-name-inp" class="input-field" value="${esc(defName)}" maxlength="40" placeholder="Nome Master" required>
+              <select id="live-transport-sel" class="input-field">
+                <option value="ws" ${(defServer || hasAndroidServer) ? 'selected' : ''}>Wi-Fi / Server WebSocket</option>
+                <option value="local" ${!(defServer || hasAndroidServer) ? 'selected' : ''}>Stesso browser (test senza server)</option>
+              </select>
+              <div id="live-server-wrap" ${!(defServer || hasAndroidServer) ? 'style="display:none;"' : ''}>
+                <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="ws://192.168.1.20:8765/ws">
+              </div>
+              <button type="submit" class="btn btn-secondary btn-full">Avvia con impostazioni manuali</button>
+            </form>
+          </details>
+        ` : `
+          <form id="live-player-join-form" class="stack-sm">
+            <div>
+              <label class="t-label-sm c-muted" for="live-invite-inp">CODICE INVITO O CODICE STANZA</label>
+              <input id="live-invite-inp" class="input-field t-mono-sm" placeholder="Incolla GRMLIVE:... oppure GRM-ABCD" autocomplete="off" required>
+            </div>
+            <div>
+              <label class="t-label-sm c-muted" for="live-player-name">NOME AL TAVOLO</label>
+              <input id="live-player-name" class="input-field" value="${esc(defName)}" maxlength="40" required>
+            </div>
+            <div class="row-sm" style="gap:8px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;min-height:46px;">Entra al Tavolo</button>
+              <button type="button" id="live-open-qr-btn" class="btn btn-secondary" style="min-height:46px;" title="Scansiona QR del Master">📷 QR</button>
+            </div>
+          </form>
+          ${recent.length ? `
+            <div class="sub-panel stack-xs">
+              <div class="t-label-sm c-muted">TAVOLI RECENTI (1 TAP)</div>
+              <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
+                ${recent.map((r, i) => `
+                  <button type="button" class="btn btn-secondary btn-sm" data-recent-idx="${i}">
+                    ⚡ ${esc(r.room)} ${r.transport === 'local' ? '(Locale)' : ''}
+                  </button>
+                `).join('')}
               </div>
             </div>
-            <div>
-              <label class="t-label-sm c-muted" for="live-name-inp">NOME AL TAVOLO</label>
+          ` : ''}
+          <details class="sub-panel">
+            <summary class="t-label-sm c-muted" style="cursor:pointer;">IMPOSTAZIONI AVANZATE</summary>
+            <form id="live-connect-form" class="stack-sm" style="margin-top:10px;">
+              <input id="live-room-inp" class="input-field t-mono-md" value="${esc(suggestedRoom)}" placeholder="GRM-ABCD" maxlength="12" required style="text-transform:uppercase;">
               <input id="live-name-inp" class="input-field" value="${esc(defName)}" maxlength="40" required>
-            </div>
-            <div>
-              <label class="t-label-sm c-muted" for="live-transport-sel">MODALITÀ CONNESSIONE</label>
               <select id="live-transport-sel" class="input-field">
-                <option value="ws" ${defServer ? 'selected' : ''}>Server WebSocket (LAN / Wi-Fi / Internet)</option>
-                <option value="local" ${!defServer ? 'selected' : ''}>Locale stesso browser (test / doppio monitor, senza server)</option>
+                <option value="ws" ${defServer ? 'selected' : ''}>Wi-Fi / Server WebSocket</option>
+                <option value="local" ${!defServer ? 'selected' : ''}>Stesso browser (senza server)</option>
               </select>
-            </div>
-            <div id="live-server-wrap" ${!defServer ? 'style="display:none;"' : ''}>
-              <label class="t-label-sm c-muted" for="live-server-inp">INDIRIZZO SERVER WEBSOCKET</label>
-              <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="ws://192.168.1.20:8765/ws">
-              <div class="t-body-sm c-muted" style="margin-top:4px;">Avvia <code>node grimorio-server/server.js</code> sul PC del Master.${lanIp ? ` IP dispositivo: <code>${esc(lanIp)}</code>` : ''}</div>
-            </div>
-            <button type="submit" class="btn btn-primary btn-full">
-              ${isMaster() ? 'Apri Stanza Master' : 'Entra al Tavolo'}
-            </button>
-          </form>
-        `}
+              <div id="live-server-wrap" ${!defServer ? 'style="display:none;"' : ''}>
+                <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="ws://192.168.1.20:8765/ws">
+              </div>
+              <button type="submit" class="btn btn-secondary btn-full">Connetti manualmente</button>
+            </form>
+          </details>
+        `)}
         ${isMaster() ? `
           <label class="sub-panel row-between" style="cursor:pointer;">
             <div>
@@ -222,7 +431,40 @@
       </div>
     `;
 
-    openDialog(isMaster() ? 'Stanza Live — Dungeon Master' : 'Tavolo Live — Giocatore', html);
+    openDialog(isMaster() ? 'Stanza Live — Dungeon Master' : 'Unisciti al Tavolo Live', html);
+
+    document.getElementById('live-quick-host-btn')?.addEventListener('click', async () => {
+      await quickHostRoom({ room: suggestedRoom, name: defName });
+      closeDialog();
+    });
+
+    document.getElementById('live-open-qr-btn')?.addEventListener('click', () => {
+      openQrScannerModal((val) => connectFromInvite(val, document.getElementById('live-player-name')?.value || defName));
+    });
+
+    document.getElementById('live-player-join-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const raw = document.getElementById('live-invite-inp').value;
+      const nm = document.getElementById('live-player-name').value;
+      const ok = await connectFromInvite(raw, nm);
+      if (ok) closeDialog();
+    });
+
+    document.querySelectorAll('[data-recent-idx]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const rec = recent[parseInt(btn.dataset.recentIdx, 10)];
+        if (!rec) return;
+        const activeChar = !isMaster() && window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
+        GrimorioRealtime.connect({
+          room: rec.room,
+          server: rec.server,
+          transport: rec.transport,
+          name: activeChar ? activeChar.name : defName,
+          characterId: activeChar ? activeChar.id : null
+        });
+        closeDialog();
+      });
+    });
 
     const sel = document.getElementById('live-transport-sel');
     const wrap = document.getElementById('live-server-wrap');
@@ -236,7 +478,11 @@
         const room = document.getElementById('live-room-inp').value;
         const name = document.getElementById('live-name-inp').value;
         const tr = document.getElementById('live-transport-sel').value;
-        const srv = document.getElementById('live-server-inp').value;
+        let srv = document.getElementById('live-server-inp').value;
+        if (isMaster() && tr === 'ws' && hasAndroidServer && (!srv || srv.includes('localhost'))) {
+          const lan = await ensureAndroidLanServer();
+          if (lan && lan.wsUrl) srv = lan.wsUrl;
+        }
         const activeChar = !isMaster() && window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
         try {
           GrimorioRealtime.connect({
@@ -256,7 +502,11 @@
   }
 
   function disconnectRoom() {
+    stopQrScanner();
     if (window.GrimorioRealtime) GrimorioRealtime.disconnect();
+    if (isMaster() && window.AndroidBridge && typeof AndroidBridge.stopLanServer === 'function') {
+      try { AndroidBridge.stopLanServer(); } catch { /* ignore */ }
+    }
     closeDialog();
     renderSidebarChip();
     dispatchUpdate('status');
@@ -267,6 +517,30 @@
     if (!url) return;
     try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
     if (window.Grimorio) Grimorio.showToast('Link copiato', url, 'link', false);
+  }
+
+  async function copyInviteCode() {
+    const code = GrimorioRealtime.encodeInviteCode();
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); } catch { /* ignore */ }
+    if (window.Grimorio) Grimorio.showToast('Codice invito copiato', code, 'content_copy', false);
+  }
+
+  async function shareInvite() {
+    const code = GrimorioRealtime.encodeInviteCode();
+    const url = GrimorioRealtime.buildJoinUrl();
+    const sess = GrimorioRealtime.getSession();
+    if (!code || !sess) return;
+    const text = `🎲 Unisciti al tavolo D&D "${sess.room}" su Il Grimorio!\nCodice invito: ${code}${url && url.startsWith('http') ? `\nApri dal browser: ${url}` : ''}`;
+    if (window.AndroidBridge && typeof AndroidBridge.shareText === 'function') {
+      AndroidBridge.shareText(`Invito Tavolo ${sess.room}`, text);
+      return;
+    }
+    if (navigator.share) {
+      try { await navigator.share({ title: `Invito Tavolo ${sess.room}`, text }); return; } catch { /* fallback */ }
+    }
+    try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
+    if (window.Grimorio) Grimorio.showToast('Invito copiato', 'Incollalo su WhatsApp o Telegram per i giocatori!', 'share', false);
   }
 
   async function copyRoomCode() {
@@ -762,7 +1036,16 @@
       }
     });
 
-    GrimorioRealtime.onPresence(() => {
+    GrimorioRealtime.onPresence((list) => {
+      if (isMaster()) {
+        (list || []).forEach(p => {
+          if (p.role === 'player' && !knownPeerIds.has(p.clientId)) {
+            knownPeerIds.add(p.clientId);
+            playCueTones([440, 587]);
+            if (window.Grimorio) Grimorio.showToast('Giocatore Connesso', `⚔️ ${p.name} è entrato al tavolo!`, 'person_add', false);
+          }
+        });
+      }
       renderSidebarChip();
       renderDrawerBody();
       dispatchUpdate('presence');
@@ -975,6 +1258,250 @@
     });
   }
 
+  // ---------------- DM Quick Reference Screen 5e (Master) ----------------
+  function openDmScreenModal(activeTab = 'dc') {
+    const tabs = [
+      { id: 'dc', label: 'CD & Prove' },
+      { id: 'combat', label: 'Combattimento' },
+      { id: 'conditions', label: 'Condizioni' },
+      { id: 'world', label: 'Ambiente & Costi' }
+    ];
+
+    const panels = {
+      dc: `
+        <table class="dm-ref-table">
+          <thead><tr><th>Difficoltà</th><th>CD</th><th>Esempio tipico</th></tr></thead>
+          <tbody>
+            <tr><td>Molto Facile</td><td class="t-mono-sm">5</td><td>Scalare una corda con nodi, ricordare un evento recente</td></tr>
+            <tr><td>Facile</td><td class="t-mono-sm">10</td><td>Ascoltare attraverso una porta di legno, saltare un fosso</td></tr>
+            <tr><td>Media</td><td class="t-mono-sm">15</td><td>Scassinare una serratura comune, seguire tracce su terra</td></tr>
+            <tr><td>Difficile</td><td class="t-mono-sm">20</td><td>Convincere una guardia sospettosa, nuotare in corrente forte</td></tr>
+            <tr><td>Molto Difficile</td><td class="t-mono-sm">25</td><td>Scassinare una cassaforte nanica, scalare muro bagnato</td></tr>
+            <tr><td>Quasi Impossibile</td><td class="t-mono-sm">30</td><td>Impresa leggendaria ai limiti del sovrumano</td></tr>
+          </tbody>
+        </table>
+        <div class="sub-panel t-body-sm" style="margin-top:10px;">
+          <strong>Danni da Trappola per Livello:</strong> Liv. 1–4 (1d10 / 2d10 / 4d10) · Liv. 5–10 (2d10 / 4d10 / 10d10) · Liv. 11–16 (4d10 / 10d10 / 18d10).
+        </div>
+      `,
+      combat: `
+        <table class="dm-ref-table">
+          <thead><tr><th>Regola</th><th>Effetto meccanico 5e</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Mezza Copertura</strong></td><td>+2 alla CA e ai TS su Destrezza</td></tr>
+            <tr><td><strong>Tre Quarti Copertura</strong></td><td>+5 alla CA e ai TS su Destrezza</td></tr>
+            <tr><td><strong>Copertura Totale</strong></td><td>Non può essere bersaglio diretto di attacchi o incantesimi</td></tr>
+            <tr><td><strong>Schivare (Dodge)</strong></td><td>Svantaggio agli attacchi subiti; Vantaggio ai TS su DES</td></tr>
+            <tr><td><strong>Aiutare (Help)</strong></td><td>Concede Vantaggio alla prova o al prossimo attacco di un alleato</td></tr>
+            <tr><td><strong>Disimpegno</strong></td><td>Il movimento non provoca attacchi di opportunità nel turno</td></tr>
+            <tr><td><strong>Afferra / Spingi</strong></td><td>Atletica vs Atletica o Acrobazia del bersaglio</td></tr>
+            <tr><td><strong>Concentrazione</strong></td><td>TS COS con CD = max(10, metà del danno subito)</td></tr>
+          </tbody>
+        </table>
+      `,
+      conditions: `
+        <div class="stack-xs" style="max-height:52vh;overflow:auto;">
+          ${Object.entries((window.Grimorio && Grimorio.CONDITIONS_SRD) || {}).map(([name, desc]) => `
+            <div class="sub-panel">
+              <strong class="c-primary">${esc(name)}</strong>
+              <div class="t-body-sm c-muted" style="margin-top:2px;">${esc(desc)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `,
+      world: `
+        <table class="dm-ref-table">
+          <thead><tr><th>Situazione / Servizio</th><th>Regola / Costo SRD 5e</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Caduta</strong></td><td>1d6 contundenti ogni 3 m (10 ft), max 20d6; atterra prono</td></tr>
+            <tr><td><strong>Soffocamento</strong></td><td>Trattiene fiato (1 + mod COS) min (min 30s); poi sopravvive mod COS round</td></tr>
+            <tr><td><strong>Luce Fioca</strong></td><td>Area leggermente oscurata (svantaggio a Percezione basata sulla vista)</td></tr>
+            <tr><td><strong>Buio</strong></td><td>Area pesantemente oscurata (conta come Accecato senza Scurovisione)</td></tr>
+            <tr><td><strong>Ritmo di Viaggio</strong></td><td>Lento 27 km/g (furtivo) · Normale 36 km/g · Veloce 45 km/g (-5 PP)</td></tr>
+            <tr><td><strong>Locanda &amp; Pasto</strong></td><td>Modesto 5 ma/g · Confortevole 8 ma/g · Ricco 2 mo/g</td></tr>
+            <tr><td><strong>Pozione Guarigione</strong></td><td>50 mo (2d4 + 2 PF) · Maggiore 200 mo (4d4 + 4 PF)</td></tr>
+          </tbody>
+        </table>
+      `
+    };
+
+    const html = `
+      <div class="stack-md">
+        <div class="row-sm" style="flex-wrap:wrap;gap:6px;" role="tablist">
+          ${tabs.map(t => `
+            <button type="button" role="tab" aria-selected="${t.id === activeTab}" class="btn ${t.id === activeTab ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioLive.openDmScreenModal('${t.id}')">${esc(t.label)}</button>
+          `).join('')}
+        </div>
+        <div>${panels[activeTab] || panels.dc}</div>
+      </div>
+    `;
+    openDialog('Schermo del Dungeon Master (5e)', html);
+  }
+
+  // ---------------- Player Live Combat Actions, Spells, Death Saves & Dice Macros ----------------
+  const MACROS_PREFIX = 'grimorio_dice_macros_v1_';
+
+  function getDiceMacros(charId) {
+    if (!charId) return [];
+    try {
+      const raw = localStorage.getItem(MACROS_PREFIX + charId);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+
+  function saveDiceMacro(charId, name, expr) {
+    if (!charId || !name || !expr) return [];
+    const list = getDiceMacros(charId);
+    list.push({ id: `mac_${Date.now().toString(36)}`, name: name.trim(), expr: expr.trim() });
+    try { localStorage.setItem(MACROS_PREFIX + charId, JSON.stringify(list)); } catch { /* ignore */ }
+    return list;
+  }
+
+  function deleteDiceMacro(charId, macroId) {
+    const list = getDiceMacros(charId).filter(m => m.id !== macroId);
+    try { localStorage.setItem(MACROS_PREFIX + charId, JSON.stringify(list)); } catch { /* ignore */ }
+    return list;
+  }
+
+  function openDiceMacrosModal(character, onAfter) {
+    if (!character) return;
+    const list = getDiceMacros(character.id);
+    const html = `
+      <div class="stack-md">
+        <p class="t-body-sm c-muted">Crea formule rapide per <strong>${esc(character.name)}</strong> (es. <em>Attacco Furtivo 3d6</em>, <em>Punizione Divina 2d8 radianti</em>).</p>
+        <form id="macro-add-form" class="stack-xs">
+          <div class="row-xs">
+            <input id="macro-name-inp" class="input-field" placeholder="Nome (es. Attacco Furtivo)" required style="flex:1;">
+            <input id="macro-expr-inp" class="input-field t-mono-sm" placeholder="3d6" required style="width:120px;">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Aggiungi Macro</button>
+        </form>
+        <div class="stack-xs">
+          ${list.length ? list.map(m => `
+            <div class="sub-panel row-between">
+              <div><strong>${esc(m.name)}</strong> <span class="badge t-mono-sm">${esc(m.expr)}</span></div>
+              <div class="row-xs">
+                <button type="button" class="btn btn-primary btn-sm" onclick="Grimorio.rollDiceExpression('${esc(m.name)}', '${esc(m.expr)}')">🎲</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-del-macro="${esc(m.id)}">✕</button>
+              </div>
+            </div>
+          `).join('') : '<div class="t-body-sm c-muted">Nessuna macro salvata.</div>'}
+        </div>
+      </div>
+    `;
+    openDialog('Macro Dadi Rapide', html);
+    document.getElementById('macro-add-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      saveDiceMacro(character.id, document.getElementById('macro-name-inp').value, document.getElementById('macro-expr-inp').value);
+      openDiceMacrosModal(character, onAfter);
+      if (typeof onAfter === 'function') onAfter();
+    });
+    document.querySelectorAll('[data-del-macro]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        deleteDiceMacro(character.id, btn.dataset.delMacro);
+        openDiceMacrosModal(character, onAfter);
+        if (typeof onAfter === 'function') onAfter();
+      });
+    });
+  }
+
+  function quickRollAction(char, actionId) {
+    if (!char || !window.Grimorio) return null;
+    const act = (char.actions || []).find(a => a.id === actionId);
+    if (!act) return null;
+    const hitMatch = String(act.hitBonus || '').match(/([+-]?\d+)/);
+    if (hitMatch) {
+      const bonus = parseInt(hitMatch[1], 10) || 0;
+      const hitRes = Grimorio.rollD20(`${act.name} (TxC)`, bonus);
+      if (act.damageFormula) {
+        setTimeout(() => Grimorio.rollDiceExpression(`${act.name} (Danno)`, act.damageFormula), 220);
+      }
+      return hitRes;
+    }
+    if (act.damageFormula) {
+      return Grimorio.rollDiceExpression(act.name, act.damageFormula);
+    }
+    Grimorio.showToast(act.name, act.description || 'Azione eseguita', 'swords', false);
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('chat:message', { text: `⚔️ ${char.name} usa ${act.name}`, whisper: false }, 'all');
+    }
+    return { ok: true };
+  }
+
+  async function quickCastSpell(char, spellId) {
+    if (!char || !window.GrimorioDB) return { ok: false };
+    const sp = (char.spells || []).find(s => s.id === spellId);
+    if (!sp) return { ok: false };
+    const lvl = Math.max(0, parseInt(sp.level, 10) || 0);
+    let slotUsedNote = 'Trucchetto';
+    if (lvl > 0) {
+      const slots = (char.spellcasting && char.spellcasting.slots && char.spellcasting.slots[lvl]) || [];
+      const availIdx = slots.findIndex(v => v === true);
+      if (availIdx < 0) {
+        if (window.Grimorio) Grimorio.showToast('Slot esauriti', `Nessuno slot di ${lvl}° livello disponibile per ${sp.name}.`, 'warning', false);
+        return { ok: false, reason: 'no-slots' };
+      }
+      slots[availIdx] = false;
+      slotUsedNote = `Slot ${lvl}° liv. (${slots.filter(Boolean).length}/${slots.length} rimasti)`;
+    }
+    if (sp.concentration && !(char.conditions || []).some(c => /conc/i.test(c))) {
+      char.conditions = char.conditions || [];
+      char.conditions.push(`Concentrazione (${sp.name})`);
+    }
+    const saved = await GrimorioDB.saveCharacter(char);
+    await pushMyVitals(saved);
+
+    const dmgExpr = sp.damage || sp.formula || '';
+    if (dmgExpr && /\d+\s*d\s*\d+/i.test(dmgExpr)) {
+      Grimorio.rollDiceExpression(`${sp.name} (${slotUsedNote})`, dmgExpr);
+    } else if (window.Grimorio) {
+      Grimorio.showToast(`✨ ${sp.name}`, `${slotUsedNote}${sp.concentration ? ' • Concentrazione attiva' : ''}`, 'auto_awesome', false);
+      if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+        GrimorioRealtime.send('chat:message', {
+          text: `✨ ${saved.name} lancia ${sp.name} (${slotUsedNote})${sp.concentration ? ' [Concentrazione]' : ''}`,
+          whisper: false
+        }, 'all');
+      }
+    }
+    dispatchUpdate('characterChanged');
+    return { ok: true, character: saved, slotUsedNote };
+  }
+
+  async function rollDeathSave(char) {
+    if (!char || !window.GrimorioDB) return null;
+    char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
+    const d20 = Math.floor(Math.random() * 20) + 1;
+    let msg = '';
+    if (d20 === 20) {
+      char.vitals.hp = 1;
+      char.deathSaves = { successes: 0, failures: 0 };
+      msg = '20 NATURALE! Riprendi coscienza con 1 PF!';
+      playCueTones([440, 554, 659, 880]);
+    } else if (d20 === 1) {
+      char.deathSaves.failures = Math.min(3, (char.deathSaves.failures || 0) + 2);
+      msg = `1 NATURALE! +2 Fallimenti (${char.deathSaves.failures}/3)`;
+      playCueTones([220, 165]);
+    } else if (d20 >= 10) {
+      char.deathSaves.successes = Math.min(3, (char.deathSaves.successes || 0) + 1);
+      msg = `${d20} — Successo! (${char.deathSaves.successes}/3)${char.deathSaves.successes >= 3 ? ' • Stabilizzato!' : ''}`;
+      playCueTones([440, 523]);
+    } else {
+      char.deathSaves.failures = Math.min(3, (char.deathSaves.failures || 0) + 1);
+      msg = `${d20} — Fallimento (${char.deathSaves.failures}/3)${char.deathSaves.failures >= 3 ? ' • Deceduto!' : ''}`;
+      playCueTones([260, 196]);
+    }
+    const saved = await GrimorioDB.saveCharacter(char);
+    await pushMyVitals(saved);
+    if (window.Grimorio) Grimorio.showToast('TS contro la Morte', msg, 'skull', false);
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('roll:announce', { label: 'TS contro la Morte', text: `${saved.name}: ${msg}` }, 'all');
+      pushToFeed({ kind: 'roll', sender: saved.name, title: 'TS contro la Morte', text: msg });
+    }
+    dispatchUpdate('characterChanged');
+    return { d20, msg, character: saved };
+  }
+
   // ---------------- Mount & Auto-Join from URL ----------------
   async function mount() {
     if (!state.mounted) {
@@ -982,11 +1509,15 @@
       bindRealtimeListeners();
     }
     renderSidebarChip();
+    await GrimorioRealtime.refreshServerInfo();
 
-    // Check URL invite params (?room=GRM-XXXX&server=...&transport=...)
+    // Check URL invite params (?invite=GRMLIVE:... or ?room=GRM-XXXX&server=...&transport=...)
     const params = new URLSearchParams(location.search);
+    const urlInvite = params.get('invite');
     const urlRoom = params.get('room');
-    if (urlRoom && GrimorioRealtime.isValidRoom(urlRoom)) {
+    if (urlInvite) {
+      await connectFromInvite(urlInvite);
+    } else if (urlRoom && GrimorioRealtime.isValidRoom(urlRoom)) {
       const char = !isMaster() && window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
       const tr = params.get('transport') || (params.get('server') ? 'ws' : 'auto');
       try {
@@ -1008,8 +1539,14 @@
     mount,
     renderSidebarChip,
     openConnectModal,
+    quickHostRoom,
+    connectFromInvite,
+    openQrScannerModal,
+    stopQrScanner,
     disconnectRoom,
     copyJoinLink,
+    copyInviteCode,
+    shareInvite,
     copyRoomCode,
     toggleDrawer,
     sendChatMessage,
@@ -1027,6 +1564,14 @@
     requestTokenMove,
     sendMapPing,
     openLevelUpWizard,
+    openDmScreenModal,
+    getDiceMacros,
+    saveDiceMacro,
+    deleteDiceMacro,
+    openDiceMacrosModal,
+    quickRollAction,
+    quickCastSpell,
+    rollDeathSave,
     getState: () => state
   };
 })();

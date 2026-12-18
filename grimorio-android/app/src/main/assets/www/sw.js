@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grimorio-android-v5';
+const CACHE_NAME = 'grimorio-android-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ const CORE_ASSETS = [
   './js/views/party.js',
   './js/views/archivio.js',
   './js/views/sync.js',
+  './js/views/dm-regia.js',
   './js/views/dm-campagna.js',
   './js/views/dm-bestiario.js',
   './js/views/dm-incontri.js',

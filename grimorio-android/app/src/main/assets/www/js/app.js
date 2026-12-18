@@ -14,10 +14,11 @@
   ];
 
   const MASTER_ROUTES = [
+    { id: 'dm-regia', label: 'Regia Live', shortLabel: 'Regia', icon: 'podcasts' },
     { id: 'party', label: 'Party', shortLabel: 'Party', icon: 'groups' },
-    { id: 'combattimento', label: 'Iniziativa', shortLabel: 'Iniziativa', icon: 'swords' },
-    { id: 'dm-incontri', label: 'Incontri 5e', shortLabel: 'Incontri', icon: 'calculate' },
+    { id: 'combattimento', label: 'Battaglia & Mappa', shortLabel: 'Battaglia', icon: 'swords' },
     { id: 'dm-note', label: 'Note DM', shortLabel: 'Note', icon: 'edit_note' },
+    { id: 'dm-incontri', label: 'Incontri 5e', shortLabel: 'Incontri', icon: 'calculate' },
     { id: 'dm-campagna', label: 'Campagna', shortLabel: 'Campagna', icon: 'castle' },
     { id: 'dm-bestiario', label: 'Bestiario & PNG', shortLabel: 'Bestiario', icon: 'skull' },
     { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
@@ -36,13 +37,13 @@
 
   function getPrimaryTabsForRole(role) {
     return role === 'master'
-      ? ['party', 'combattimento', 'dm-incontri', 'dm-note']
+      ? ['dm-regia', 'party', 'combattimento', 'dm-note']
       : ['scheda', 'incantesimi', 'inventario', 'sessione'];
   }
 
   function getSecondaryRoutesForRole(role) {
     return role === 'master'
-      ? new Set(['dm-campagna', 'dm-bestiario', 'sync', 'archivio', 'scheda'])
+      ? new Set(['dm-incontri', 'dm-campagna', 'dm-bestiario', 'sync', 'archivio', 'scheda'])
       : new Set(['diario', 'sync', 'archivio']);
   }
 
@@ -83,6 +84,7 @@
       party: window.GrimorioViewParty,
       archivio: window.GrimorioViewArchivio,
       sync: window.GrimorioViewSync,
+      'dm-regia': window.GrimorioViewDmRegia,
       'dm-campagna': window.GrimorioViewDmCampagna,
       'dm-bestiario': window.GrimorioViewDmBestiario,
       'dm-incontri': window.GrimorioViewDmIncontri,
@@ -1072,15 +1074,15 @@
     applyRoleSystemBars(role);
     const allowed = getRoutesForRole(role);
     const initialHash = (window.location.hash || '').replace('#', '');
-    currentRoute = allowed.some(r => r.id === initialHash) ? initialHash : (role === 'master' ? 'party' : 'scheda');
+    currentRoute = allowed.some(r => r.id === initialHash) ? initialHash : (role === 'master' ? 'dm-regia' : 'scheda');
     await navigate(currentRoute, { skipStack: true });
     if (window.GrimorioLive && typeof GrimorioLive.mount === 'function') {
       GrimorioLive.mount();
     }
     window.addEventListener('grimorio:live-update', (ev) => {
       const t = ev.detail && ev.detail.topic;
-      if (t === 'combat' || t === 'map' || t === 'mapPing' || t === 'vitals' || t === 'characterChanged' || t === 'status') {
-        if (currentRoute === 'sessione' || currentRoute === 'party' || currentRoute === 'scheda') {
+      if (t === 'combat' || t === 'map' || t === 'mapPing' || t === 'vitals' || t === 'characterChanged' || t === 'status' || t === 'presence' || t === 'rollRequests' || t === 'restRequests' || t === 'lootLog') {
+        if (currentRoute === 'sessione' || currentRoute === 'party' || currentRoute === 'scheda' || currentRoute === 'dm-regia' || currentRoute === 'combattimento') {
           navigate(currentRoute, { skipStack: true });
         }
       }

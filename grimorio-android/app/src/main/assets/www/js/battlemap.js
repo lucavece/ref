@@ -18,6 +18,35 @@
     parchment: { name: 'Pergamena',     bg: '#e8d7b4', line: 'rgba(92,66,41,0.22)',    wall: '#5c4229' }
   };
 
+  const MAP_PRESETS = {
+    tavern: {
+      name: 'Taverna del Drago Dorato',
+      cols: 16, rows: 12, terrain: 'tavern', fogEnabled: false,
+      walls: ['0,0','1,0','2,0','3,0','4,0','5,0','6,0','7,0','8,0','9,0','10,0','11,0','12,0','13,0','14,0','15,0',
+              '0,11','1,11','2,11','3,11','4,11','5,11','6,11','9,11','10,11','11,11','12,11','13,11','14,11','15,11',
+              '0,1','0,2','0,3','0,4','0,5','0,6','0,7','0,8','0,9','0,10',
+              '15,1','15,2','15,3','15,4','15,5','15,6','15,7','15,8','15,9','15,10',
+              '3,3','4,3','11,3','12,3','3,7','4,7','11,7','12,7','7,2','8,2']
+    },
+    clearing: {
+      name: 'Radura nel Bosco',
+      cols: 16, rows: 12, terrain: 'forest', fogEnabled: false,
+      walls: ['1,1','2,1','1,2','13,1','14,1','14,2','1,9','1,10','2,10','13,10','14,10','14,9','6,4','9,7','4,8','11,3']
+    },
+    dungeon: {
+      name: 'Corridoio & Cripta',
+      cols: 16, rows: 12, terrain: 'crypt', fogEnabled: true,
+      revealed: ['1,5','1,6','2,5','2,6','3,5','3,6','4,5','4,6'],
+      walls: ['0,4','1,4','2,4','3,4','4,4','5,4','6,4','0,7','1,7','2,7','3,7','4,7','5,7','6,7',
+              '6,1','6,2','6,3','6,8','6,9','6,10','10,3','10,8','13,3','13,8']
+    },
+    arena: {
+      name: 'Arena Gladiatoria',
+      cols: 16, rows: 12, terrain: 'sand', fogEnabled: false,
+      walls: ['4,3','4,8','11,3','11,8','7,5','8,6']
+    }
+  };
+
   function cellKey(x, y) { return `${x},${y}`; }
 
   function createDefaultState(overrides = {}) {
@@ -27,6 +56,7 @@
       rows: Math.max(6, Math.min(24, parseInt(overrides.rows, 10) || 12)),
       cellMeters: 1.5,
       terrain: overrides.terrain && TERRAINS[overrides.terrain] ? overrides.terrain : 'stone',
+      bgImage: typeof overrides.bgImage === 'string' ? overrides.bgImage : '',
       fogEnabled: !!overrides.fogEnabled,
       revealed: Array.isArray(overrides.revealed) ? [...overrides.revealed] : [],
       walls: Array.isArray(overrides.walls) ? [...overrides.walls] : [],
@@ -35,6 +65,53 @@
       playerMoveLocked: !!overrides.playerMoveLocked,
       updatedAt: overrides.updatedAt || new Date().toISOString()
     };
+  }
+
+  function applyPreset(presetId, prevState = null) {
+    const p = MAP_PRESETS[presetId];
+    if (!p) return normalizeState(prevState);
+    const keepTokens = prevState && Array.isArray(prevState.tokens) ? prevState.tokens.map(t => ({ ...t })) : [];
+    return createDefaultState({
+      name: p.name,
+      cols: p.cols,
+      rows: p.rows,
+      terrain: p.terrain,
+      bgImage: '',
+      fogEnabled: !!p.fogEnabled,
+      revealed: Array.isArray(p.revealed) ? [...p.revealed] : [],
+      walls: Array.isArray(p.walls) ? [...p.walls] : [],
+      tokens: keepTokens,
+      aoe: [],
+      playerMoveLocked: prevState ? !!prevState.playerMoveLocked : false
+    });
+  }
+
+  // Compress a custom battlemap image to a lightweight JPEG Data URL (<= ~140 KB for fast WS sync)
+  function compressBgFile(file, maxDim = 768) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error('Nessun file selezionato.'));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Impossibile leggere il file immagine.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Immagine non valida.'));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(64, Math.round(img.width * scale));
+          const h = Math.max(64, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          let dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+          if (dataUrl.length > 180000) dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function normalizeState(raw) {
@@ -184,6 +261,7 @@
       rows: st.rows,
       cellMeters: st.cellMeters,
       terrain: st.terrain,
+      bgImage: st.bgImage || '',
       fogEnabled: st.fogEnabled,
       revealed: st.fogEnabled ? [...revealedSet] : [],
       walls: visibleWalls,
@@ -338,10 +416,15 @@
         </g>`;
     });
 
+    const bgImgSvg = state.bgImage
+      ? `<image href="${esc(state.bgImage)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>`
+      : '';
+
     container.innerHTML = `
       <div class="bmap-stage-wrap">
         <svg class="bmap-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Mappa tattica ${esc(state.name)}">
           <rect x="0" y="0" width="${width}" height="${height}" fill="${terrain.bg}"/>
+          ${bgImgSvg}
           ${gridLines}
           ${wallsSvg}
           ${aoeSvg}
@@ -488,10 +571,13 @@
 
   window.GrimorioBattlemap = {
     TERRAINS,
+    MAP_PRESETS,
     CELL_PX,
     cellKey,
     createDefaultState,
     normalizeState,
+    applyPreset,
+    compressBgFile,
     loadState,
     saveState,
     syncTokensFromCombat,

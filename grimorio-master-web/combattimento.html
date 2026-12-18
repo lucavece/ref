@@ -982,6 +982,32 @@
       await persistAndPublishMap(window.battlemapState);
     }
 
+    async function applyBmapPreset(presetId) {
+      if (!presetId) return;
+      window.battlemapState = GrimorioBattlemap.applyPreset(presetId, window.battlemapState);
+      await persistAndPublishMap(window.battlemapState);
+      Grimorio.showToast('Preset Mappa', `Caricato: ${window.battlemapState.name}`, 'map', false);
+    }
+
+    async function handleBmapBgUpload(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await GrimorioBattlemap.compressBgFile(file, 768);
+        window.battlemapState.bgImage = dataUrl;
+        await persistAndPublishMap(window.battlemapState);
+        Grimorio.showToast('Sfondo Mappa', 'Immagine applicata e sincronizzata ai giocatori!', 'image', false);
+      } catch (e) {
+        Grimorio.showToast('Errore Immagine', e.message, 'error', false);
+      }
+      input.value = '';
+    }
+
+    async function clearBmapBg() {
+      window.battlemapState.bgImage = '';
+      await persistAndPublishMap(window.battlemapState);
+    }
+
     function renderBattlemapPanel() {
       const mount = document.getElementById('battlemap-mount');
       if (!mount || !window.battlemapState || !window.GrimorioBattlemap) return;
@@ -996,9 +1022,19 @@
             <h2 class="t-title-md">Griglia di Battaglia ${online ? '· Live ai Giocatori' : '· Locale'}</h2>
           </div>
           <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openDmScreenModal()">Schermo DM 5e</button>
+            <select class="input-field" style="width:auto;min-height:38px;" aria-label="Preset mappa" onchange="applyBmapPreset(this.value);this.value='';">
+              <option value="">Preset Mappa...</option>
+              ${Object.entries(GrimorioBattlemap.MAP_PRESETS || {}).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+            </select>
             <select class="input-field" style="width:auto;min-height:38px;" aria-label="Terreno mappa" onchange="changeBmapTerrain(this.value)">
               ${Object.entries(GrimorioBattlemap.TERRAINS).map(([k, v]) => `<option value="${k}" ${st.terrain === k ? 'selected' : ''}>${v.name}</option>`).join('')}
             </select>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              <span>Sfondo IMG</span>
+              <input type="file" accept="image/*" hidden onchange="handleBmapBgUpload(this)">
+            </label>
+            ${st.bgImage ? `<button type="button" class="btn btn-secondary btn-sm" onclick="clearBmapBg()">Rimuovi IMG</button>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" onclick="syncBmapTokens()">Sync Token</button>
             <button type="button" class="btn ${st.fogEnabled ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="toggleBmapFog()">${st.fogEnabled ? 'Nebbia: ON' : 'Nebbia: OFF'}</button>
             <button type="button" class="btn ${st.playerMoveLocked ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="togglePlayerMoveLock()">${st.playerMoveLocked ? '🔒 PG Bloccati' : '🔓 PG Liberi'}</button>

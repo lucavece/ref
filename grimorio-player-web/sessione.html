@@ -148,6 +148,54 @@
       if (c) GrimorioLive.openLevelUpWizard(c, () => renderSessionView());
     }
 
+    async function quickJoinInline(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('inline-invite-inp');
+      if (!inp || !inp.value.trim()) return;
+      const ok = await GrimorioLive.connectFromInvite(inp.value.trim());
+      if (ok) inp.value = '';
+    }
+
+    async function quickJoinRecent(idx) {
+      const recent = GrimorioRealtime.getRecentRooms();
+      const rec = recent[idx];
+      if (!rec) return;
+      const c = await GrimorioDB.getActiveCharacter();
+      GrimorioRealtime.connect({
+        room: rec.room,
+        server: rec.server,
+        transport: rec.transport,
+        name: c ? c.name : 'Giocatore',
+        characterId: c ? c.id : null
+      });
+    }
+
+    async function runQuickAction(actionId) {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (c) GrimorioLive.quickRollAction(c, actionId);
+    }
+
+    async function runQuickSpell(spellId) {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (c) {
+        await GrimorioLive.quickCastSpell(c, spellId);
+        await renderSessionView();
+      }
+    }
+
+    async function runDeathSave() {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (c) {
+        await GrimorioLive.rollDeathSave(c);
+        await renderSessionView();
+      }
+    }
+
+    async function openMyMacros() {
+      const c = await GrimorioDB.getActiveCharacter();
+      if (c) GrimorioLive.openDiceMacrosModal(c, () => renderSessionView());
+    }
+
     async function renderSessionView() {
       const root = document.getElementById('session-root');
       const [char, pubEnc] = await Promise.all([
@@ -178,22 +226,36 @@
       const initMod = Grimorio.rules.initiativeMod(char);
       const inbox = Array.isArray(char.inbox) ? char.inbox : [];
       const canLevelUp = char.level < 20 && (parseInt(char.xp, 10) || 0) >= (parseInt(char.xpNext, 10) || 300);
+      const recentRooms = GrimorioRealtime.getRecentRooms();
+      const actions = Array.isArray(char.actions) ? char.actions : [];
+      const quickSpells = (Array.isArray(char.spells) ? char.spells : []).filter(s => (parseInt(s.level, 10) || 0) === 0 || s.prepared !== false).slice(0, 8);
+      const macros = GrimorioLive.getDiceMacros(char.id);
+      const ds = char.deathSaves || { successes: 0, failures: 0 };
       const esc = Grimorio.escapeHtml;
 
       root.innerHTML = `
         ${!online ? `
-          <div class="v3-hub-banner" role="region" aria-label="Connessione tavolo live">
-            <div>
-              <strong>Non sei connesso a una stanza live</strong>
-              <div class="t-body-sm c-muted">Chiedi al Master il codice stanza (es. <code>GRM-ABCD</code>) o il QR per battaglie e mappa in tempo reale.</div>
+          <div class="v3-hub-banner" role="region" aria-label="Unisciti al tavolo live">
+            <div style="flex:1;min-width:240px;">
+              <strong>Unisciti subito al Tavolo del Master</strong>
+              <div class="t-body-sm c-muted">Incolla il codice <code>GRMLIVE:...</code> o <code>GRM-XXXX</code> del Master oppure scansiona il QR.</div>
+              ${recentRooms.length ? `
+                <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                  ${recentRooms.map((r, i) => `<button type="button" class="btn btn-secondary btn-sm" onclick="quickJoinRecent(${i})">⚡ ${esc(r.room)}</button>`).join('')}
+                </div>
+              ` : ''}
             </div>
-            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openConnectModal()">Entra al Tavolo</button>
+            <form onsubmit="quickJoinInline(event)" class="row-xs" style="flex:1;min-width:260px;max-width:460px;">
+              <input id="inline-invite-inp" class="input-field t-mono-sm" placeholder="GRMLIVE:... o GRM-ABCD" autocomplete="off" style="flex:1;">
+              <button type="submit" class="btn btn-primary btn-sm" style="min-height:42px;">Entra</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="min-height:42px;" onclick="GrimorioLive.openQrScannerModal()" title="Scansiona QR del Master">📷 QR</button>
+            </form>
           </div>
         ` : `
           <div class="sub-panel row-between" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
             <div class="row-sm">
               <span class="live-dot online"></span>
-              <span class="t-body-sm">Connesso alla stanza <strong class="t-mono-sm">${esc(sess.room)}</strong> (${sess.transport === 'local' ? 'stesso browser' : 'WebSocket'})</span>
+              <span class="t-body-sm">Connesso alla stanza <strong class="t-mono-sm">${esc(sess.room)}</strong> (${sess.transport === 'local' ? 'stesso browser' : 'Wi-Fi / Live'})</span>
             </div>
             <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Chiedi Riposo Breve</button>
@@ -201,6 +263,18 @@
             </div>
           </div>
         `}
+
+        ${curHp <= 0 ? `
+          <div class="death-saves-live-card" role="alert">
+            <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+              <div>
+                <div class="t-label-sm c-error">0 PUNTI FERITA — TIRI SALVEZZA CONTRO LA MORTE</div>
+                <div class="t-title-md">Successi: ${ds.successes || 0}/3 · Fallimenti: ${ds.failures || 0}/3</div>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="runDeathSave()" style="min-height:44px;">🎲 Tira TS Morte (1d20)</button>
+            </div>
+          </div>
+        ` : ''}
 
         ${canLevelUp ? `
           <div class="levelup-banner">
@@ -279,7 +353,13 @@
               <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Furtività', ${Grimorio.rules.skillMod(char, 'furtivita')})">Furtività ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'furtivita'))}</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Destrezza', ${Grimorio.rules.saveMod(char, 'des')})">TS DES ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'des'))}</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Costituzione', ${Grimorio.rules.saveMod(char, 'cos')})">TS COS ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'cos'))}</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openMyMacros()">⚙️ Macro Dadi (${macros.length})</button>
             </div>
+            ${macros.length ? `
+              <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+                ${macros.map(m => `<button type="button" class="btn btn-primary btn-sm" onclick="Grimorio.rollDiceExpression('${esc(m.name)}', '${esc(m.expr)}')">🎲 ${esc(m.name)} (${esc(m.expr)})</button>`).join('')}
+              </div>
+            ` : ''}
           </div>
 
           <!-- Ordine di Iniziativa Live dal Master -->
@@ -312,6 +392,55 @@
             ` : `<p class="t-body-sm c-muted">In attesa di uno scontro dal Dungeon Master (o importa un pacchetto in Sync Offline).</p>`}
           </div>
         </div>
+
+        <!-- Azioni & Incantesimi 1-Tap dal Tavolo Live -->
+        ${(actions.length || quickSpells.length) ? `
+          <div class="live-grid-2" style="margin-top:16px;">
+            ${actions.length ? `
+              <section class="card" style="padding:16px;">
+                <div class="row-between" style="margin-bottom:10px;">
+                  <h2 class="t-title-md">⚔️ Armi &amp; Azioni 1-Tap</h2>
+                  <a href="index.html" class="t-body-sm c-primary">Modifica</a>
+                </div>
+                <div class="quick-combat-grid">
+                  ${actions.slice(0, 8).map(a => `
+                    <div class="quick-combat-item">
+                      <div style="min-width:0;">
+                        <strong class="t-body-sm">${esc(a.name)}</strong>
+                        <div class="t-label-sm c-muted">${esc([a.hitBonus ? `TxC ${a.hitBonus}` : '', a.damageFormula || ''].filter(Boolean).join(' · ') || 'Azione')}</div>
+                      </div>
+                      <button type="button" class="btn btn-primary btn-sm" onclick="runQuickAction('${esc(a.id)}')">Tira</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+            ${quickSpells.length ? `
+              <section class="card" style="padding:16px;">
+                <div class="row-between" style="margin-bottom:10px;">
+                  <h2 class="t-title-md">✨ Incantesimi Rapidi 1-Tap</h2>
+                  <a href="incantesimi.html" class="t-body-sm c-primary">Tutti gli Slot</a>
+                </div>
+                <div class="quick-combat-grid">
+                  ${quickSpells.map(sp => {
+                    const lvl = parseInt(sp.level, 10) || 0;
+                    const slots = lvl > 0 && char.spellcasting && char.spellcasting.slots ? (char.spellcasting.slots[lvl] || []) : [];
+                    const avail = slots.filter(Boolean).length;
+                    return `
+                      <div class="quick-combat-item">
+                        <div style="min-width:0;">
+                          <strong class="t-body-sm">${esc(sp.name)}</strong>
+                          <div class="t-label-sm c-muted">${lvl === 0 ? 'Trucchetto' : `Liv. ${lvl} (${avail}/${slots.length} slot)`}${sp.concentration ? ' · Conc.' : ''}</div>
+                        </div>
+                        <button type="button" class="btn ${lvl === 0 || avail > 0 ? 'btn-primary' : 'btn-secondary'} btn-sm" ${lvl > 0 && avail === 0 ? 'disabled' : ''} onclick="runQuickSpell('${esc(sp.id)}')">Lancia</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+            ` : ''}
+          </div>
+        ` : ''}
 
         <!-- Mappa Tattica Condivisa (Vista Filtrata Giocatore) -->
         ${liveSt.liveMap ? `

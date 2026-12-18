@@ -10,8 +10,10 @@
   const KEYS = {
     session: 'grimorio_rt_session_v1',   // { room, server, transport, name, characterId, auto }
     hostKeys: 'grimorio_rt_hostkeys_v1', // { [room]: hostKey } (Master only)
-    server: 'grimorio_rt_server_v1'
+    server: 'grimorio_rt_server_v1',
+    recent: 'grimorio_rt_recent_v1'      // [{ room, server, transport, label, lastUsedAt }]
   };
+  let detectedServerInfo = null; // { primaryLanIp, port, wsLanUrl, playerJoinLanUrl, source }
   const FEED_PREFIX = 'grimorio_rt_feed_v1_';
   const FEED_MAX = 60;
   const MASTER_ONLY_TYPES = ['combat:state', 'map:state', 'roll:request', 'loot:push', 'rest:reply', 'char:full-request', 'ambience:cue'];
@@ -90,6 +92,148 @@
       writeJson(localStorage, KEYS.hostKeys, map);
     }
     return map[room];
+  }
+
+  function isLocalhostHost(h) {
+    return !h || h === 'localhost' || h === '127.0.0.1' || h === '::1';
+  }
+
+  async function refreshServerInfo() {
+    // 1. Check embedded Android Master LAN server first
+    if (window.AndroidBridge && typeof AndroidBridge.getLanServerInfo === 'function') {
+      try {
+        const raw = AndroidBridge.getLanServerInfo();
+        const info = raw ? JSON.parse(raw) : null;
+        if (info && info.running && info.ip) {
+          detectedServerInfo = {
+            primaryLanIp: info.ip,
+            port: info.port || 8765,
+            wsLanUrl: info.wsUrl || `ws://${info.ip}:${info.port || 8765}/ws`,
+            playerJoinLanUrl: `http://${info.ip}:${info.port || 8765}/grimorio-player-web/sessione.html`,
+            source: 'android-lan'
+          };
+          return detectedServerInfo;
+        }
+      } catch { /* ignore */ }
+    }
+    // 2. Ask grimorio-server HTTP API for the real Wi-Fi LAN IP (fixes localhost QR bug!)
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      if (location.hostname !== 'appassets.androidplatform.net') {
+        try {
+          const resp = await fetch('/api/server-info', { cache: 'no-store' });
+          if (resp.ok) {
+            const info = await resp.json();
+            if (info && info.ok) {
+              detectedServerInfo = Object.assign({ source: 'node-server' }, info);
+              return detectedServerInfo;
+            }
+          }
+        } catch { /* running on static server or file:// */ }
+      }
+    }
+    return detectedServerInfo;
+  }
+
+  function getServerInfo() { return detectedServerInfo; }
+
+  // ---------------- Universal Zero-Friction Invite Code (GRMLIVE:) ----------------
+  function getPublicWsUrl() {
+    if (!session || session.transport === 'local') return '';
+    const srv = session.server || '';
+    if (!srv) return '';
+    try {
+      const u = new URL(srv);
+      if (isLocalhostHost(u.hostname) && detectedServerInfo && detectedServerInfo.wsLanUrl) {
+        return detectedServerInfo.wsLanUrl;
+      }
+    } catch { /* ignore */ }
+    return srv;
+  }
+
+  function encodeInviteCode() {
+    if (!session || !session.room) return '';
+    if (session.transport === 'local') return `GRMLIVE:${session.room}@local`;
+    const ws = getPublicWsUrl();
+    if (!ws) return `GRMLIVE:${session.room}@local`;
+    try {
+      const u = new URL(ws);
+      const proto = u.protocol === 'wss:' ? 'wss://' : '';
+      const pathPart = (u.pathname && u.pathname !== '/ws' && u.pathname !== '/') ? u.pathname : '';
+      return `GRMLIVE:${session.room}@${proto}${u.host}${pathPart}`;
+    } catch {
+      return `GRMLIVE:${session.room}@${ws}`;
+    }
+  }
+
+  function parseInviteInput(raw) {
+    const txt = String(raw || '').trim();
+    if (!txt) throw new Error('Inserisci un codice invito o un codice stanza.');
+
+    // 1. Compact GRMLIVE:<ROOM>@<host[:port]|local|wss://...>
+    const liveMatch = txt.match(/GRMLIVE:([A-Z0-9-]+)(?:@([^\s]+))?/i);
+    if (liveMatch) {
+      const room = normalizeRoom(liveMatch[1]);
+      if (!isValidRoom(room)) throw new Error('Codice stanza non valido.');
+      const target = (liveMatch[2] || '').trim();
+      if (!target || target.toLowerCase() === 'local') {
+        return { room, server: '', transport: 'local' };
+      }
+      const server = normalizeServerUrl(target);
+      if (!server) throw new Error('Indirizzo server nel codice invito non valido.');
+      return { room, server, transport: 'ws' };
+    }
+
+    // 2. Full join URL (?room=GRM-XXXX&server=...&transport=...)
+    if (/^https?:\/\//i.test(txt) || txt.includes('room=')) {
+      try {
+        const u = new URL(txt.startsWith('http') ? txt : `http://x/?${txt.replace(/^\?/, '')}`);
+        const room = normalizeRoom(u.searchParams.get('room') || '');
+        if (!isValidRoom(room)) throw new Error('Link invito senza codice stanza valido.');
+        const tr = u.searchParams.get('transport');
+        const srv = u.searchParams.get('server');
+        if (tr === 'local') return { room, server: '', transport: 'local' };
+        if (srv) return { room, server: normalizeServerUrl(srv), transport: 'ws' };
+        if (/^https?:\/\//i.test(txt) && !isLocalhostHost(u.hostname)) {
+          return { room, server: `${u.protocol === 'https:' ? 'wss' : 'ws'}://${u.host}/ws`, transport: 'ws' };
+        }
+        const def = defaultServerUrl();
+        return { room, server: def, transport: def ? 'ws' : 'local' };
+      } catch (e) {
+        if (e.message && e.message.includes('stanza')) throw e;
+      }
+    }
+
+    // 3. Bare room code (e.g. GRM-ABCD or ABCD)
+    const room = normalizeRoom(txt);
+    if (!isValidRoom(room)) {
+      throw new Error('Formato non riconosciuto. Usa un codice invito GRMLIVE:... oppure GRM-XXXX.');
+    }
+    const def = (detectedServerInfo && detectedServerInfo.wsLanUrl) || defaultServerUrl();
+    return { room, server: def, transport: def ? 'ws' : 'local' };
+  }
+
+  // ---------------- Recent Rooms (1-tap reconnect) ----------------
+  function getRecentRooms() {
+    const list = readJson(localStorage, KEYS.recent, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function saveRecentRoom(entry) {
+    if (!entry || !entry.room) return;
+    const list = getRecentRooms().filter(r => !(r.room === entry.room && r.server === (entry.server || '')));
+    list.unshift({
+      room: entry.room,
+      server: entry.server || '',
+      transport: entry.transport || (entry.server ? 'ws' : 'local'),
+      label: entry.label || entry.room,
+      lastUsedAt: new Date().toISOString()
+    });
+    writeJson(localStorage, KEYS.recent, list.slice(0, 4));
+  }
+
+  function removeRecentRoom(room) {
+    const list = getRecentRooms().filter(r => r.room !== room);
+    writeJson(localStorage, KEYS.recent, list);
   }
 
   function defaultServerUrl() {
@@ -380,6 +524,7 @@
       auto: true
     };
     writeJson(localStorage, KEYS.session, session);
+    saveRecentRoom({ room, server, transport: session.transport === 'auto' ? (server ? 'ws' : 'local') : session.transport, label: room });
     openTransport();
     return session;
   }
@@ -447,16 +592,23 @@
   function buildJoinUrl(baseUrl) {
     if (!session) return '';
     let base = baseUrl;
+    const publicWs = getPublicWsUrl();
     if (!base) {
       const cfg = window.GRIMORIO_APP || {};
-      if (location.protocol === 'http:' || location.protocol === 'https:') {
+      if (detectedServerInfo && detectedServerInfo.playerJoinLanUrl && isLocalhostHost(location.hostname)) {
+        base = detectedServerInfo.playerJoinLanUrl;
+      } else if (location.protocol === 'http:' || location.protocol === 'https:') {
+        if (location.hostname === 'appassets.androidplatform.net' && publicWs) {
+          // On Android Master hosting LAN server, encode GRMLIVE invite directly
+          return encodeInviteCode();
+        }
         base = new URL(cfg.playerJoinPath || '../grimorio-player-web/sessione.html', location.href).toString();
       } else {
         base = cfg.playerJoinPath || '../grimorio-player-web/sessione.html';
       }
     }
     const params = new URLSearchParams({ room: session.room });
-    if (session.server) params.set('server', session.server);
+    if (publicWs) params.set('server', publicWs);
     if (session.transport === 'local') params.set('transport', 'local');
     return `${base}${base.includes('?') ? '&' : '?'}${params.toString()}`;
   }
@@ -477,6 +629,14 @@
     isValidRoom,
     normalizeServerUrl,
     defaultServerUrl,
+    refreshServerInfo,
+    getServerInfo,
+    getPublicWsUrl,
+    encodeInviteCode,
+    parseInviteInput,
+    getRecentRooms,
+    saveRecentRoom,
+    removeRecentRoom,
     buildJoinUrl,
     getStatus: () => status,
     getError: () => lastError,

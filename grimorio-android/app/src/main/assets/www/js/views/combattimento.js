@@ -11,6 +11,8 @@
   let turnSeconds = 0;
   let turnTimerId = null;
   let dmHiddenRoll = false;
+  let bmapState = null;
+  let bmapTool = 'move';
 
   function formatTimer(sec) {
     return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -47,6 +49,11 @@
     if (window.GrimorioLive && window.GrimorioRealtime && GrimorioRealtime.isConnected()) {
       GrimorioLive.publishCombat(combat, allCharacters);
     }
+    if (bmapState && window.GrimorioBattlemap) {
+      bmapState = GrimorioBattlemap.syncTokensFromCombat(bmapState, combat, allCharacters);
+      await GrimorioBattlemap.saveState(bmapState);
+      if (window.GrimorioLive) GrimorioLive.publishBattlemap(bmapState);
+    }
   }
 
   async function mount(container) {
@@ -57,6 +64,13 @@
       GrimorioDB.getCombatState(),
       GrimorioDB.getActiveCharacterId()
     ]);
+    if (window.GrimorioBattlemap) {
+      bmapState = await GrimorioBattlemap.loadState();
+      if (combat && combat.combatants && combat.combatants.length) {
+        bmapState = GrimorioBattlemap.syncTokensFromCombat(bmapState, combat, allCharacters);
+        await GrimorioBattlemap.saveState(bmapState);
+      }
+    }
     render();
   }
 
@@ -262,7 +276,51 @@
           </section>
         </aside>
       </div>
+
+      ${bmapState && window.GrimorioBattlemap ? `
+        <section class="card stack-sm" style="margin-top:16px;padding:14px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+            <div>
+              <div class="t-label-sm c-muted">MAPPA TATTICA CONDIVISA</div>
+              <div class="t-title-md">${Grimorio.escapeHtml(bmapState.name || 'Campo di Battaglia')}</div>
+            </div>
+            <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openDmScreenModal()">Schermo DM</button>
+              <select class="input-field" style="width:auto;min-height:36px;" onchange="GrimorioViewCombattimento.applyMapPreset(this.value);this.value='';">
+                <option value="">Preset...</option>
+                ${Object.entries(GrimorioBattlemap.MAP_PRESETS || {}).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}
+              </select>
+              <button type="button" class="btn ${bmapState.fogEnabled ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioViewCombattimento.toggleMapFog()">${bmapState.fogEnabled ? 'Nebbia ON' : 'Nebbia'}</button>
+              <button type="button" class="btn ${bmapState.playerMoveLocked ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="GrimorioViewCombattimento.toggleMapLock()">${bmapState.playerMoveLocked ? '🔒 PG' : '🔓 PG'}</button>
+            </div>
+          </div>
+          <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
+            ${[['move','Sposta'],['fog-reveal','Rivela'],['fog-hide','Copri'],['wall','Muro'],['aoe','AoE'],['ruler','Righello'],['ping','Ping']].map(([id,lbl]) => `
+              <button type="button" class="btn ${bmapTool===id?'btn-primary':'btn-secondary'} btn-sm" onclick="GrimorioViewCombattimento.setMapTool('${id}')">${lbl}</button>
+            `).join('')}
+            ${bmapState.aoe && bmapState.aoe.length ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewCombattimento.clearMapAoe()">Pulisci AoE</button>` : ''}
+          </div>
+          <div id="android-master-bmap"></div>
+        </section>
+      ` : ''}
     `;
+    if (bmapState && window.GrimorioBattlemap) {
+      const host = document.getElementById('android-master-bmap');
+      const activeId = (combat && combat.combatants && combat.combatants[combat.activeTurn]) ? combat.combatants[combat.activeTurn].id : null;
+      if (host) {
+        GrimorioBattlemap.render(host, bmapState, {
+          mode: 'master',
+          tool: bmapTool,
+          activeCombatantId: activeId,
+          onChange: async (next) => {
+            bmapState = await GrimorioBattlemap.saveState(next);
+            if (window.GrimorioLive) GrimorioLive.publishBattlemap(bmapState);
+            render();
+          },
+          onPing: (x, y) => window.GrimorioLive && GrimorioLive.sendMapPing(x, y)
+        });
+      }
+    }
   }
 
   async function updateEncounterName(v) { combat.encounterName = v.trim() || 'Nuovo Scontro'; await saveCombat(); }
@@ -648,12 +706,42 @@
     render();
   }
 
+  async function setMapTool(t) { bmapTool = t; render(); }
+  async function applyMapPreset(id) {
+    if (!id || !window.GrimorioBattlemap) return;
+    bmapState = await GrimorioBattlemap.saveState(GrimorioBattlemap.applyPreset(id, bmapState));
+    if (window.GrimorioLive) GrimorioLive.publishBattlemap(bmapState);
+    render();
+  }
+  async function toggleMapFog() {
+    if (!bmapState) return;
+    bmapState.fogEnabled = !bmapState.fogEnabled;
+    bmapState = await GrimorioBattlemap.saveState(bmapState);
+    if (window.GrimorioLive) GrimorioLive.publishBattlemap(bmapState);
+    render();
+  }
+  async function toggleMapLock() {
+    if (!bmapState) return;
+    bmapState.playerMoveLocked = !bmapState.playerMoveLocked;
+    bmapState = await GrimorioBattlemap.saveState(bmapState);
+    if (window.GrimorioLive) GrimorioLive.publishBattlemap(bmapState);
+    render();
+  }
+  async function clearMapAoe() {
+    if (!bmapState) return;
+    bmapState.aoe = [];
+    bmapState = await GrimorioBattlemap.saveState(bmapState);
+    if (window.GrimorioLive) GrimorioLive.publishBattlemap(bmapState);
+    render();
+  }
+
   window.GrimorioViewCombattimento = {
     mount, updateEncounterName, openCombatantModal, _onSourceChange, _rollInit,
     importParty, sortByInitiative, clearEncounter, nextTurn, prevTurn, toggleEconomy,
     adjustHp, removeCombatant, runQuickAction, toggleTurnTimer, editInit, saveInit,
     openCondSheet, addCond, removeCond,
     toggleHidden, setHpVis, toggleReaction, cycleLegendary, openAoeSheet, applyAoe, publishPublic,
-    toggleHiddenDmRoll, rollMonstersInitiative, promptTimedCondition
+    toggleHiddenDmRoll, rollMonstersInitiative, promptTimedCondition,
+    setMapTool, applyMapPreset, toggleMapFog, toggleMapLock, clearMapAoe
   };
 })();

@@ -17,16 +17,12 @@ ref/
 └── design-reference/      # 🎨 Mockup HTML iniziali di riferimento
 ```
 
-## Avvio rapido (Web + LAN)
-1. **Con server LAN condiviso** (richiede Node.js 18+, zero `npm install`):
-   ```bash
-   node grimorio-server/server.js
-   ```
-   Apri l'indirizzo stampato a console (es. `http://localhost:8765/`):
-   - **Master**: `/grimorio-master-web/index.html` → clicca **Apri Stanza Live** per generare codice `GRM-XXXX` e QR.
-   - **Giocatori**: `/grimorio-player-web/sessione.html` (o app Android *Grimorio Player*) → entra con codice o QR.
-2. **Senza server (stesso PC / test doppio monitor)**: apri `grimorio-master-web/index.html` e `grimorio-player-web/sessione.html` in due schede del browser e scegli la modalità **Locale stesso browser (`BroadcastChannel`)**.
-3. **100% Offline**: in entrambe le app resta sempre disponibile il centro **Sync Offline** (`GRM1:` / QR / `.grimorio-pkt.json`).
+## Avvio rapido (Connessione Zero-Attrito Web + Android)
+1. **Master su PC (1 clic)**: fai doppio clic su `grimorio-server/Avvia-Grimorio-Tavolo.bat` (Windows) oppure esegui `node grimorio-server/server.js`. Si aprirà la **Regia Live**: clicca **🎲 Apri Tavolo Live** per ottenere QR (con IP Wi-Fi reale) e codice invito `GRMLIVE:...`.
+2. **Master su Tablet/Smartphone Android**: apri **Grimorio Master** → **Regia Live** → **🎲 Apri Tavolo Wi-Fi**. Il dispositivo avvia automaticamente il server LAN integrato (`GrimorioLanServer.kt`) senza bisogno di un PC!
+3. **Giocatori (Web o Android)**: apri **Grimorio Player** → **Tavolo Live** → inquadra il QR con **📷 QR**, incolla `GRMLIVE:...` oppure tocca uno dei **Tavoli Recenti**.
+4. **Senza server (doppio monitor / stesso PC)**: apri Master e Player nello stesso browser e usa la modalità *Stesso browser (`BroadcastChannel`)*.
+5. **100% Offline**: in entrambe le app resta sempre disponibile **Sync Offline** (`GRM1:` / QR / `.grimorio-pkt.json`).
 
 ## Compilazione Android (2 APK distinti)
 Apri `grimorio-android/` in Android Studio e compila i due flavor:
