@@ -27,8 +27,16 @@
     rollRequests: [],     // Master tracks sent requests + responses: [{ id, title, kind, key, dc, secretDc, mode, to, ts, results: [] }]
     restRequests: [],     // Master queue: [{ id, fromClientId, characterId, charName, kind, note, ts, status }]
     lootLog: [],          // Master delivery acks: [{ id, summary, to, ts, acks: [] }]
+    signals: [],          // Master active table signals: [{ id, kind, charName, playerCode, note, ts }]
+    endTurnAlerts: [],    // Master end-turn alerts: [{ id, charName, characterId, ts }]
     liveMap: null,        // Player receives sanitized battlemap here
-    lastTurnId: null
+    lastTurnId: null,
+    activePoll: null,     // { id, question, options: [{id, label}], votes: { [clientId]: { optionId, charName } }, closed, winnerLabel }
+    activeShop: null,     // { id, name, keeper, subtitle, items: [...], sales: [] }
+    activeTimer: null,    // { id, label, durationSec, endsAt, active }
+    outgoingTrades: {},   // offerId -> { targetClientId, targetName, item, coinsMo, characterId }
+    publicQuests: [],     // Synced quests (without DM secrets)
+    handouts: []          // Received/sent illustrated handouts
   };
 
   function esc(s) {
@@ -154,7 +162,7 @@
     try {
       const raw = AndroidBridge.startLanServer(8765);
       const info = raw ? JSON.parse(raw) : null;
-      if (info && info.ok && info.wsUrl) {
+      if (info && info.ok && (info.wsLocalUrl || info.wsUrl)) {
         await GrimorioRealtime.refreshServerInfo();
         return info;
       }
@@ -172,19 +180,35 @@
     if (transport !== 'local') {
       if (!server && window.AndroidBridge && typeof AndroidBridge.startLanServer === 'function') {
         const lan = await ensureAndroidLanServer();
-        if (lan && lan.wsUrl) {
-          server = lan.wsUrl;
+        if (lan && (lan.wsLocalUrl || lan.wsUrl)) {
+          // Master's own WebView ALWAYS connects to 127.0.0.1 (never blocked by Wi-Fi isolation),
+          // while QR & GRMLIVE invite use the real Wi-Fi LAN IP!
+          server = lan.wsLocalUrl || lan.wsUrl;
           transport = 'ws';
           srvInfo = GrimorioRealtime.getServerInfo();
         }
       }
-      if (!server && srvInfo && srvInfo.wsLanUrl) {
-        server = srvInfo.wsLanUrl;
+      if (!server && srvInfo && (srvInfo.wsLocalUrl || srvInfo.wsLanUrl)) {
+        // Master's own PC browser connects to verified local endpoint (ws://localhost:8765/ws),
+        // while QR & GRMLIVE invite automatically advertise srvInfo.wsLanUrl (192.168.x.x)!
+        server = srvInfo.wsLocalUrl || srvInfo.wsLanUrl;
         transport = 'ws';
       } else if (!server) {
-        const def = GrimorioRealtime.defaultServerUrl();
-        if (def) { server = def; transport = 'ws'; }
-        else { transport = 'local'; }
+        // No live WebSocket server detected! Don't loop forever on a dead socket:
+        // use instant local BroadcastChannel on http(s), or clearly inform the user on file://.
+        if (location.protocol === 'file:') {
+          if (window.Grimorio) {
+            Grimorio.showToast(
+              'Server LAN non avviato',
+              'Avvia "grimorio-server/Avvia-Grimorio-Tavolo.bat" per aprire un tavolo Live da PC.',
+              'wifi_off',
+              false
+            );
+          }
+          openConnectModal();
+          return null;
+        }
+        transport = 'local';
       }
     }
 
@@ -193,8 +217,8 @@
     GrimorioRealtime.connect({ room, server, transport, name });
     if (window.Grimorio) {
       Grimorio.showToast(
-        'Tavolo Aperto',
-        `Stanza ${room} pronta (${transport === 'local' ? 'stesso browser' : 'Wi-Fi / WebSocket'})`,
+        'Apertura Tavolo...',
+        `Connessione stanza ${room} (${transport === 'local' ? 'stesso browser' : 'server LAN'})`,
         'podcasts',
         false
       );
@@ -205,15 +229,32 @@
   async function connectFromInvite(rawInput, nameOverride = '') {
     if (!window.GrimorioRealtime) return false;
     try {
-      const parsed = GrimorioRealtime.parseInviteInput(rawInput);
+      let inviteStr = String(rawInput || '').trim();
+      // Support combined Master Player Pass card: GRMPLR:PLR-XXXX|Nome|GRMLIVE:...
+      if (/GRMPLR:/i.test(inviteStr) && window.GrimorioIdentity) {
+        const card = GrimorioIdentity.parsePlayerCard(inviteStr);
+        GrimorioIdentity.setPlayerIdentity(card.code, nameOverride || card.name || '');
+        if (!card.liveInvite) {
+          if (window.Grimorio) Grimorio.showToast('Tessera Attivata', `Codice personale ${card.code} impostato!`, 'badge', false);
+          if (window.Grimorio && Grimorio.refreshSidebarSwitcher) Grimorio.refreshSidebarSwitcher();
+          dispatchUpdate('characterChanged');
+          return true;
+        }
+        inviteStr = card.liveInvite;
+        if (!nameOverride && card.name) nameOverride = card.name;
+      }
+      const parsed = GrimorioRealtime.parseInviteInput(inviteStr);
       const activeChar = !isMaster() && window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
-      const name = (nameOverride || (isMaster() ? 'Dungeon Master' : (activeChar ? activeChar.name : 'Giocatore'))).trim();
+      const plrCode = !isMaster() && window.GrimorioIdentity ? GrimorioIdentity.getPlayerCode() : null;
+      const plrName = !isMaster() && window.GrimorioIdentity ? GrimorioIdentity.getPlayerName() : '';
+      const name = (nameOverride || (isMaster() ? 'Dungeon Master' : (activeChar ? activeChar.name : (plrName || 'Giocatore')))).trim();
       GrimorioRealtime.connect({
         room: parsed.room,
         server: parsed.server,
         transport: parsed.transport,
         name,
-        characterId: activeChar ? activeChar.id : null
+        characterId: activeChar ? activeChar.id : null,
+        playerCode: plrCode
       });
       if (window.Grimorio) {
         Grimorio.showToast('Connessione al Tavolo', `Entro in ${parsed.room}...`, 'wifi', false);
@@ -321,7 +362,25 @@
 
     const html = `
       <div class="stack-md">
-        ${err ? `<div class="sub-panel c-error t-body-sm" role="alert">${esc(err)}</div>` : ''}
+        ${err ? `
+          <div class="sub-panel stack-xs" role="alert" style="border:1px solid var(--color-error);">
+            <div class="c-error t-body-sm">${esc(err)}</div>
+            ${isMaster() && location.protocol !== 'file:' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.quickHostRoom({ transport: 'local' });GrimorioLive.openConnectModal();">Usa Modalità Stesso Browser (senza server)</button>` : ''}
+          </div>
+        ` : ''}
+        ${(st === 'connecting' || st === 'reconnecting') && sess ? `
+          <div class="sub-panel stack-sm">
+            <div class="row-between">
+              <div>
+                <div class="t-label-sm c-muted">${st === 'reconnecting' ? `RICONNESSIONE (TENTATIVO ${GrimorioRealtime.getConnectAttempts()}/3)...` : 'CONNESSIONE IN CORSO...'}</div>
+                <div class="t-title-md t-mono-md">${esc(sess.room)}</div>
+                <div class="t-body-sm c-muted">${esc(sess.server || 'Stesso browser')}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Annulla</button>
+            </div>
+            ${isMaster() && location.protocol !== 'file:' ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.quickHostRoom({ room: '${esc(sess.room)}', transport: 'local' });">Passa subito a Stesso Browser (senza server)</button>` : ''}
+          </div>
+        ` : ''}
         ${st === 'online' && sess ? `
           <div class="sub-panel stack-sm">
             <div class="row-between">
@@ -351,6 +410,12 @@
             </div>
           </div>
         ` : (isMaster() ? `
+          ${location.protocol === 'file:' && !srvInfo ? `
+            <div class="sub-panel stack-xs" style="border:1px solid var(--color-warning, #b45309);">
+              <strong class="t-body-sm">Modalità file locale (<code>file://</code>) rilevata</strong>
+              <p class="t-body-sm c-muted">Per aprire un tavolo live su PC, fai doppio clic su <code>grimorio-server/Avvia-Grimorio-Tavolo.bat</code> (oppure esegui <code>node grimorio-server/server.js</code>), poi clicca qui sotto. Senza server puoi sempre usare <strong>Sync Offline (QR / GRM1:)</strong>.</p>
+            </div>
+          ` : ''}
           <div class="sub-panel stack-sm">
             <div class="t-title-md">Apri un Tavolo Condiviso in 1 clic</div>
             <p class="t-body-sm c-muted">${esc(lanHint)}. Verranno generati automaticamente QR e codice invito <code>GRMLIVE:</code> per i tuoi giocatori.</p>
@@ -434,8 +499,8 @@
     openDialog(isMaster() ? 'Stanza Live — Dungeon Master' : 'Unisciti al Tavolo Live', html);
 
     document.getElementById('live-quick-host-btn')?.addEventListener('click', async () => {
-      await quickHostRoom({ room: suggestedRoom, name: defName });
-      closeDialog();
+      const openedRoom = await quickHostRoom({ room: suggestedRoom, name: defName });
+      if (openedRoom) closeDialog();
     });
 
     document.getElementById('live-open-qr-btn')?.addEventListener('click', () => {
@@ -1023,6 +1088,108 @@
     });
   }
 
+  // ---------------- Master Auto-Recognition & Personal Sheet Delivery ----------------
+  async function pushAssignedSheetsToOnlinePlayer(playerCode, specificClientId = null) {
+    if (!isMaster() || !playerCode || !window.GrimorioDB || !window.GrimorioRealtime || !GrimorioRealtime.isConnected()) return 0;
+    const sheets = await GrimorioDB.getCharactersByOwnerCode(playerCode);
+    if (!sheets.length) return 0;
+    const peers = GrimorioRealtime.getPeers().filter(p =>
+      p.role === 'player' &&
+      p.playerCode === playerCode &&
+      (!specificClientId || p.clientId === specificClientId)
+    );
+    if (!peers.length) return 0;
+    // Strip any DM-side privateNotes before delivering sheet(s) to their rightful owner
+    const cleanSheets = sheets.map(s => {
+      const copy = JSON.parse(JSON.stringify(s));
+      copy.privateNotes = '';
+      return copy;
+    });
+    let sent = 0;
+    peers.forEach(p => {
+      // Strictly addressed to the individual clientId — NEVER 'all'!
+      if (GrimorioRealtime.send('char:assign-sheets', { ownerCode: playerCode, sheets: cleanSheets }, p.clientId)) {
+        sent++;
+      }
+    });
+    return sent;
+  }
+
+  function requestInitiativeAll() {
+    return sendRollRequest({
+      title: 'Tira Iniziativa!',
+      kind: 'init',
+      key: 'init',
+      dc: null,
+      secretDc: true,
+      mode: 'normal',
+      to: 'all'
+    });
+  }
+
+  function dismissSignal(id) {
+    state.signals = state.signals.filter(s => s.id !== id);
+    dispatchUpdate('signals');
+  }
+
+  function dismissEndTurn(id) {
+    state.endTurnAlerts = state.endTurnAlerts.filter(a => a.id !== id);
+    dispatchUpdate('endTurn');
+  }
+
+  async function advanceTurnFromLive(alertId = null) {
+    if (!isMaster() || !window.GrimorioDB) return;
+    if (alertId) dismissEndTurn(alertId);
+    const [combat, chars] = await Promise.all([GrimorioDB.getCombatState(), GrimorioDB.getAllCharacters()]);
+    if (!combat || !combat.combatants || !combat.combatants.length) return;
+    combat.activeTurn = (combat.activeTurn || 0) + 1;
+    if (combat.activeTurn >= combat.combatants.length) {
+      combat.activeTurn = 0;
+      combat.round = (combat.round || 1) + 1;
+    }
+    await GrimorioDB.saveCombatState(combat);
+    await publishCombat(combat, chars);
+    const cur = combat.combatants[combat.activeTurn];
+    if (window.Grimorio && cur) Grimorio.showToast('Turno Avanzato', `Ora tocca a ${cur.name} (Round ${combat.round})`, 'skip_next', false);
+    dispatchUpdate('combat', combat);
+  }
+
+  async function sendEndTurn() {
+    if (isMaster() || !GrimorioRealtime.isConnected()) return false;
+    const ch = window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
+    GrimorioRealtime.send('combat:end-turn', {
+      characterId: ch ? ch.id : null,
+      charName: ch ? ch.name : 'Giocatore'
+    }, 'master');
+    if (window.Grimorio) Grimorio.showToast('Fine Turno inviata', 'Il Dungeon Master è stato avvisato.', 'skip_next', false);
+    pushToFeed({ kind: 'system', sender: ch ? ch.name : 'Giocatore', text: 'Ha concluso il proprio turno ⏭' });
+    return true;
+  }
+
+  async function sendTableSignal(kind = 'reaction', note = '') {
+    if (isMaster() || !GrimorioRealtime.isConnected()) {
+      if (window.Grimorio) Grimorio.showToast('Tavolo offline', 'Connettiti prima a una stanza live.', 'wifi_off', false);
+      return false;
+    }
+    const ch = window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
+    const label = kind === 'question' ? '❓ Domanda al DM' : '✋ Reazione!';
+    GrimorioRealtime.send('table:signal', {
+      kind,
+      characterId: ch ? ch.id : null,
+      charName: ch ? ch.name : (GrimorioIdentity ? GrimorioIdentity.getPlayerName() : 'Giocatore') || 'Giocatore',
+      note
+    }, 'master');
+    if (window.Grimorio) Grimorio.showToast('Segnale inviato', `${label} inviato al Master`, kind === 'question' ? 'help' : 'front_hand', false);
+    return true;
+  }
+
+  function requestMySheets() {
+    if (isMaster() || !GrimorioRealtime.isConnected() || !window.GrimorioIdentity) return false;
+    const code = GrimorioIdentity.getPlayerCode();
+    if (!code) return false;
+    return GrimorioRealtime.send('char:request-my-sheets', { playerCode: code }, 'master');
+  }
+
   // ---------------- Wire Protocol Listeners (once per page) ----------------
   function bindRealtimeListeners() {
     if (!window.GrimorioRealtime) return;
@@ -1042,7 +1209,18 @@
           if (p.role === 'player' && !knownPeerIds.has(p.clientId)) {
             knownPeerIds.add(p.clientId);
             playCueTones([440, 587]);
-            if (window.Grimorio) Grimorio.showToast('Giocatore Connesso', `⚔️ ${p.name} è entrato al tavolo!`, 'person_add', false);
+            if (window.Grimorio) {
+              Grimorio.showToast(
+                'Giocatore Connesso',
+                `⚔️ ${p.name}${p.playerCode ? ` (${p.playerCode})` : ''} è entrato al tavolo!`,
+                'person_add',
+                false
+              );
+            }
+            // Automatically recognize player by personal code and push ONLY their assigned sheet(s)!
+            if (p.playerCode) {
+              pushAssignedSheetsToOnlinePlayer(p.playerCode, p.clientId);
+            }
           }
         });
       }
@@ -1052,6 +1230,15 @@
     });
 
     GrimorioRealtime.on('room:welcome', async () => {
+      const s = GrimorioRealtime.getSession();
+      if (window.Grimorio && s) {
+        Grimorio.showToast(
+          isMaster() ? 'Tavolo Aperto!' : 'Connesso al Tavolo!',
+          `Stanza ${s.room} attiva (${s.transport === 'local' ? 'stesso browser' : 'Wi-Fi / Live'})`,
+          'wifi',
+          false
+        );
+      }
       if (isMaster()) {
         // Re-publish current combat & map snapshot so late joiners receive fresh state
         if (window.GrimorioDB) {
@@ -1063,6 +1250,7 @@
           }
         }
       } else {
+        requestMySheets();
         await pushMyVitals();
       }
     });
@@ -1149,19 +1337,47 @@
         GrimorioRealtime.send('char:full', { character: clean }, 'master');
         if (window.Grimorio) Grimorio.showToast('Scheda inviata', 'Scheda sincronizzata con il Master (note private escluse).', 'sync', false);
       });
+
+      GrimorioRealtime.on('char:assign-sheets', async (p) => {
+        if (!p || !Array.isArray(p.sheets) || !window.GrimorioDB || !window.GrimorioIdentity) return;
+        const myCode = GrimorioIdentity.getPlayerCode();
+        if (!myCode || p.ownerCode !== myCode) return;
+        const saved = await GrimorioDB.upsertAssignedSheetsFromMaster(p.sheets, myCode);
+        if (saved.length) {
+          const primary = saved[0];
+          GrimorioRealtime.updateIdentity({ name: primary.name, characterId: primary.id, playerCode: myCode });
+          await pushMyVitals(primary);
+          if (window.Grimorio) {
+            Grimorio.showToast(
+              'Schede Personali Caricate',
+              `Riconosciuto ${myCode}: ${saved.map(s => s.name).join(', ')}`,
+              'badge',
+              false
+            );
+          }
+          if (window.Grimorio && Grimorio.refreshSidebarSwitcher) Grimorio.refreshSidebarSwitcher();
+          dispatchUpdate('characterChanged');
+        }
+      });
     }
 
     // ---- Master-only inbound handlers ----
     if (isMaster()) {
+      GrimorioRealtime.on('char:request-my-sheets', async (p, msg) => {
+        const code = (p && p.playerCode) || (msg.from && msg.from.playerCode);
+        if (code && msg.from && msg.from.clientId) {
+          await pushAssignedSheetsToOnlinePlayer(code, msg.from.clientId);
+        }
+      });
+
       GrimorioRealtime.on('char:vitals', async (v, msg) => {
         if (!v || !v.characterId) return;
-        state.liveVitals[v.characterId] = Object.assign({}, v, {
-          clientId: msg.from ? msg.from.clientId : null,
-          updatedAt: new Date().toISOString()
-        });
-        // Also update local character HP/conditions if Master already has that character in DB
+        // Anti-spoofing: if character already has an assigned ownerCode in Master DB, require matching playerCode!
         if (window.GrimorioDB) {
           const existing = await GrimorioDB.getCharacter(v.characterId);
+          if (existing && existing.ownerCode && msg.from && msg.from.playerCode && existing.ownerCode !== msg.from.playerCode) {
+            return;
+          }
           if (existing) {
             existing.vitals.hp = v.hp;
             existing.vitals.maxHp = v.maxHp;
@@ -1172,12 +1388,27 @@
             await GrimorioDB.saveCharacter(existing, { preserveSyncVersion: true });
           }
         }
+        state.liveVitals[v.characterId] = Object.assign({}, v, {
+          clientId: msg.from ? msg.from.clientId : null,
+          playerCode: msg.from ? msg.from.playerCode : null,
+          updatedAt: new Date().toISOString()
+        });
         dispatchUpdate('vitals', v);
       });
 
-      GrimorioRealtime.on('char:full', async (p) => {
+      GrimorioRealtime.on('char:full', async (p, msg) => {
         if (!p || !p.character || !window.GrimorioDB) return;
         const incoming = GrimorioDB.normalizeCharacter(p.character);
+        const existing = await GrimorioDB.getCharacter(incoming.id);
+        if (existing && existing.ownerCode && msg.from && msg.from.playerCode && existing.ownerCode !== msg.from.playerCode) {
+          return; // Anti-spoofing guard
+        }
+        if (existing && existing.ownerCode) {
+          incoming.ownerCode = existing.ownerCode;
+          incoming.ownerName = existing.ownerName || incoming.ownerName;
+        } else if (msg.from && msg.from.playerCode && !incoming.ownerCode) {
+          incoming.ownerCode = msg.from.playerCode;
+        }
         incoming.lastSyncedAt = new Date().toISOString();
         await GrimorioDB.saveCharacter(incoming, { preserveSyncVersion: true });
         const party = await GrimorioDB.getPartyConfig();
@@ -1189,16 +1420,75 @@
         dispatchUpdate('characterImported', incoming);
       });
 
-      GrimorioRealtime.on('roll:result', (res) => {
+      GrimorioRealtime.on('roll:result', async (res) => {
         const req = state.rollRequests.find(r => r.id === res.requestId);
         let verdict = '';
         if (req) {
           if (req.dc) verdict = res.total >= req.dc ? '✅ Successo' : '❌ Fallimento';
           req.results.push(Object.assign({}, res, { verdict, ts: Date.now() }));
+          // Live Initiative Auto-Sync into Master's Combat Tracker!
+          if (req.kind === 'init' && window.GrimorioDB && res.characterId) {
+            const [combat, chars] = await Promise.all([GrimorioDB.getCombatState(), GrimorioDB.getAllCharacters()]);
+            const ch = chars.find(c => c.id === res.characterId);
+            let entry = (combat.combatants || []).find(c => c.characterId === res.characterId);
+            if (entry) {
+              entry.init = res.total;
+              entry.initiative = res.total;
+            } else if (ch) {
+              combat.combatants.push({
+                id: GrimorioDB.uid('cb'),
+                characterId: ch.id,
+                name: ch.name,
+                role: 'ally',
+                init: res.total,
+                initiative: res.total,
+                hp: ch.vitals.hp,
+                maxHp: ch.vitals.maxHp,
+                ac: ch.vitals.ac,
+                conditions: [...(ch.conditions || [])],
+                hidden: false,
+                hpVisibility: 'exact'
+              });
+            }
+            combat.combatants.sort((a, b) => (b.init ?? b.initiative ?? 0) - (a.init ?? a.initiative ?? 0));
+            await GrimorioDB.saveCombatState(combat);
+            await publishCombat(combat, chars);
+            dispatchUpdate('combat', combat);
+          }
         }
         pushToFeed({ kind: 'roll', sender: res.charName || 'Giocatore', title: req ? req.title : 'Risultato tiro', text: `${res.text}${verdict ? ` — ${verdict}` : ''}` });
         if (window.Grimorio) Grimorio.showToast(`${res.charName}: ${res.total}`, `${req ? req.title : 'Tiro'} ${verdict}`, 'casino', false);
         dispatchUpdate('rollRequests');
+      });
+
+      GrimorioRealtime.on('combat:end-turn', (p, msg) => {
+        const charName = (p && p.charName) || (msg.from && msg.from.name) || 'Giocatore';
+        state.endTurnAlerts.unshift({ id: `et_${Date.now().toString(36)}`, charName, characterId: p ? p.characterId : null, ts: Date.now() });
+        if (state.endTurnAlerts.length > 5) state.endTurnAlerts.pop();
+        playCueTones([523, 659]);
+        if (window.Grimorio) Grimorio.showToast('Fine Turno', `⏭ ${charName} ha concluso il proprio turno!`, 'skip_next', false);
+        pushToFeed({ kind: 'system', sender: charName, text: 'Ha concluso il turno ⏭' });
+        dispatchUpdate('endTurn');
+      });
+
+      GrimorioRealtime.on('table:signal', (p, msg) => {
+        const kind = (p && p.kind) || 'reaction';
+        const charName = (p && p.charName) || (msg.from && msg.from.name) || 'Giocatore';
+        const label = kind === 'question' ? '❓ Domanda al DM' : '✋ Reazione!';
+        state.signals.unshift({
+          id: `sig_${Date.now().toString(36)}`,
+          kind,
+          label,
+          charName,
+          playerCode: msg.from ? msg.from.playerCode : null,
+          note: (p && p.note) || '',
+          ts: Date.now()
+        });
+        if (state.signals.length > 8) state.signals.pop();
+        playCueTones(kind === 'question' ? [392, 494] : [587, 784]);
+        if (window.Grimorio) Grimorio.showToast(label, `${charName}${p && p.note ? `: ${p.note}` : ''}`, kind === 'question' ? 'help' : 'front_hand', false);
+        pushToFeed({ kind: 'system', sender: charName, title: label, text: (p && p.note) || 'Segnale al tavolo' });
+        dispatchUpdate('signals');
       });
 
       GrimorioRealtime.on('loot:ack', (ack) => {
@@ -1233,12 +1523,228 @@
         const senderCharId = msg.from ? msg.from.characterId : null;
         if (senderCharId && tok.characterId !== senderCharId) return;
         if (mv.x < 0 || mv.x >= bm.cols || mv.y < 0 || mv.y >= bm.rows) return;
-        if (bm.walls.includes(GrimorioBattlemap.cellKey(mv.x, mv.y))) return;
+        const k = GrimorioBattlemap.cellKey(mv.x, mv.y);
+        if (bm.walls.includes(k)) return;
+        if (bm.doors && bm.doors[k] && !bm.doors[k].open) return;
         tok.x = mv.x;
         tok.y = mv.y;
         await GrimorioBattlemap.saveState(bm);
         publishBattlemap(bm);
         dispatchUpdate('map', bm);
+      });
+
+      GrimorioRealtime.on('shop:buy', (p, msg) => {
+        if (!p || !state.activeShop || p.shopId !== state.activeShop.id) return;
+        const item = (state.activeShop.items || []).find(i => i.id === p.itemId);
+        if (item && item.stock > 0) item.stock--;
+        state.activeShop.sales = state.activeShop.sales || [];
+        state.activeShop.sales.unshift({
+          charName: p.charName || (msg.from && msg.from.name) || 'Giocatore',
+          itemName: p.itemName || (item ? item.name : 'Oggetto'),
+          priceGp: p.priceGp || 0,
+          ts: Date.now()
+        });
+        playCueTones([587, 784]);
+        if (window.Grimorio) Grimorio.showToast('Vendita in Bottega', `${p.charName} ha acquistato ${p.itemName} (${p.priceGp} MO)`, 'storefront', false);
+        pushToFeed({ kind: 'loot', sender: p.charName || 'Giocatore', title: 'Acquisto Bottega', text: `${p.itemName} — ${p.priceGp} MO` });
+        dispatchUpdate('shop', state.activeShop);
+      });
+    }
+
+    // ---- Shared v6 Table Activities Inbound Handlers ----
+    GrimorioRealtime.on('poll:open', (p) => {
+      if (!p || !p.id) return;
+      state.activePoll = {
+        id: p.id,
+        question: p.question || 'Votazione del Party',
+        options: Array.isArray(p.options) ? p.options : [],
+        votes: p.votes || {},
+        closed: false,
+        winnerLabel: ''
+      };
+      if (!isMaster()) {
+        playCueTones([440, 554]);
+        vibrateDevice(90);
+        if (window.Grimorio) Grimorio.showToast('Sondaggio del Party', state.activePoll.question, 'poll', false);
+      }
+      pushToFeed({ kind: 'system', sender: 'Sondaggio', title: state.activePoll.question, text: state.activePoll.options.map(o => o.label).join(' / ') });
+      dispatchUpdate('poll', state.activePoll);
+    });
+
+    GrimorioRealtime.on('poll:vote', (p, msg) => {
+      if (!p || !state.activePoll || p.pollId !== state.activePoll.id || state.activePoll.closed) return;
+      const voterId = (msg.from && msg.from.clientId) || p.clientId || `v_${Date.now()}`;
+      state.activePoll.votes[voterId] = { optionId: p.optionId, charName: p.charName || (msg.from && msg.from.name) || 'Giocatore' };
+      dispatchUpdate('poll', state.activePoll);
+    });
+
+    GrimorioRealtime.on('poll:close', (p) => {
+      if (!state.activePoll || (p && p.pollId && p.pollId !== state.activePoll.id)) return;
+      state.activePoll.closed = true;
+      state.activePoll.winnerLabel = (p && p.winnerLabel) || '';
+      if (window.Grimorio) Grimorio.showToast('Sondaggio Concluso', state.activePoll.winnerLabel ? `Scelta vincente: ${state.activePoll.winnerLabel}` : 'Votazione chiusa', 'poll', false);
+      pushToFeed({ kind: 'system', sender: 'Esito Sondaggio', title: state.activePoll.question, text: state.activePoll.winnerLabel || 'Chiuso dal Master' });
+      dispatchUpdate('poll', state.activePoll);
+    });
+
+    GrimorioRealtime.on('shop:open', (p) => {
+      if (!p || !p.id) return;
+      state.activeShop = Object.assign({ sales: [] }, p);
+      if (!isMaster()) {
+        playCueTones([523, 659]);
+        if (window.Grimorio) Grimorio.showToast('Bottega Aperta!', `${p.name || 'Mercante'} ti accoglie al bancone!`, 'storefront', false);
+      }
+      pushToFeed({ kind: 'loot', sender: p.keeper || 'Mercante', title: p.name || 'Bottega Aperta', text: `${(p.items || []).length} articoli disponibili` });
+      dispatchUpdate('shop', state.activeShop);
+    });
+
+    GrimorioRealtime.on('shop:close', () => {
+      if (state.activeShop && !isMaster() && window.Grimorio) {
+        Grimorio.showToast('Bottega Chiusa', `${state.activeShop.name || 'Il mercante'} ha chiuso i battenti.`, 'storefront', false);
+      }
+      state.activeShop = null;
+      dispatchUpdate('shop', null);
+    });
+
+    GrimorioRealtime.on('timer:sync', (p) => {
+      if (!p || p.active === false) {
+        state.activeTimer = null;
+        stopTimerTick();
+        renderTimerBar();
+        dispatchUpdate('timer', null);
+        return;
+      }
+      state.activeTimer = {
+        id: p.id || `tm_${Date.now().toString(36)}`,
+        label: p.label || 'Clessidra Scena',
+        durationSec: Math.max(5, parseInt(p.durationSec, 10) || 60),
+        endsAt: parseInt(p.endsAt, 10) || (Date.now() + 60000),
+        active: true,
+        expiredNotified: false
+      };
+      startTimerTick();
+      if (!isMaster()) {
+        playCueTones([440, 523]);
+        if (window.Grimorio) Grimorio.showToast('Clessidra Avviata', `${state.activeTimer.label} (${state.activeTimer.durationSec}s)`, 'hourglass_top', false);
+      }
+      dispatchUpdate('timer', state.activeTimer);
+    });
+
+    if (!isMaster()) {
+      GrimorioRealtime.on('char:apply-effect', async (p) => {
+        if (!p || !window.GrimorioDB || !window.Grimorio) return;
+        const ch = (p.characterId ? await GrimorioDB.getCharacter(p.characterId) : null) || await GrimorioDB.getActiveCharacter();
+        if (!ch) return;
+        let concDc = null;
+        let toastTitle = 'Dal Master';
+        let toastMsg = p.note || 'Aggiornamento applicato alla scheda';
+
+        if (p.action === 'inspiration') {
+          ch.vitals.inspiration = !!p.value;
+          toastTitle = ch.vitals.inspiration ? '✨ Ispirazione Eroica!' : 'Ispirazione Rimossa';
+          toastMsg = p.note || (ch.vitals.inspiration ? 'Il Master ti ha concesso Ispirazione!' : 'Ispirazione rimossa dal Master.');
+          playCueTones([523, 659, 784]);
+        } else if (p.action === 'damage' && p.amount > 0) {
+          const res = Grimorio.applyHpChange(ch, { kind: 'damage', amount: p.amount });
+          concDc = res.concentrationDC;
+          toastTitle = `Danno subito (-${res.totalDamage} PF)`;
+          toastMsg = `${p.note ? p.note + ' • ' : ''}PF: ${ch.vitals.hp}/${ch.vitals.maxHp}`;
+          vibrateDevice(160);
+        } else if (p.action === 'heal' && p.amount > 0) {
+          const res = Grimorio.applyHpChange(ch, { kind: 'heal', amount: p.amount });
+          toastTitle = `Cura ricevuta (+${res.effectiveDelta} PF)`;
+          toastMsg = `${p.note ? p.note + ' • ' : ''}PF: ${ch.vitals.hp}/${ch.vitals.maxHp}`;
+        } else if (p.action === 'temp' && p.amount > 0) {
+          Grimorio.applyHpChange(ch, { kind: 'temp', amount: p.amount });
+          toastTitle = `PF Temporanei (+${p.amount})`;
+          toastMsg = p.note || `PF Temp impostati a ${ch.vitals.tempHp}`;
+        } else if (p.action === 'condition_add' && p.condition) {
+          ch.conditions = Array.isArray(ch.conditions) ? ch.conditions : [];
+          if (!ch.conditions.includes(p.condition)) ch.conditions.push(p.condition);
+          toastTitle = `Condizione: ${p.condition}`;
+          toastMsg = p.note || 'Applicata dal Dungeon Master';
+          playCueTones([330, 260]);
+        } else if (p.action === 'condition_remove' && p.condition) {
+          ch.conditions = (ch.conditions || []).filter(c => c !== p.condition);
+          toastTitle = `Condizione Rimossa: ${p.condition}`;
+          toastMsg = p.note || 'Rimossa dal Dungeon Master';
+        }
+
+        const saved = await GrimorioDB.saveCharacter(ch);
+        await pushMyVitals(saved);
+        Grimorio.showToast(toastTitle, toastMsg, 'auto_awesome', false);
+        pushToFeed({ kind: 'system', sender: 'Dungeon Master', title: toastTitle, text: `${saved.name}: ${toastMsg}` });
+        dispatchUpdate('characterChanged');
+        if (concDc) {
+          Grimorio.openConcentrationPrompt(saved, concDc, async (afterConc) => {
+            await pushMyVitals(afterConc);
+            dispatchUpdate('characterChanged');
+          });
+        }
+      });
+
+      GrimorioRealtime.on('quest:sync', async (p) => {
+        if (!p || !Array.isArray(p.quests) || !window.GrimorioDB) return;
+        const saved = await GrimorioDB.savePublicQuests(p.quests);
+        state.publicQuests = saved;
+        if (window.Grimorio) Grimorio.showToast('Bacheca Missioni', `${saved.length} missioni sincronizzate dal Master`, 'assignment', false);
+        dispatchUpdate('quests', saved);
+      });
+
+      GrimorioRealtime.on('handout:push', (p) => {
+        if (!p || !p.title) return;
+        const entry = {
+          id: p.id || `ho_${Date.now().toString(36)}`,
+          title: p.title,
+          body: p.body || '',
+          imageDataUrl: p.imageDataUrl || '',
+          ts: Date.now()
+        };
+        state.handouts.unshift(entry);
+        if (state.handouts.length > 15) state.handouts.pop();
+        playCueTones([392, 523]);
+        openHandoutViewerModal(entry);
+        pushToFeed({ kind: 'loot', sender: 'Handout', title: entry.title, text: entry.body.slice(0, 90) || 'Pergamena illustrata' });
+        dispatchUpdate('handouts', state.handouts);
+      });
+
+      GrimorioRealtime.on('trade:offer', (p, msg) => {
+        if (!p || !p.offerId) return;
+        openIncomingTradeModal(p, msg.from);
+      });
+
+      GrimorioRealtime.on('trade:reply', async (p, msg) => {
+        if (!p || !p.offerId) return;
+        const pending = state.outgoingTrades[p.offerId];
+        delete state.outgoingTrades[p.offerId];
+        const peerName = (p.toName) || (msg.from && msg.from.name) || 'Compagno';
+        if (!pending) return;
+        if (!p.accepted) {
+          if (window.Grimorio) Grimorio.showToast('Scambio Rifiutato', `${peerName} ha rifiutato la proposta.`, 'swap_calls', false);
+          return;
+        }
+        // Finalize deduction on sender's character atomically
+        const ch = (pending.characterId ? await GrimorioDB.getCharacter(pending.characterId) : null) || await GrimorioDB.getActiveCharacter();
+        if (ch) {
+          if (pending.coinsMo > 0) {
+            ch.coins = ch.coins || { mo: 0, ma: 0, mr: 0 };
+            ch.coins.mo = Math.max(0, (parseInt(ch.coins.mo, 10) || 0) - pending.coinsMo);
+          }
+          if (pending.item && pending.item.id) {
+            const idx = (ch.inventory || []).findIndex(i => i.id === pending.item.id);
+            if (idx >= 0) {
+              const q = parseInt(ch.inventory[idx].qty, 10) || 1;
+              if (q > 1) ch.inventory[idx].qty = q - 1;
+              else ch.inventory.splice(idx, 1);
+            }
+          }
+          const saved = await GrimorioDB.saveCharacter(ch);
+          await pushMyVitals(saved);
+          dispatchUpdate('characterChanged');
+        }
+        playCueTones([523, 659]);
+        if (window.Grimorio) Grimorio.showToast('Scambio Completato!', `Consegnato a ${peerName}`, 'swap_calls', false);
+        pushToFeed({ kind: 'loot', sender: 'Scambio', text: `Scambio completato con ${peerName}` });
       });
     }
 
@@ -1502,11 +2008,860 @@
     return { d20, msg, character: saved };
   }
 
+  // ---------------- v6 Live Table Activities (Polls, Merchant Shop, Timer, Master Effects, P2P Trade, Quests, Illustrated Handouts) ----------------
+  let timerInterval = null;
+
+  function stopTimerTick() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  function renderTimerBar() {
+    let bar = document.getElementById('grimorio-live-timer-bar');
+    if (!state.activeTimer || !state.activeTimer.active) {
+      if (bar) bar.hidden = true;
+      return;
+    }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'grimorio-live-timer-bar';
+      bar.className = 'live-timer-bar';
+      document.body.appendChild(bar);
+    }
+    const remMs = Math.max(0, state.activeTimer.endsAt - Date.now());
+    const remSec = Math.ceil(remMs / 1000);
+    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+    const ss = String(remSec % 60).padStart(2, '0');
+    const pct = Math.max(0, Math.min(100, (remMs / (state.activeTimer.durationSec * 1000)) * 100));
+    const urgent = remSec <= 10;
+    bar.hidden = false;
+    bar.classList.toggle('urgent', urgent);
+    bar.innerHTML = `
+      <div class="row-between" style="gap:10px;">
+        <div class="row-xs" style="min-width:0;">
+          <span class="material-symbols-outlined icon-fill ${urgent ? 'c-error' : 'c-accent'}" style="font-size:18px">hourglass_top</span>
+          <span class="t-body-sm c-surface" style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(state.activeTimer.label)}</span>
+        </div>
+        <div class="row-xs">
+          <span class="t-mono-md ${urgent ? 'c-error' : 'c-primary'}" style="font-weight:700;">${mm}:${ss}</span>
+          ${isMaster() ? `<button type="button" class="btn btn-secondary btn-xs" onclick="GrimorioLive.stopSharedTimer()" title="Ferma clessidra">✕</button>` : ''}
+        </div>
+      </div>
+      <div class="live-timer-track"><div class="live-timer-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+    `;
+    if (remMs <= 0 && !state.activeTimer.expiredNotified) {
+      state.activeTimer.expiredNotified = true;
+      playCueTones([587, 440, 330]);
+      vibrateDevice(220);
+      if (window.Grimorio) Grimorio.showToast('Tempo Scaduto!', state.activeTimer.label, 'hourglass_top', false);
+    }
+  }
+
+  function startTimerTick() {
+    stopTimerTick();
+    renderTimerBar();
+    timerInterval = setInterval(renderTimerBar, 250);
+  }
+
+  function startSharedTimer(seconds = 60, label = 'Clessidra Scena') {
+    if (!isMaster()) return false;
+    const dur = Math.max(5, Math.min(3600, parseInt(seconds, 10) || 60));
+    const payload = {
+      id: `tm_${Date.now().toString(36)}`,
+      label: String(label || 'Clessidra Scena').trim(),
+      durationSec: dur,
+      endsAt: Date.now() + dur * 1000,
+      active: true
+    };
+    state.activeTimer = Object.assign({ expiredNotified: false }, payload);
+    startTimerTick();
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('timer:sync', payload, 'all');
+    }
+    pushToFeed({ kind: 'system', sender: 'Clessidra', title: payload.label, text: `Avviati ${dur} secondi` });
+    dispatchUpdate('timer', state.activeTimer);
+    return true;
+  }
+
+  function stopSharedTimer() {
+    state.activeTimer = null;
+    stopTimerTick();
+    renderTimerBar();
+    if (isMaster() && GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('timer:sync', { active: false }, 'all');
+    }
+    dispatchUpdate('timer', null);
+  }
+
+  function openTimerModal() {
+    openDialog('Clessidra / Timer Condiviso', `
+      <form id="live-timer-form" class="stack-md">
+        <div class="stack-xs">
+          <label for="lt-label" class="t-label-sm c-muted">ETICHETTA SCENA</label>
+          <input id="lt-label" class="input-field" value="Decisione del Party" placeholder="Es. Crollo della caverna, Negoziazione...">
+        </div>
+        <div class="row-wrap" style="gap:6px;">
+          <button type="button" class="chip-filter" data-sec="30">30 sec</button>
+          <button type="button" class="chip-filter" data-sec="60">1 min</button>
+          <button type="button" class="chip-filter" data-sec="120">2 min</button>
+          <button type="button" class="chip-filter" data-sec="300">5 min</button>
+        </div>
+        <div class="stack-xs">
+          <label for="lt-sec" class="t-label-sm c-muted">DURATA (SECONDI)</label>
+          <input id="lt-sec" type="number" min="5" max="3600" value="60" class="input-field t-mono-md">
+        </div>
+        <div class="row-between" style="gap:8px;">
+          ${state.activeTimer ? `<button type="button" id="lt-stop-btn" class="btn btn-danger btn-sm">Ferma Attuale</button>` : '<span></span>'}
+          <button type="submit" class="btn btn-primary">Avvia Clessidra Live</button>
+        </div>
+      </form>
+    `);
+    document.querySelectorAll('[data-sec]').forEach(b => {
+      b.addEventListener('click', () => { document.getElementById('lt-sec').value = b.dataset.sec; });
+    });
+    document.getElementById('lt-stop-btn')?.addEventListener('click', () => { stopSharedTimer(); closeDialog(); });
+    document.getElementById('live-timer-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      startSharedTimer(document.getElementById('lt-sec').value, document.getElementById('lt-label').value);
+      closeDialog();
+    });
+  }
+
+  // ---- Live Polls ----
+  function startPoll(question, optionLabels) {
+    if (!isMaster()) return null;
+    const opts = (optionLabels || []).map(l => String(l || '').trim()).filter(Boolean).slice(0, 4);
+    if (!question || opts.length < 2) return null;
+    const poll = {
+      id: `pl_${Date.now().toString(36)}`,
+      question: String(question).trim(),
+      options: opts.map((label, idx) => ({ id: `opt_${idx + 1}`, label })),
+      votes: {},
+      closed: false,
+      winnerLabel: ''
+    };
+    state.activePoll = poll;
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('poll:open', { id: poll.id, question: poll.question, options: poll.options }, 'all');
+    }
+    pushToFeed({ kind: 'system', sender: 'Sondaggio', title: poll.question, text: opts.join(' / ') });
+    dispatchUpdate('poll', poll);
+    return poll;
+  }
+
+  async function votePoll(optionId) {
+    if (!state.activePoll || state.activePoll.closed) return false;
+    const ch = window.GrimorioDB ? await GrimorioDB.getActiveCharacter() : null;
+    const myId = (window.GrimorioRealtime && GrimorioRealtime.getClientId && GrimorioRealtime.getClientId()) || 'me';
+    const charName = ch ? ch.name : 'Giocatore';
+    state.activePoll.votes[myId] = { optionId, charName };
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('poll:vote', { pollId: state.activePoll.id, optionId, charName, clientId: myId }, 'all');
+    }
+    if (window.Grimorio) Grimorio.showToast('Voto Registrato', `Hai votato per il sondaggio del party`, 'poll', false);
+    dispatchUpdate('poll', state.activePoll);
+    return true;
+  }
+
+  function closePoll() {
+    if (!isMaster() || !state.activePoll) return;
+    const counts = {};
+    Object.values(state.activePoll.votes || {}).forEach(v => { counts[v.optionId] = (counts[v.optionId] || 0) + 1; });
+    let bestOpt = state.activePoll.options[0];
+    let bestCnt = -1;
+    state.activePoll.options.forEach(o => {
+      const c = counts[o.id] || 0;
+      if (c > bestCnt) { bestCnt = c; bestOpt = o; }
+    });
+    state.activePoll.closed = true;
+    state.activePoll.winnerLabel = bestOpt ? `${bestOpt.label} (${bestCnt} voti)` : 'Nessun voto';
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('poll:close', { pollId: state.activePoll.id, winnerLabel: state.activePoll.winnerLabel }, 'all');
+    }
+    pushToFeed({ kind: 'system', sender: 'Esito Sondaggio', title: state.activePoll.question, text: state.activePoll.winnerLabel });
+    dispatchUpdate('poll', state.activePoll);
+  }
+
+  function clearPoll() {
+    state.activePoll = null;
+    dispatchUpdate('poll', null);
+  }
+
+  function openPollCreatorModal() {
+    openDialog('Sondaggio Live del Party', `
+      <form id="live-poll-form" class="stack-md">
+        <div class="row-wrap" style="gap:6px;">
+          <span class="t-label-sm c-muted">PRESET:</span>
+          <button type="button" class="chip-filter" data-poll-preset="rest">Accamparsi o Avanzare?</button>
+          <button type="button" class="chip-filter" data-poll-preset="door">Porta a Sinistra o Destra?</button>
+          <button type="button" class="chip-filter" data-poll-preset="npc">Fidarsi del PNG?</button>
+        </div>
+        <div class="stack-xs">
+          <label for="lp-q" class="t-label-sm c-muted">DOMANDA / BIVIO *</label>
+          <input id="lp-q" class="input-field" required placeholder="Es. Quale strada sceglie il party?">
+        </div>
+        <div class="form-grid-2">
+          <input id="lp-o1" class="input-field" required placeholder="Opzione 1 *">
+          <input id="lp-o2" class="input-field" required placeholder="Opzione 2 *">
+          <input id="lp-o3" class="input-field" placeholder="Opzione 3 (opz.)">
+          <input id="lp-o4" class="input-field" placeholder="Opzione 4 (opz.)">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="GrimorioLive.closeDialog()">Annulla</button>
+          <button type="submit" class="btn btn-primary">Avvia Sondaggio Live</button>
+        </div>
+      </form>
+    `);
+    const presets = {
+      rest: ['Come procede il gruppo ora?', 'Riposo Breve qui', 'Avanziamo con cautela', 'Torniamo al villaggio', ''],
+      door: ['Quale corridoio esplorate?', 'Porta Nord (rune blu)', 'Tunnel Est (rumori)', 'Esaminare trappole prima', ''],
+      npc: ['Come rispondete alla proposta del PNG?', 'Accettiamo l\'accordo', 'Rifiutiamo e indaghiamo', 'Chiediamo una ricompensa maggiore', '']
+    };
+    document.querySelectorAll('[data-poll-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = presets[btn.dataset.pollPreset];
+        if (!p) return;
+        document.getElementById('lp-q').value = p[0];
+        document.getElementById('lp-o1').value = p[1];
+        document.getElementById('lp-o2').value = p[2];
+        document.getElementById('lp-o3').value = p[3];
+        document.getElementById('lp-o4').value = p[4];
+      });
+    });
+    document.getElementById('live-poll-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      startPoll(document.getElementById('lp-q').value, [
+        document.getElementById('lp-o1').value,
+        document.getElementById('lp-o2').value,
+        document.getElementById('lp-o3').value,
+        document.getElementById('lp-o4').value
+      ]);
+      closeDialog();
+    });
+  }
+
+  function renderActivePollCard() {
+    const p = state.activePoll;
+    if (!p) return '';
+    const allVotes = Object.values(p.votes || {});
+    const total = allVotes.length;
+    const myId = (window.GrimorioRealtime && GrimorioRealtime.getClientId && GrimorioRealtime.getClientId()) || 'me';
+    const myVote = p.votes && p.votes[myId] ? p.votes[myId].optionId : null;
+    return `
+      <section class="card card-elevated stack-sm" data-live-poll-card>
+        <div class="row-between">
+          <div class="row-sm">
+            <span class="material-symbols-outlined icon-fill c-primary">poll</span>
+            <div>
+              <div class="t-label-sm c-primary">${p.closed ? 'SONDAGGIO CONCLUSO' : 'SONDAGGIO LIVE DEL PARTY'}</div>
+              <h3 class="t-title-lg c-surface">${esc(p.question)}</h3>
+            </div>
+          </div>
+          <div class="row-xs">
+            <span class="tag t-mono-sm">${total} voti</span>
+            ${isMaster() && !p.closed ? `<button type="button" class="btn btn-primary btn-xs" onclick="GrimorioLive.closePoll()">Chiudi Voto</button>` : ''}
+            ${isMaster() && p.closed ? `<button type="button" class="btn btn-secondary btn-xs" onclick="GrimorioLive.clearPoll()">Rimuovi</button>` : ''}
+          </div>
+        </div>
+        <div class="stack-xs">
+          ${p.options.map(o => {
+            const voters = allVotes.filter(v => v.optionId === o.id);
+            const pct = total ? Math.round((voters.length / total) * 100) : 0;
+            const chosen = myVote === o.id;
+            return `
+              <div class="poll-option-box${chosen ? ' chosen' : ''}">
+                <div class="row-between" style="gap:8px;">
+                  <strong class="t-body-md c-surface">${esc(o.label)}</strong>
+                  <div class="row-xs">
+                    <span class="t-mono-sm c-primary">${voters.length} (${pct}%)</span>
+                    ${!isMaster() && !p.closed ? `<button type="button" class="btn ${chosen ? 'btn-primary' : 'btn-secondary'} btn-xs" onclick="GrimorioLive.votePoll('${esc(o.id)}')">${chosen ? 'Votato ✓' : 'Vota'}</button>` : ''}
+                  </div>
+                </div>
+                <div class="poll-bar-track"><div class="poll-bar-fill" style="width:${pct}%;"></div></div>
+                ${voters.length ? `<div class="t-body-sm c-muted">${esc(voters.map(v => v.charName).join(', '))}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${p.closed && p.winnerLabel ? `<div class="sub-panel t-body-sm c-success"><strong>Esito:</strong> ${esc(p.winnerLabel)}</div>` : ''}
+      </section>
+    `;
+  }
+
+  // ---- Live Merchant Shop ----
+  function openShop(shopPayload) {
+    if (!isMaster() || !shopPayload) return null;
+    const shop = Object.assign({ id: `sh_${Date.now().toString(36)}`, sales: [] }, shopPayload);
+    state.activeShop = shop;
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('shop:open', shop, 'all');
+    }
+    pushToFeed({ kind: 'loot', sender: shop.keeper || 'Mercante', title: shop.name || 'Bottega Aperta', text: `${(shop.items || []).length} articoli in vendita` });
+    dispatchUpdate('shop', shop);
+    return shop;
+  }
+
+  function closeShop() {
+    state.activeShop = null;
+    if (isMaster() && GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('shop:close', {}, 'all');
+    }
+    dispatchUpdate('shop', null);
+  }
+
+  async function buyShopItem(itemId) {
+    if (!state.activeShop || !window.GrimorioDB) return { ok: false };
+    const item = (state.activeShop.items || []).find(i => i.id === itemId);
+    if (!item || item.stock <= 0) {
+      if (window.Grimorio) Grimorio.showToast('Esaurito', 'Questo articolo non è più disponibile.', 'storefront', false);
+      return { ok: false, reason: 'out-of-stock' };
+    }
+    const ch = await GrimorioDB.getActiveCharacter();
+    if (!ch) return { ok: false, reason: 'no-char' };
+    ch.coins = ch.coins || { mo: 0, ma: 0, mr: 0 };
+    const totalCopper = (parseInt(ch.coins.mo, 10) || 0) * 100 + (parseInt(ch.coins.ma, 10) || 0) * 10 + (parseInt(ch.coins.mr, 10) || 0);
+    const costCopper = Math.round((parseFloat(item.priceGp) || 0) * 100);
+    if (totalCopper < costCopper) {
+      if (window.Grimorio) Grimorio.showToast('Monete Insufficienti', `Servono ${item.priceGp} MO (hai ${(totalCopper / 100).toFixed(1)} MO).`, 'warning', false);
+      return { ok: false, reason: 'funds' };
+    }
+    const remCopper = totalCopper - costCopper;
+    ch.coins.mo = Math.floor(remCopper / 100);
+    ch.coins.ma = Math.floor((remCopper % 100) / 10);
+    ch.coins.mr = remCopper % 10;
+
+    const newItem = window.GrimorioCompendium
+      ? GrimorioCompendium.toCharacterItem(item, 1)
+      : { id: GrimorioDB.uid('it'), name: item.name, category: item.category || 'zaino', qty: 1, unitWeight: item.unitWeight || 0.5, value: `${item.priceGp} MO`, rarity: item.rarity || 'Comune', props: item.props || '', formula: item.formula || '', description: item.description || '', notes: `Acquistato da ${state.activeShop.name}` };
+    newItem.notes = `Acquistato da ${state.activeShop.name}`;
+
+    ch.inventory = ch.inventory || [];
+    const stackable = (newItem.category === 'consumabile' || newItem.category === 'zaino')
+      ? ch.inventory.find(x => x.name.toLowerCase() === newItem.name.toLowerCase())
+      : null;
+    if (stackable) stackable.qty = (parseInt(stackable.qty, 10) || 1) + 1;
+    else ch.inventory.unshift(newItem);
+
+    item.stock = Math.max(0, (item.stock || 1) - 1);
+    const saved = await GrimorioDB.saveCharacter(ch);
+    await pushMyVitals(saved);
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('shop:buy', {
+        shopId: state.activeShop.id,
+        itemId: item.id,
+        itemName: item.name,
+        priceGp: item.priceGp,
+        charName: saved.name,
+        characterId: saved.id
+      }, 'master');
+    }
+    playCueTones([587, 784]);
+    if (window.Grimorio) Grimorio.showToast('Acquisto Completato', `${item.name} aggiunto allo Zaino (-${item.priceGp} MO)`, 'storefront', false);
+    dispatchUpdate('characterChanged');
+    dispatchUpdate('shop', state.activeShop);
+    return { ok: true, character: saved };
+  }
+
+  function openShopCreatorModal() {
+    const presets = (window.GrimorioCompendium && GrimorioCompendium.SHOP_PRESETS) || [];
+    openDialog('Apri Bottega / Mercante Live', `
+      <form id="live-shop-form" class="stack-md">
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="ls-preset" class="t-label-sm c-muted">BOTTEGA PRESET SRD 5E</label>
+            <select id="ls-preset" class="input-field">
+              ${presets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="stack-xs">
+            <label for="ls-mult" class="t-label-sm c-muted">LISTINO PREZZI</label>
+            <select id="ls-mult" class="input-field">
+              <option value="0.8">Sconto Amici (0.8×)</option>
+              <option value="1" selected>Prezzi Standard SRD (1×)</option>
+              <option value="1.25">Città Costosa (1.25×)</option>
+              <option value="1.5">Mercato Nero / Scarso (1.5×)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="ls-custom-name" class="t-label-sm c-muted">ARTICOLO EXTRA CUSTOM (OPZ.)</label>
+            <input id="ls-custom-name" class="input-field" placeholder="Es. Mappa Antica delle Cripte">
+          </div>
+          <div class="stack-xs">
+            <label for="ls-custom-price" class="t-label-sm c-muted">PREZZO ARTICOLO EXTRA (MO)</label>
+            <input id="ls-custom-price" type="number" min="1" value="25" class="input-field t-mono-md">
+          </div>
+        </div>
+        <div class="row-between" style="gap:8px;">
+          ${state.activeShop ? `<button type="button" id="ls-close-btn" class="btn btn-danger btn-sm">Chiudi Bottega Attuale</button>` : '<span></span>'}
+          <button type="submit" class="btn btn-primary">Apri Bottega ai Giocatori</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('ls-close-btn')?.addEventListener('click', () => { closeShop(); closeDialog(); });
+    document.getElementById('live-shop-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const presetId = document.getElementById('ls-preset').value;
+      const mult = parseFloat(document.getElementById('ls-mult').value) || 1;
+      const preset = presets.find(p => p.id === presetId) || { name: 'Emporio', keeper: 'Mercante', subtitle: '' };
+      const items = window.GrimorioCompendium ? GrimorioCompendium.getShopItems(presetId, mult) : [];
+      const customName = document.getElementById('ls-custom-name').value.trim();
+      const customPrice = Math.max(1, parseInt(document.getElementById('ls-custom-price').value, 10) || 25);
+      if (customName) {
+        items.unshift({
+          id: `it_custom_${Date.now().toString(36)}`,
+          name: customName,
+          category: 'zaino',
+          rarity: 'Speciale',
+          unitWeight: 0.5,
+          props: 'Oggetto di campagna',
+          formula: '',
+          description: 'Articolo speciale messo in vendita dal Dungeon Master.',
+          priceGp: customPrice,
+          stock: 1
+        });
+      }
+      openShop({ name: preset.name, keeper: preset.keeper, subtitle: preset.subtitle, items });
+      closeDialog();
+    });
+  }
+
+  function renderActiveShopCard(activeChar = null) {
+    const sh = state.activeShop;
+    if (!sh) return '';
+    const myMo = activeChar && activeChar.coins ? (parseInt(activeChar.coins.mo, 10) || 0) : 0;
+    return `
+      <section class="card card-elevated stack-sm" data-live-shop-card>
+        <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+          <div class="row-sm">
+            <span class="material-symbols-outlined icon-fill c-accent">storefront</span>
+            <div>
+              <div class="t-label-sm c-primary">BOTTEGA LIVE · ${esc(sh.keeper || 'Mercante')}</div>
+              <h3 class="t-title-lg c-surface">${esc(sh.name)}</h3>
+            </div>
+          </div>
+          <div class="row-xs">
+            ${!isMaster() && activeChar ? `<span class="tag tag-primary-soft t-mono-sm">Il tuo oro: ${myMo} MO</span>` : ''}
+            ${isMaster() ? `<button type="button" class="btn btn-danger btn-xs" onclick="GrimorioLive.closeShop()">Chiudi Bottega</button>` : ''}
+          </div>
+        </div>
+        <div class="shop-grid">
+          ${(sh.items || []).map(it => `
+            <div class="sub-panel stack-xs">
+              <div class="row-between" style="gap:6px;">
+                <strong class="t-body-md c-surface">${esc(it.name)}</strong>
+                <span class="tag tag-primary-soft t-mono-sm">${it.priceGp} MO</span>
+              </div>
+              <div class="t-body-sm c-muted">${esc([it.props, it.formula, `Disp: ${it.stock}`].filter(Boolean).join(' • '))}</div>
+              ${!isMaster() ? `
+                <button type="button" class="btn btn-primary btn-xs" ${it.stock <= 0 ? 'disabled' : ''} onclick="GrimorioLive.buyShopItem('${esc(it.id)}')">
+                  <span class="material-symbols-outlined" style="font-size:15px">shopping_cart</span>
+                  <span>${it.stock <= 0 ? 'Esaurito' : `Acquista (${it.priceGp} MO)`}</span>
+                </button>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${isMaster() && (sh.sales || []).length ? `
+          <div class="sub-panel stack-xs">
+            <div class="t-label-sm c-muted">VENDITE REGISTRATE (${sh.sales.length})</div>
+            ${sh.sales.slice(0, 6).map(s => `<div class="t-body-sm c-surface">• <strong>${esc(s.charName)}</strong> ha acquistato <strong>${esc(s.itemName)}</strong> (${s.priceGp} MO)</div>`).join('')}
+          </div>
+        ` : ''}
+      </section>
+    `;
+  }
+
+  // ---- Master Direct Effect / Inspiration on Live PC ----
+  function sendMasterEffect({ clientId, characterId, charName, action, amount = 0, value = true, condition = '', note = '' }) {
+    if (!isMaster() || !GrimorioRealtime || !GrimorioRealtime.isConnected()) return false;
+    const resolvedClient = clientId || (characterId && state.liveVitals[characterId] && state.liveVitals[characterId].clientId) || null;
+    const target = resolvedClient || (characterId ? `char:${characterId}` : 'all');
+    GrimorioRealtime.send('char:apply-effect', { characterId, action, amount: parseInt(amount, 10) || 0, value, condition, note }, target);
+    const labelMap = {
+      inspiration: value ? '✨ Ispirazione Eroica concessa' : 'Ispirazione rimossa',
+      damage: `-${amount} PF inflitti`,
+      heal: `+${amount} PF curati`,
+      temp: `+${amount} PF Temporanei`,
+      condition_add: `Condizione +${condition}`,
+      condition_remove: `Condizione -${condition}`
+    };
+    const msg = labelMap[action] || 'Effetto inviato';
+    if (window.Grimorio) Grimorio.showToast(`Inviato a ${charName || 'PG'}`, msg, 'auto_awesome', false);
+    pushToFeed({ kind: 'system', sender: 'Regia DM', title: charName || 'PG', text: `${msg}${note ? ` (${note})` : ''}` });
+    return true;
+  }
+
+  function grantInspirationToPlayer(target) {
+    return sendMasterEffect(Object.assign({}, target, { action: 'inspiration', value: true, note: 'Ispirazione Eroica concessa dal Master!' }));
+  }
+
+  function openApplyEffectModal(target = {}) {
+    const conds = Object.keys((window.Grimorio && Grimorio.CONDITIONS_SRD) || {});
+    openDialog(`Azione Live su ${target.charName || 'PG'}`, `
+      <form id="live-effect-form" class="stack-md">
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="le-action" class="t-label-sm c-muted">EFFETTO</label>
+            <select id="le-action" class="input-field">
+              <option value="damage">Infliggi Danno (-PF)</option>
+              <option value="heal">Cura Ferite (+PF)</option>
+              <option value="temp">Concedi PF Temporanei</option>
+              <option value="inspiration">✨ Concedi Ispirazione Eroica</option>
+              <option value="condition_add">Aggiungi Condizione 5e</option>
+              <option value="condition_remove">Rimuovi Condizione 5e</option>
+            </select>
+          </div>
+          <div class="stack-xs" id="le-amount-wrap">
+            <label for="le-amount" class="t-label-sm c-muted">VALORE PF</label>
+            <input id="le-amount" type="number" min="1" max="500" value="8" class="input-field t-mono-md">
+          </div>
+          <div class="stack-xs" id="le-cond-wrap" hidden>
+            <label for="le-cond" class="t-label-sm c-muted">CONDIZIONE</label>
+            <select id="le-cond" class="input-field">
+              ${conds.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="stack-xs">
+          <label for="le-note" class="t-label-sm c-muted">CAUSA / NOTA (OPZ.)</label>
+          <input id="le-note" class="input-field" placeholder="Es. Soffio del Drago, Trappola avvelenata, Ottima interpretazione...">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="GrimorioLive.closeDialog()">Annulla</button>
+          <button type="submit" class="btn btn-primary">Applica al Dispositivo del Giocatore</button>
+        </div>
+      </form>
+    `);
+    const actSel = document.getElementById('le-action');
+    const syncFields = () => {
+      const a = actSel.value;
+      document.getElementById('le-amount-wrap').hidden = !['damage', 'heal', 'temp'].includes(a);
+      document.getElementById('le-cond-wrap').hidden = !['condition_add', 'condition_remove'].includes(a);
+    };
+    actSel?.addEventListener('change', syncFields);
+    syncFields();
+    document.getElementById('live-effect-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      sendMasterEffect({
+        clientId: target.clientId,
+        characterId: target.characterId,
+        charName: target.charName,
+        action: actSel.value,
+        amount: document.getElementById('le-amount').value,
+        value: true,
+        condition: document.getElementById('le-cond').value,
+        note: document.getElementById('le-note').value.trim()
+      });
+      closeDialog();
+    });
+  }
+
+  // ---- Player-to-Player Item & Coin Trade ----
+  async function openTradeModal() {
+    if (isMaster() || !window.GrimorioDB || !window.GrimorioRealtime) return;
+    if (!GrimorioRealtime.isConnected()) {
+      Grimorio.showToast('Stanza Offline', 'Connettiti al Tavolo Live per scambiare con i compagni.', 'wifi_off', false);
+      return;
+    }
+    const ch = await GrimorioDB.getActiveCharacter();
+    if (!ch) return;
+    const myId = GrimorioRealtime.getClientId ? GrimorioRealtime.getClientId() : null;
+    const mates = (GrimorioRealtime.getPeers() || []).filter(p => p.role === 'player' && p.clientId !== myId);
+    if (!mates.length) {
+      Grimorio.showToast('Nessun Compagno Online', 'Attendi che almeno un altro giocatore si connetta al tavolo.', 'groups', false);
+      return;
+    }
+    const items = ch.inventory || [];
+    const maxMo = parseInt(ch.coins?.mo, 10) || 0;
+    openDialog('Scambia Oggetti o Monete con un Compagno', `
+      <form id="live-trade-form" class="stack-md">
+        <div class="stack-xs">
+          <label for="tr-peer" class="t-label-sm c-muted">COMPAGNO DESTINATARIO *</label>
+          <select id="tr-peer" class="input-field" required>
+            ${mates.map(m => `<option value="${esc(m.clientId)}">⚔️ ${esc(m.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="tr-item" class="t-label-sm c-muted">OGGETTO DAL TUO ZAINO (×1)</label>
+            <select id="tr-item" class="input-field">
+              <option value="">— Solo monete —</option>
+              ${items.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (×${i.qty || 1})</option>`).join('')}
+            </select>
+          </div>
+          <div class="stack-xs">
+            <label for="tr-mo" class="t-label-sm c-muted">MONETE D'ORO (DISP: ${maxMo} MO)</label>
+            <input id="tr-mo" type="number" min="0" max="${maxMo}" value="0" class="input-field t-mono-md">
+          </div>
+        </div>
+        <div class="stack-xs">
+          <label for="tr-note" class="t-label-sm c-muted">MESSAGGIO (OPZ.)</label>
+          <input id="tr-note" class="input-field" placeholder="Es. Tieni questa pozione per il prossimo turno!">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="GrimorioLive.closeDialog()">Annulla</button>
+          <button type="submit" class="btn btn-primary">Invia Proposta di Scambio</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('live-trade-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const targetClientId = document.getElementById('tr-peer').value;
+      const targetName = mates.find(m => m.clientId === targetClientId)?.name || 'Compagno';
+      const itemId = document.getElementById('tr-item').value;
+      const coinsMo = Math.max(0, Math.min(maxMo, parseInt(document.getElementById('tr-mo').value, 10) || 0));
+      const note = document.getElementById('tr-note').value.trim();
+      const item = itemId ? items.find(i => i.id === itemId) : null;
+      if (!item && coinsMo <= 0) {
+        Grimorio.showToast('Offerta Vuota', 'Seleziona un oggetto o un importo in MO.', 'warning', false);
+        return;
+      }
+      const offerId = `tr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      const itemPayload = item ? Object.assign({}, item, { qty: 1, equipped: false, attuned: false }) : null;
+      state.outgoingTrades[offerId] = { targetClientId, targetName, item: item ? { id: item.id, name: item.name } : null, coinsMo, characterId: ch.id };
+      GrimorioRealtime.send('trade:offer', { offerId, fromName: ch.name, item: itemPayload, coinsMo, note }, targetClientId);
+      closeDialog();
+      Grimorio.showToast('Proposta Inviata', `In attesa che ${targetName} accetti lo scambio...`, 'swap_calls', false);
+    });
+  }
+
+  function openIncomingTradeModal(offer, fromPeer) {
+    vibrateDevice(110);
+    playCueTones([440, 554]);
+    const fromName = offer.fromName || (fromPeer && fromPeer.name) || 'Compagno';
+    const fromClientId = fromPeer ? fromPeer.clientId : null;
+    const summary = [
+      offer.item ? `<strong>${esc(offer.item.name)}</strong> (×1)` : '',
+      offer.coinsMo > 0 ? `<strong>${offer.coinsMo} MO</strong>` : ''
+    ].filter(Boolean).join(' + ');
+
+    openDialog('Proposta di Scambio al Tavolo', `
+      <div class="stack-md">
+        <div class="sub-panel stack-xs">
+          <div class="t-label-sm c-primary">DA ${esc(fromName.toUpperCase())}</div>
+          <div class="t-body-lg c-surface">Ti offre: ${summary || 'Nessun oggetto'}</div>
+          ${offer.note ? `<div class="t-body-sm c-muted" style="font-style:italic;">"${esc(offer.note)}"</div>` : ''}
+        </div>
+        <div class="row-sm" style="gap:8px;">
+          <button type="button" id="tr-accept-btn" class="btn btn-primary" style="flex:1;">Accetta Scambio</button>
+          <button type="button" id="tr-reject-btn" class="btn btn-secondary">Rifiuta</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('tr-accept-btn')?.addEventListener('click', async () => {
+      const ch = await GrimorioDB.getActiveCharacter();
+      if (ch) {
+        if (offer.coinsMo > 0) {
+          ch.coins = ch.coins || { mo: 0, ma: 0, mr: 0 };
+          ch.coins.mo = (parseInt(ch.coins.mo, 10) || 0) + (parseInt(offer.coinsMo, 10) || 0);
+        }
+        if (offer.item && offer.item.name) {
+          ch.inventory = ch.inventory || [];
+          const cloned = Object.assign({}, offer.item, { id: GrimorioDB.uid('it'), qty: 1, equipped: false, attuned: false, notes: `Ricevuto da ${fromName}` });
+          ch.inventory.unshift(cloned);
+        }
+        const saved = await GrimorioDB.saveCharacter(ch);
+        await pushMyVitals(saved);
+        if (fromClientId) {
+          GrimorioRealtime.send('trade:reply', { offerId: offer.offerId, accepted: true, toName: saved.name }, fromClientId);
+        }
+        playCueTones([523, 659]);
+        Grimorio.showToast('Scambio Accettato!', `Ricevuto da ${fromName}`, 'swap_calls', false);
+        dispatchUpdate('characterChanged');
+      }
+      closeDialog();
+    });
+    document.getElementById('tr-reject-btn')?.addEventListener('click', () => {
+      if (fromClientId) {
+        GrimorioRealtime.send('trade:reply', { offerId: offer.offerId, accepted: false }, fromClientId);
+      }
+      closeDialog();
+    });
+  }
+
+  // ---- Shared Quest Board ----
+  async function publishQuests(quests = []) {
+    if (!isMaster() || !window.GrimorioDB) return [];
+    // Strictly strip any secret DM fields before saving/broadcasting!
+    const clean = (Array.isArray(quests) ? quests : []).map(q => ({
+      id: q.id || GrimorioDB.uid('qst'),
+      title: String(q.title || 'Missione').trim(),
+      giver: String(q.giver || '').trim(),
+      status: ['attiva', 'completata', 'fallita'].includes(q.status) ? q.status : 'attiva',
+      summary: String(q.summary || '').trim(),
+      objectives: Array.isArray(q.objectives) ? q.objectives.map(o => ({ text: String(o.text || ''), done: !!o.done })) : [],
+      reward: String(q.reward || '').trim()
+    }));
+    await GrimorioDB.savePublicQuests(clean);
+    state.publicQuests = clean;
+    if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+      GrimorioRealtime.send('quest:sync', { quests: clean }, 'all');
+    }
+    if (window.Grimorio) Grimorio.showToast('Missioni Sincronizzate', `${clean.length} missioni inviate ai Giocatori (note DM escluse)`, 'assignment', false);
+    dispatchUpdate('quests', clean);
+    return clean;
+  }
+
+  function renderPublicQuestsCard(questsList = null) {
+    const list = Array.isArray(questsList) ? questsList : (state.publicQuests || []);
+    if (!list.length) return '';
+    const badgeCls = { attiva: 'pill-primary-soft', completata: 'pill-success', fallita: 'pill-warning' };
+    return `
+      <section class="card stack-sm" data-public-quests-card>
+        <div class="row-between">
+          <div class="row-sm">
+            <span class="material-symbols-outlined c-primary">assignment</span>
+            <span class="t-label-lg c-primary">BACHECA MISSIONI CONDIVISE (${list.length})</span>
+          </div>
+        </div>
+        <div class="stack-xs">
+          ${list.map(q => `
+            <div class="sub-panel stack-xs">
+              <div class="row-between" style="gap:8px;">
+                <strong class="t-title-md c-surface">${esc(q.title)}</strong>
+                <span class="pill pill-sm ${badgeCls[q.status] || 'pill-primary-soft'} t-label-sm">${esc((q.status || 'attiva').toUpperCase())}</span>
+              </div>
+              ${q.giver || q.reward ? `<div class="t-body-sm c-muted">${esc([q.giver ? `Committente: ${q.giver}` : '', q.reward ? `Ricompensa: ${q.reward}` : ''].filter(Boolean).join(' • '))}</div>` : ''}
+              ${q.summary ? `<p class="t-body-sm c-surface">${esc(q.summary)}</p>` : ''}
+              ${(q.objectives || []).length ? `
+                <div class="stack-xs" style="margin-top:2px;">
+                  ${q.objectives.map(o => `<div class="t-body-sm ${o.done ? 'c-muted' : 'c-surface'}" style="${o.done ? 'text-decoration:line-through;' : ''}">${o.done ? '☑' : '☐'} ${esc(o.text)}</div>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  // ---- Illustrated Handouts ----
+  function openIllustratedHandoutModal() {
+    let pendingImg = '';
+    const peers = (window.GrimorioRealtime ? GrimorioRealtime.getPeers() : []).filter(p => p.role === 'player');
+    openDialog('Invia Handout Illustrato', `
+      <form id="live-handout-form" class="stack-md">
+        <div class="form-grid-2">
+          <div class="stack-xs">
+            <label for="lho-title" class="t-label-sm c-muted">TITOLO PERGAMENA / INDIZIO *</label>
+            <input id="lho-title" class="input-field" required placeholder="Es. Lettera Sigillata del Duca">
+          </div>
+          <div class="stack-xs">
+            <label for="lho-to" class="t-label-sm c-muted">DESTINATARIO</label>
+            <select id="lho-to" class="input-field">
+              <option value="all">Tutto il Party</option>
+              ${peers.map(p => `<option value="${esc(p.clientId)}">⚔️ ${esc(p.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="stack-xs">
+          <label for="lho-body" class="t-label-sm c-muted">TESTO HANDOUT</label>
+          <textarea id="lho-body" rows="3" class="textarea-field" placeholder="Testo visibile ai giocatori..."></textarea>
+        </div>
+        <div class="sub-panel stack-xs">
+          <div class="row-between">
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              <span class="material-symbols-outlined" style="font-size:16px">image</span>
+              <span>Allega Immagine (compressa ≤ 120 KB)</span>
+              <input id="lho-file" type="file" accept="image/*" hidden>
+            </label>
+            <span id="lho-img-status" class="t-body-sm c-muted">Nessuna immagine</span>
+          </div>
+          <img id="lho-preview" alt="Anteprima handout" hidden style="max-height:180px;border-radius:8px;object-fit:contain;">
+        </div>
+        <div class="row-between" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="GrimorioLive.closeDialog()">Annulla</button>
+          <button type="submit" class="btn btn-primary">Invia Handout Live</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('lho-file')?.addEventListener('change', async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        let dataUrl = await Grimorio.compressImageFile(file, 680);
+        if (dataUrl.length > 160000) dataUrl = await Grimorio.compressImageFile(file, 420);
+        pendingImg = dataUrl;
+        const img = document.getElementById('lho-preview');
+        img.src = pendingImg;
+        img.hidden = false;
+        document.getElementById('lho-img-status').textContent = `Pronta (~${Math.round(pendingImg.length / 1024)} KB)`;
+      } catch (err) {
+        Grimorio.showToast('Immagine', err.message, 'warning', false);
+      }
+    });
+    document.getElementById('live-handout-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const title = document.getElementById('lho-title').value.trim();
+      const body = document.getElementById('lho-body').value.trim();
+      const to = document.getElementById('lho-to').value || 'all';
+      if (!title) return;
+      const entry = { id: `ho_${Date.now().toString(36)}`, title, body, imageDataUrl: pendingImg, ts: Date.now() };
+      state.handouts.unshift(entry);
+      if (GrimorioRealtime && GrimorioRealtime.isConnected()) {
+        GrimorioRealtime.send('handout:push', entry, to);
+      }
+      closeDialog();
+      Grimorio.showToast('Handout Inviato', `"${title}" recapitato live!`, 'image', false);
+      pushToFeed({ kind: 'loot', sender: 'Handout', title, text: body.slice(0, 80) || 'Immagine inviata' });
+    });
+  }
+
+  function openHandoutViewerModal(entry) {
+    if (!entry) return;
+    openDialog(entry.title || 'Handout del Master', `
+      <div class="stack-md">
+        ${entry.imageDataUrl ? `<img src="${entry.imageDataUrl}" alt="${esc(entry.title)}" style="width:100%;max-height:52vh;object-fit:contain;border-radius:10px;border:1px solid var(--color-gold-border);background:rgba(0,0,0,.15);">` : ''}
+        ${entry.body ? `<div class="sub-panel t-body-md c-surface" style="white-space:pre-wrap;">${esc(entry.body)}</div>` : ''}
+        <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+          ${!isMaster() ? `<button type="button" id="ho-save-journal" class="btn btn-primary btn-sm">Salva nel Diario</button>` : '<span></span>'}
+          <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.closeDialog()">Chiudi</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('ho-save-journal')?.addEventListener('click', async () => {
+      const ch = await GrimorioDB.getActiveCharacter();
+      if (ch) {
+        ch.journal = ch.journal || [];
+        ch.journal.unshift({
+          id: GrimorioDB.uid('jr'),
+          category: 'missione',
+          badge: 'Handout DM',
+          title: entry.title,
+          dateLabel: new Date().toLocaleDateString('it-IT'),
+          body: entry.body || 'Handout illustrato ricevuto dal Master.',
+          clues: [],
+          note: ''
+        });
+        await GrimorioDB.saveCharacter(ch);
+        Grimorio.showToast('Salvato nel Diario', `"${entry.title}" registrato nelle tue note`, 'history_edu', false);
+      }
+      closeDialog();
+    });
+  }
+
+  function dropLoot({ title = 'Tesoro', coins = null, items = [], note = '' }) {
+    return sendLootPush({
+      to: 'all',
+      coins,
+      loot: items,
+      handout: note ? { title, body: note } : null
+    });
+  }
+
+  function renderActiveActivitiesBlock(activeChar = null) {
+    return [renderActivePollCard(), renderActiveShopCard(activeChar)].filter(Boolean).join('');
+  }
+
   // ---------------- Mount & Auto-Join from URL ----------------
   async function mount() {
     if (!state.mounted) {
       state.mounted = true;
       bindRealtimeListeners();
+    }
+    if (window.GrimorioDB && typeof GrimorioDB.getPublicQuests === 'function') {
+      try { state.publicQuests = await GrimorioDB.getPublicQuests(); } catch { /* ignore */ }
     }
     renderSidebarChip();
     await GrimorioRealtime.refreshServerInfo();
@@ -1530,6 +2885,10 @@
         });
       } catch { /* ignore invalid */ }
     } else {
+      if (isMaster() && window.AndroidBridge && typeof AndroidBridge.startLanServer === 'function') {
+        const saved = (() => { try { return JSON.parse(localStorage.getItem('grimorio_rt_session_v1') || 'null'); } catch { return null; } })();
+        if (saved && saved.auto && saved.transport !== 'local') await ensureAndroidLanServer();
+      }
       GrimorioRealtime.resume();
     }
   }
@@ -1572,6 +2931,39 @@
     quickRollAction,
     quickCastSpell,
     rollDeathSave,
+    pushAssignedSheetsToOnlinePlayer,
+    requestInitiativeAll,
+    dismissSignal,
+    dismissEndTurn,
+    advanceTurnFromLive,
+    sendEndTurn,
+    sendTableSignal,
+    requestMySheets,
+    startSharedTimer,
+    stopSharedTimer,
+    openTimerModal,
+    startPoll,
+    votePoll,
+    closePoll,
+    clearPoll,
+    openPollCreatorModal,
+    renderActivePollCard,
+    openShop,
+    closeShop,
+    buyShopItem,
+    openShopCreatorModal,
+    renderActiveShopCard,
+    sendMasterEffect,
+    grantInspirationToPlayer,
+    openApplyEffectModal,
+    openTradeModal,
+    publishQuests,
+    renderPublicQuestsCard,
+    openIllustratedHandoutModal,
+    openHandoutViewerModal,
+    dropLoot,
+    renderActiveActivitiesBlock,
+    closeDialog,
     getState: () => state
   };
 })();

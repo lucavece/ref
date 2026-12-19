@@ -8,6 +8,7 @@
   let draft = [];
   let initializedLevels = false;
   let encSearch = '';
+  let monSearch = '';
   let encDiff = 'tutte';
   let showAllCamps = false;
   let showAllEncs = false;
@@ -32,7 +33,46 @@
   }
   function setName(val) { draftName = val; }
   function setSearch(val) { encSearch = val; render(document.getElementById('view-root')); }
+  function setMonSearch(val) { monSearch = val; render(document.getElementById('view-root')); }
   function setDiff(val) { encDiff = val; render(document.getElementById('view-root')); }
+
+  function openQuickMonster() {
+    GrimorioApp.openSheet('Nuovo Mostro Rapido', `
+      <form onsubmit="GrimorioViewDmIncontri.saveQuickMonster(event)" class="stack-sm">
+        <input id="aqm-name" required class="input-field" placeholder="Nome mostro *" />
+        <div class="form-grid-4">
+          <div><label class="t-label-sm">GS</label><input id="aqm-cr" class="input-field" value="2" /></div>
+          <div><label class="t-label-sm">CA</label><input id="aqm-ac" type="number" class="input-field" value="14" /></div>
+          <div><label class="t-label-sm">PF</label><input id="aqm-hp" type="number" class="input-field" value="35" /></div>
+          <div><label class="t-label-sm">PE</label><input id="aqm-xp" type="number" class="input-field" value="450" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Salva &amp; Aggiungi all'Incontro</button>
+      </form>
+    `);
+  }
+
+  async function saveQuickMonster(e) {
+    e.preventDefault();
+    const name = (document.getElementById('aqm-name').value || '').trim();
+    if (!name) return;
+    const rec = await GrimorioDB.saveDmRecord({
+      id: 'mon_' + Date.now().toString(36),
+      type: 'monster',
+      name,
+      cr: (document.getElementById('aqm-cr').value || '1').trim(),
+      ac: Math.max(1, parseInt(document.getElementById('aqm-ac').value, 10) || 12),
+      hp: Math.max(1, parseInt(document.getElementById('aqm-hp').value, 10) || 20),
+      xp: Math.max(0, parseInt(document.getElementById('aqm-xp').value, 10) || 200),
+      creatureType: 'Personalizzato',
+      speed: '9 m',
+      stats: { str: 12, dex: 12, con: 12, int: 10, wis: 10, cha: 10 },
+      actions: [{ name: 'Attacco', attackBonus: 4, damageDice: '1d8+2', damageType: 'taglienti', desc: '' }]
+    });
+    GrimorioApp.closeSheet();
+    draft.push({ monsterId: rec.id, qty: 1 });
+    Grimorio.showToast('Mostro Creato', `${rec.name} aggiunto!`, 'skull', false);
+    render(document.getElementById('view-root'));
+  }
   function toggleAllCamps(v) { showAllCamps = !!v; render(document.getElementById('view-root')); }
   function toggleAllEncs() { showAllEncs = !showAllEncs; render(document.getElementById('view-root')); }
 
@@ -74,13 +114,23 @@
       const m = monsters.find(x => x.id === d.monsterId) || {};
       return { monsterId: d.monsterId, name: m.name || 'Mostro', qty: d.qty, ac: m.ac || 10, hp: m.hp || 10, stats: m.stats, legendaryMax: m.legendaryMax || 0 };
     });
-    if (!list.length) return;
+    if (!list.length) {
+      Grimorio.showToast('Incontro vuoto', 'Aggiungi almeno un mostro prima di avviare', 'warning', false);
+      return;
+    }
+    const [activeCampId, partyCfg] = await Promise.all([GrimorioDB.getActiveCampaignId(), GrimorioDB.getPartyConfig()]);
+    let activeChars = activeCampId ? chars.filter(c => c.campaignId === activeCampId) : [];
+    if (!activeChars.length && partyCfg && Array.isArray(partyCfg.memberIds) && partyCfg.memberIds.length) {
+      const s = new Set(partyCfg.memberIds);
+      activeChars = chars.filter(c => s.has(c.id));
+    }
+    if (!activeChars.length) activeChars = chars;
     const combat = await GrimorioDB.getCombatState();
     combat.encounterName = enc ? enc.name : draftName;
     combat.round = 1;
     combat.activeTurn = 0;
     const combatants = [];
-    chars.forEach(c => {
+    activeChars.forEach(c => {
       const init = 10 + Grimorio.rules.initiativeMod(c);
       combatants.push({
         id: 'cb_pg_' + c.id, name: c.name, role: 'ally', characterId: c.id,
@@ -192,20 +242,29 @@
         </div>
 
         <div class="card stack-xs" style="padding:14px;">
-          <div class="t-title-md">Aggiungi Mostri</div>
-          ${monsters.map(m => `
-            <div class="row-between" style="padding:6px 8px;border-radius:8px;background:var(--color-surface-container-low);">
-              <span class="t-body-sm"><strong>${Grimorio.escapeHtml(m.name)}</strong> (GS ${Grimorio.escapeHtml(m.cr || '—')}, ${m.xp || 0} PE)</span>
-              <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewDmIncontri.addMon('${Grimorio.escapeHtml(m.id)}')">+</button>
-            </div>
-          `).join('')}
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+            <div class="t-title-md">Aggiungi Mostri (${monsters.length})</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmIncontri.openQuickMonster()">+ Nuovo Mostro</button>
+          </div>
+          <input type="text" class="input-field" placeholder="Cerca mostro o GS..." value="${Grimorio.escapeHtml(monSearch)}" oninput="GrimorioViewDmIncontri.setMonSearch(this.value)" />
+          ${monsters.filter(m => !monSearch.trim() || `${m.name} ${m.cr || ''}`.toLowerCase().includes(monSearch.toLowerCase().trim())).map(m => {
+            const safeId = String(m.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const dObj = draft.find(x => x.monsterId === m.id);
+            return `
+              <div class="row-between" style="padding:6px 8px;border-radius:8px;background:var(--color-surface-container-low);gap:6px;">
+                <span class="t-body-sm"><strong>${Grimorio.escapeHtml(m.name)}</strong>${dObj ? ` <span class="pill pill-sm pill-primary t-mono-sm">×${dObj.qty}</span>` : ''} (GS ${Grimorio.escapeHtml(m.cr || '—')}, ${m.xp || 0} PE)</span>
+                <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewDmIncontri.addMon('${safeId}')">+</button>
+              </div>
+            `;
+          }).join('') || '<p class="t-body-sm c-muted">Nessun mostro trovato.</p>'}
         </div>
       </div>
     `;
   }
 
   window.GrimorioViewDmIncontri = {
-    render, addMon, stepQty, setLevels, setName, setSearch, setDiff,
-    toggleAllCamps, toggleAllEncs, saveEncounter, deleteEncounter, launch
+    render, addMon, stepQty, setLevels, setName, setSearch, setMonSearch, setDiff,
+    toggleAllCamps, toggleAllEncs, saveEncounter, deleteEncounter, launch,
+    openQuickMonster, saveQuickMonster
   };
 })();

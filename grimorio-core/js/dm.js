@@ -411,6 +411,233 @@
         { name: 'Attacco di Coda', desc: 'Effettua un attacco di coda (2d8+6 contundenti).' }
       ],
       legendaryMax: 3
+    },
+    {
+      id: 'srd_lupo_crudele',
+      type: 'monster',
+      preset: true,
+      name: 'Lupo Crudele',
+      size: 'Grande',
+      creatureType: 'Bestia',
+      alignment: 'Senza allineamento',
+      ac: 14,
+      acNote: 'Armatura naturale',
+      hp: 37,
+      hpDice: '5d10+10',
+      speed: '15 m',
+      stats: { str: 17, dex: 15, con: 15, int: 3, wis: 12, cha: 7 },
+      saves: '',
+      skills: 'Furtività +4, Percezione +3',
+      senses: 'Percezione passiva 13',
+      languages: '—',
+      cr: '1',
+      xp: 200,
+      traits: [{ name: 'Tattica del Branco', desc: 'Vantaggio agli attacchi se un alleato è entro 1,5 m dal bersaglio.' }],
+      actions: [
+        { name: 'Morso', attackBonus: 5, damageDice: '2d6+3', damageType: 'perforanti', desc: 'TS Forza CD 13 o bersaglio prono.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_cultista_fanatico',
+      type: 'monster',
+      preset: true,
+      name: 'Cultista Fanatico',
+      size: 'Media',
+      creatureType: 'Umanoide',
+      alignment: 'Qualsiasi non buono',
+      ac: 13,
+      acNote: 'Armatura di cuoio',
+      hp: 33,
+      hpDice: '6d8+6',
+      speed: '9 m',
+      stats: { str: 11, dex: 14, con: 12, int: 10, wis: 13, cha: 14 },
+      saves: '',
+      skills: 'Inganno +4, Persuasione +4, Religione +2',
+      senses: 'Percezione passiva 11',
+      languages: 'Comune',
+      cr: '2',
+      xp: 450,
+      traits: [{ name: 'Devozione Oscura', desc: 'Vantaggio ai TS contro essere affascinato o spaventato.' }],
+      actions: [
+        { name: 'Pugnale Rituale', attackBonus: 4, damageDice: '1d4+2', damageType: 'perforanti', desc: 'Multiattacco: 2 attacchi.' },
+        { name: 'Ferire (Incantesimo)', attackBonus: 4, damageDice: '3d10', damageType: 'necrotici', desc: 'Contatto, 1° livello.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_mummia',
+      type: 'monster',
+      preset: true,
+      name: 'Mummia',
+      size: 'Media',
+      creatureType: 'Non Morto',
+      alignment: 'Legale Malvagio',
+      ac: 11,
+      acNote: 'Armatura naturale',
+      hp: 58,
+      hpDice: '9d8+18',
+      speed: '6 m',
+      stats: { str: 16, dex: 8, con: 15, int: 6, wis: 10, cha: 12 },
+      saves: 'Sag +2',
+      skills: 'Vulnerabile: fuoco · Immune: necrotici, veleno',
+      senses: 'Scurovisione 18 m, Percezione passiva 10',
+      languages: 'Lingue conosciute in vita',
+      cr: '3',
+      xp: 700,
+      traits: [],
+      actions: [
+        { name: 'Pugno Putrescente', attackBonus: 5, damageDice: '2d6+3+3d6', damageType: 'contundenti + necrotici', desc: 'TS Cos CD 12 o maledizione putrefazione.' },
+        { name: 'Sguardo Terrificante', attackBonus: 0, damageDice: '', damageType: '', desc: 'TS Sag CD 11 entro 18 m o spaventato.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_spettro_vuoto',
+      type: 'monster',
+      preset: true,
+      name: 'Eco del Vuoto',
+      size: 'Media',
+      creatureType: 'Aberrazione / Non Morto',
+      alignment: 'Neutrale Malvagio',
+      ac: 14,
+      acNote: 'Incorporeo',
+      hp: 52,
+      hpDice: '8d8+16',
+      speed: 'volare 12 m',
+      stats: { str: 6, dex: 16, con: 14, int: 12, wis: 12, cha: 14 },
+      saves: '',
+      skills: 'Resistente: freddo, fulmine, tuono',
+      senses: 'Scurovisione 18 m, Percezione passiva 11',
+      languages: 'Telepatia 18 m',
+      cr: '3',
+      xp: 700,
+      traits: [{ name: 'Movimento Incorporeo', desc: 'Attraversa creature e oggetti come terreno difficile.' }],
+      actions: [
+        { name: 'Tocco dell\'Abisso', attackBonus: 5, damageDice: '3d6+3', damageType: 'necrotici', desc: 'TS Cos CD 13 o riduce PF massimi.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_elementale_fuoco',
+      type: 'monster',
+      preset: true,
+      name: 'Elementale del Fuoco',
+      size: 'Grande',
+      creatureType: 'Elementale',
+      alignment: 'Neutrale',
+      ac: 13,
+      acNote: '',
+      hp: 102,
+      hpDice: '12d10+36',
+      speed: '15 m',
+      stats: { str: 10, dex: 17, con: 16, int: 6, wis: 10, cha: 7 },
+      saves: '',
+      skills: 'Immune: fuoco, veleno',
+      senses: 'Scurovisione 18 m, Percezione passiva 10',
+      languages: 'Ignan',
+      cr: '5',
+      xp: 1800,
+      traits: [{ name: 'Forma di Fuoco', desc: 'Chi tocca l\'elementale o lo colpisce in mischia subisce 1d10 danni da fuoco.' }],
+      actions: [
+        { name: 'Tocco Infuocato', attackBonus: 6, damageDice: '2d6+3', damageType: 'fuoco', desc: 'Multiattacco: 2 attacchi. Incendia il bersaglio (1d10/turno).' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_progenie_vampirica',
+      type: 'monster',
+      preset: true,
+      name: 'Progenie Vampirica',
+      size: 'Media',
+      creatureType: 'Non Morto',
+      alignment: 'Neutrale Malvagio',
+      ac: 15,
+      acNote: 'Armatura naturale',
+      hp: 82,
+      hpDice: '11d8+33',
+      speed: '9 m',
+      stats: { str: 16, dex: 16, con: 16, int: 11, wis: 10, cha: 12 },
+      saves: 'Des +6, Sag +3',
+      skills: 'Furtività +6, Percezione +3 · Rigenerazione 10 PF/turno',
+      senses: 'Scurovisione 18 m, Percezione passiva 13',
+      languages: 'Comune',
+      cr: '5',
+      xp: 1800,
+      traits: [{ name: 'Rigenerazione', desc: 'Recupera 10 PF all\'inizio del turno se non esposto a luce solare o acqua corrente.' }],
+      actions: [
+        { name: 'Artigli', attackBonus: 6, damageDice: '2d4+3', damageType: 'taglienti', desc: 'Può afferrare (CD 13) al posto del danno.' },
+        { name: 'Morso', attackBonus: 6, damageDice: '1d6+3+2d6', damageType: 'perforanti + necrotici', desc: 'Cura se stessa pari ai danni necrotici.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_cavaliere_gith',
+      type: 'monster',
+      preset: true,
+      name: 'Predone Astrale Gith',
+      size: 'Media',
+      creatureType: 'Umanoide (Gith)',
+      alignment: 'Legale Malvagio',
+      ac: 17,
+      acNote: 'Mezza armatura',
+      hp: 91,
+      hpDice: '14d8+28',
+      speed: '9 m',
+      stats: { str: 16, dex: 14, con: 15, int: 14, wis: 13, cha: 12 },
+      saves: 'Cos +5, Int +5, Sag +4',
+      skills: 'Percezione +4',
+      senses: 'Percezione passiva 14',
+      languages: 'Gith, Comune',
+      cr: '5',
+      xp: 1800,
+      traits: [{ name: 'Psionica Innata', desc: 'Passo Velato, Salto e Mano Magica invisibile a volontà.' }],
+      actions: [
+        { name: 'Spadone Argentato', attackBonus: 6, damageDice: '2d6+3+2d6', damageType: 'taglienti + psichici', desc: 'Multiattacco: 2 attacchi.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
+    },
+    {
+      id: 'srd_golem_argilla',
+      type: 'monster',
+      preset: true,
+      name: 'Guardiano d\'Ossidiana',
+      size: 'Grande',
+      creatureType: 'Costrutto',
+      alignment: 'Senza allineamento',
+      ac: 16,
+      acNote: 'Armatura naturale',
+      hp: 120,
+      hpDice: '14d10+42',
+      speed: '9 m',
+      stats: { str: 20, dex: 9, con: 18, int: 3, wis: 8, cha: 1 },
+      saves: '',
+      skills: 'Immune: veleno, psichici, armi non magiche',
+      senses: 'Scurovisione 18 m, Percezione passiva 9',
+      languages: 'Capisce il creatore',
+      cr: '7',
+      xp: 2900,
+      traits: [{ name: 'Resistenza alla Magia', desc: 'Vantaggio ai TS contro incantesimi ed effetti magici.' }],
+      actions: [
+        { name: 'Schianto d\'Ossidiana', attackBonus: 8, damageDice: '2d10+5', damageType: 'contundenti', desc: 'Multiattacco: 2 attacchi.' }
+      ],
+      reactions: [],
+      legendaryActions: [],
+      legendaryMax: 0
     }
   ];
 
@@ -500,11 +727,19 @@
   async function ensureDefaultMonsters() {
     if (!global.GrimorioDB) return [];
     const existing = await global.GrimorioDB.getDmRecordsByType('monster');
-    if (existing.length > 0) return existing;
-    for (const m of SRD_MONSTERS) {
-      await global.GrimorioDB.saveDmRecord(JSON.parse(JSON.stringify(m)));
+    const existingIds = new Set(existing.map(m => m.id));
+    let seeded = false;
+    try { seeded = localStorage.getItem('grimorio_srd_monsters_v2') === '1'; } catch { /* ignore */ }
+    if (existing.length === 0 || !seeded) {
+      for (const m of SRD_MONSTERS) {
+        if (!existingIds.has(m.id)) {
+          await global.GrimorioDB.saveDmRecord(JSON.parse(JSON.stringify(m)));
+        }
+      }
+      try { localStorage.setItem('grimorio_srd_monsters_v2', '1'); } catch { /* ignore */ }
+      return await global.GrimorioDB.getDmRecordsByType('monster');
     }
-    return await global.GrimorioDB.getDmRecordsByType('monster');
+    return existing;
   }
 
   async function ensureDefaultRandomTables() {

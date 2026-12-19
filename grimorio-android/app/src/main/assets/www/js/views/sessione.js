@@ -168,12 +168,17 @@
               <span class="t-body-sm">Stanza <strong>${Grimorio.escapeHtml(liveSess.room)}</strong></span>
             </div>
             <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openTradeModal()">🤝 Scambia</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.sendTableSignal('reaction')">✋ Reazione</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.sendTableSignal('question')">❓ DM</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.toggleDrawer()">Chat</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Riposo</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openLevelUp()">Liv. +1</button>
             </div>
           </div>
         `}
+
+        ${window.GrimorioLive ? GrimorioLive.renderActiveActivitiesBlock(char) : ''}
 
         ${char.vitals.hp <= 0 ? `
           <div class="death-saves-live-card" role="alert">
@@ -201,7 +206,10 @@
         ${isMyTurn ? `
           <div class="turn-yours-banner" role="status" aria-live="polite">
             <span>⚔️ È IL TUO TURNO, ${Grimorio.escapeHtml(char.name)}!</span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.resetEconomy()">Nuovo turno</button>
+            <div class="row-xs">
+              ${online ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.sendEndTurn()">Fine Turno ⏭</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.resetEconomy()">Reset</button>
+            </div>
           </div>
         ` : ''}
 
@@ -298,6 +306,10 @@
           }).join('') || '<p class="t-body-sm c-muted">Importa un pacchetto dal Master in Sync per seguire l\'incontro.</p>'}
         </div>
 
+        ${Grimorio.renderClassResourcesCard ? Grimorio.renderClassResourcesCard(char, { compact: true }) : ''}
+
+        ${window.GrimorioLive ? GrimorioLive.renderPublicQuestsCard() : ''}
+
         ${liveMap ? `
           <div class="card stack-sm" style="padding:14px;">
             <div class="row-between">
@@ -321,6 +333,9 @@
         ` : ''}
       </div>
     `;
+    if (Grimorio.bindClassResourcesCard) {
+      Grimorio.bindClassResourcesCard(root, char, () => render(root));
+    }
     if (liveMap && window.GrimorioBattlemap) {
       const host = document.getElementById('android-player-bmap');
       if (host) {

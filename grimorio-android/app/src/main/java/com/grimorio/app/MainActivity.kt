@@ -49,6 +49,24 @@ class MainActivity : AppCompatActivity() {
     private var pendingExternalPayload: Pair<String, String>? = null
     private var pendingWebPermission: PermissionRequest? = null
     private val lanServer = GrimorioLanServer()
+    private val nativeWsClient = GrimorioWsClient(
+        onOpen = { id -> dispatchNativeWs(id, "open", "") },
+        onMessage = { id, text -> dispatchNativeWs(id, "message", text) },
+        onClose = { id, reason -> dispatchNativeWs(id, "close", reason) },
+        onError = { id, err -> dispatchNativeWs(id, "error", err) }
+    )
+
+    private fun dispatchNativeWs(id: Int, ev: String, data: String) {
+        val qEv = JSONObject.quote(ev)
+        val qData = JSONObject.quote(data)
+        runOnUiThread {
+            if (!webPageLoaded) return@runOnUiThread
+            webView.evaluateJavascript(
+                "window.GrimorioRealtime && GrimorioRealtime._onNativeWs && GrimorioRealtime._onNativeWs($id, $qEv, $qData);",
+                null
+            )
+        }
+    }
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -279,7 +297,7 @@ class MainActivity : AppCompatActivity() {
                 val type = intent.type ?: ""
                 if (type.startsWith("text/")) {
                     val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-                    if (!sharedText.isNullOrEmpty() && (sharedText.startsWith("GRM") || sharedText.contains("GRMLIVE:", ignoreCase = true))) {
+                    if (!sharedText.isNullOrEmpty() && (sharedText.startsWith("GRM") || sharedText.contains("GRMLIVE:", ignoreCase = true) || sharedText.contains("GRMPLR:", ignoreCase = true))) {
                         deliverExternalPayload(sharedText, "intent-text")
                     }
                 } else {
@@ -323,7 +341,7 @@ class MainActivity : AppCompatActivity() {
         val quotedRaw = JSONObject.quote(raw)
         val quotedSource = JSONObject.quote(source)
         runOnUiThread {
-            if (raw.contains("GRMLIVE:", ignoreCase = true)) {
+            if (raw.contains("GRMLIVE:", ignoreCase = true) || raw.contains("GRMPLR:", ignoreCase = true)) {
                 webView.evaluateJavascript(
                     "(function(){ if(window.GrimorioLive && GrimorioLive.connectFromInvite){ GrimorioLive.connectFromInvite($quotedRaw).then(function(ok){ if(ok && window.GrimorioApp){ GrimorioApp.navigate('sessione'); } }); } })();",
                     null
@@ -349,6 +367,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        nativeWsClient.shutdown()
         lanServer.stop()
         super.onDestroy()
     }
@@ -376,6 +395,15 @@ class MainActivity : AppCompatActivity() {
         fun getAppFlavorRole(): String = BuildConfig.APP_ROLE
 
         @JavascriptInterface
+        fun wsConnect(url: String): Int = nativeWsClient.connect(url)
+
+        @JavascriptInterface
+        fun wsSend(id: Int, text: String): Boolean = nativeWsClient.send(id, text)
+
+        @JavascriptInterface
+        fun wsClose(id: Int) { nativeWsClient.close(id) }
+
+        @JavascriptInterface
         fun getLocalIpAddress(): String {
             return findLocalIpv4()
         }
@@ -393,6 +421,7 @@ class MainActivity : AppCompatActivity() {
                     put("running", true)
                     put("ip", ip)
                     put("port", p)
+                    put("wsLocalUrl", "ws://127.0.0.1:$p/ws")
                     put("wsUrl", "ws://$ip:$p/ws")
                 }.toString()
             } catch (e: Exception) {
@@ -415,25 +444,39 @@ class MainActivity : AppCompatActivity() {
                 put("running", running)
                 put("ip", ip)
                 put("port", p)
+                put("wsLocalUrl", if (running) "ws://127.0.0.1:$p/ws" else "")
                 put("wsUrl", if (running && ip.isNotBlank()) "ws://$ip:$p/ws" else "")
             }.toString()
         }
 
         private fun findLocalIpv4(): String {
             return try {
+                var bestIp = ""
+                var bestScore = -999
                 val ifaces = NetworkInterface.getNetworkInterfaces()
                 while (ifaces != null && ifaces.hasMoreElements()) {
                     val iface = ifaces.nextElement()
                     if (!iface.isUp || iface.isLoopback) continue
+                    val name = iface.name.lowercase()
                     val addrs = iface.inetAddresses
                     while (addrs.hasMoreElements()) {
                         val addr = addrs.nextElement()
                         if (!addr.isLoopbackAddress && addr is Inet4Address) {
-                            return addr.hostAddress ?: ""
+                            val ip = addr.hostAddress ?: continue
+                            if (ip.startsWith("169.254.")) continue
+                            var score = 50
+                            if (name.startsWith("wlan") || name.startsWith("ap") || name.startsWith("eth")) score += 30
+                            if (name.contains("tun") || name.contains("rmnet") || name.contains("ccmni") || name.contains("p2p")) score -= 35
+                            if (ip.startsWith("192.168.")) score += 20
+                            else if (ip.startsWith("10.")) score += 10
+                            if (score > bestScore) {
+                                bestScore = score
+                                bestIp = ip
+                            }
                         }
                     }
                 }
-                ""
+                bestIp
             } catch (_: Exception) {
                 ""
             }

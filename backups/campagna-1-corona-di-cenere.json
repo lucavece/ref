@@ -1,0 +1,1098 @@
+{
+  "format": "grimorio-database",
+  "version": 2,
+  "exportedAt": "2026-12-18T19:00:00.000Z",
+  "activeCampaignId": "camp_corona_cenere",
+  "activeCharacterId": "pg_marc_thorin",
+  "characters": [
+    {
+      "id": "pg_marc_thorin",
+      "sheetUid": "SH-MR01-THOR",
+      "ownerCode": "PLR-MARC",
+      "ownerName": "Marco",
+      "campaignId": "camp_corona_cenere",
+      "name": "Thorin Scudodiferro",
+      "race": "Nano delle Montagne",
+      "className": "Guerriero",
+      "subclass": "Campione",
+      "level": 6,
+      "background": "Soldato",
+      "alignment": "Legale Buono",
+      "xp": 14000,
+      "xpNext": 23000,
+      "hitDice": "6d10",
+      "hitDiceRemaining": 6,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 64,
+        "maxHp": 64,
+        "tempHp": 0,
+        "ac": 19,
+        "acNote": "Corazza a Piastre + Scudo",
+        "speed": "7,5 m",
+        "initBonus": 1
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 18,
+        "des": 12,
+        "cos": 16,
+        "int": 10,
+        "sag": 12,
+        "car": 10
+      },
+      "saveProfs": {
+        "for": true,
+        "des": false,
+        "cos": true,
+        "int": false,
+        "sag": false,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "atletica": 1,
+        "intimidire": 1,
+        "percezione": 1,
+        "sopravvivenza": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_th1",
+          "name": "Ascia da Battaglia +1",
+          "type": "azione",
+          "attackBonus": "+8",
+          "damageFormula": "1d8+5",
+          "range": "1,5 m",
+          "description": "Tagliente magico. Critico 19-20 (Campione)."
+        },
+        {
+          "id": "a_th2",
+          "name": "Ascia da Lancio",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "1d6+4",
+          "range": "6/18 m",
+          "description": "Lancio rapido."
+        },
+        {
+          "id": "a_th3",
+          "name": "Recuperare Energie",
+          "type": "bonus",
+          "attackBonus": "",
+          "damageFormula": "1d10+6",
+          "range": "Personale",
+          "description": "1/riposo breve."
+        }
+      ],
+      "spellcasting": {
+        "ability": "int",
+        "slots": {}
+      },
+      "spells": [],
+      "features": [
+        {
+          "id": "f_th1",
+          "name": "Attacco Extra",
+          "source": "Guerriero 5",
+          "description": "Due attacchi per azione di Attacco."
+        },
+        {
+          "id": "f_th2",
+          "name": "Azione Impetuosa",
+          "source": "Guerriero 2",
+          "description": "Un'azione extra nel turno (1/riposo)."
+        },
+        {
+          "id": "f_th3",
+          "name": "Critico Migliorato",
+          "source": "Campione 3",
+          "description": "Colpo critico con 19 o 20."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_th1",
+          "name": "Ascia da Battaglia +1",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 2,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Forgiata nelle Sale di Khazad"
+        },
+        {
+          "id": "i_th2",
+          "name": "Corazza a Piastre",
+          "category": "Armatura",
+          "qty": 1,
+          "weight": 30,
+          "equipped": true,
+          "attuned": false,
+          "notes": "CA 18"
+        },
+        {
+          "id": "i_th3",
+          "name": "Scudo d'Acciaio Runico",
+          "category": "Armatura",
+          "qty": 1,
+          "weight": 3,
+          "equipped": true,
+          "attuned": false,
+          "notes": "+2 CA"
+        },
+        {
+          "id": "i_th4",
+          "name": "Pozione di Guarigione",
+          "category": "Consumabile",
+          "qty": 2,
+          "weight": 0.5,
+          "equipped": false,
+          "attuned": false,
+          "notes": "2d4+2 PF"
+        }
+      ],
+      "coins": {
+        "mr": 20,
+        "ma": 35,
+        "mo": 240
+      },
+      "journal": [
+        {
+          "id": "j_pg_marc_thorin_1",
+          "title": "La Marcia verso la Caldera",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Abbiamo stretto un patto con il Fabbro di Pietrarsa per ottenere la prima Chiave di Basalto.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Trovare l'ingresso segreto della Forgia Sommersa",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_marc_thorin_priv",
+          "title": "Segreto personale di Thorin Scudodiferro",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Mio fratello minore scomparve proprio tra i cultisti della Cenere: lo cercherò prima di colpire.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [
+        {
+          "id": "ho_c1_1",
+          "title": "Sigillo del Borgomastro di Pietrarsa",
+          "text": "Garantisce libero passaggio fino al Passo Fumante e 500 mo alla chiusura della Fenditura.",
+          "createdAt": "2026-12-18T19:00:00.000Z"
+        }
+      ],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_giul_lyra",
+      "sheetUid": "SH-GL01-LYRA",
+      "ownerCode": "PLR-GIUL",
+      "ownerName": "Giulia",
+      "campaignId": "camp_corona_cenere",
+      "name": "Lyra Stellargento",
+      "race": "Elfa Alta",
+      "className": "Maga",
+      "subclass": "Scuola di Invocazione",
+      "level": 6,
+      "background": "Sapiente",
+      "alignment": "Caotico Buono",
+      "xp": 14000,
+      "xpNext": 23000,
+      "hitDice": "6d6",
+      "hitDiceRemaining": 6,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 38,
+        "maxHp": 38,
+        "tempHp": 0,
+        "ac": 15,
+        "acNote": "Armatura Magica (13+DES)",
+        "speed": "9 m",
+        "initBonus": 2
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 8,
+        "des": 14,
+        "cos": 14,
+        "int": 18,
+        "sag": 12,
+        "car": 10
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": true,
+        "sag": true,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "arcano": 2,
+        "storia": 1,
+        "indagare": 1,
+        "percezione": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_ly1",
+          "name": "Dardo di Fuoco",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "2d10",
+          "range": "36 m",
+          "description": "Trucchetto — Danni da fuoco."
+        },
+        {
+          "id": "a_ly2",
+          "name": "Palla di Fuoco",
+          "type": "azione",
+          "attackBonus": "CD 15 DES",
+          "damageFormula": "8d6",
+          "range": "45 m",
+          "description": "Slot 3° liv. — Plasma Incantesimi protegge gli alleati."
+        },
+        {
+          "id": "a_ly3",
+          "name": "Scudo",
+          "type": "reazione",
+          "attackBonus": "",
+          "damageFormula": "+5 CA",
+          "range": "Personale",
+          "description": "Slot 1° liv. fino al tuo prossimo turno."
+        }
+      ],
+      "spellcasting": {
+        "ability": "int",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_ly1",
+          "name": "Dardo di Fuoco",
+          "level": 0,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2d10 danni da fuoco a distanza."
+        },
+        {
+          "id": "sp_ly2",
+          "name": "Mano Magica",
+          "level": 0,
+          "school": "Evocazione",
+          "castingTime": "1 azione",
+          "range": "9 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Manipola oggetti fino a 5 kg."
+        },
+        {
+          "id": "sp_ly3",
+          "name": "Scudo",
+          "level": 1,
+          "school": "Abiurazione",
+          "castingTime": "1 reazione",
+          "range": "Personale",
+          "duration": "1 round",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "+5 alla CA fino al prossimo turno."
+        },
+        {
+          "id": "sp_ly4",
+          "name": "Dardo Incantato",
+          "level": 1,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "3 dardi da 1d4+1 danni da forza automatici."
+        },
+        {
+          "id": "sp_ly5",
+          "name": "Passo Velato",
+          "level": 2,
+          "school": "Evocazione",
+          "castingTime": "1 azione bonus",
+          "range": "Personale",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Teletrasporto fino a 9 m."
+        },
+        {
+          "id": "sp_ly6",
+          "name": "Palla di Fuoco",
+          "level": 3,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "45 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "8d6 danni da fuoco in raggio 6 m."
+        },
+        {
+          "id": "sp_ly7",
+          "name": "Controincantesimo",
+          "level": 3,
+          "school": "Abiurazione",
+          "castingTime": "1 reazione",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Interrompe un incantesimo avversario."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_ly1",
+          "name": "Plasmare Incantesimi",
+          "source": "Invocazione 2",
+          "description": "Esclude fino a 1 + livello slot alleati dagli incantesimi ad area."
+        },
+        {
+          "id": "f_ly2",
+          "name": "Recupero Arcano",
+          "source": "Mago 1",
+          "description": "Recupera fino a 3 livelli di slot a riposo breve."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_ly1",
+          "name": "Libro degli Incantesimi Rilegato in Argento",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 1.5,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Contiene 16 incantesimi"
+        },
+        {
+          "id": "i_ly2",
+          "name": "Bacchetta del Mago da Guerra +1",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 0.5,
+          "equipped": true,
+          "attuned": true,
+          "notes": "+1 attacchi incantesimi"
+        },
+        {
+          "id": "i_ly3",
+          "name": "Pergamena di Volare",
+          "category": "Consumabile",
+          "qty": 1,
+          "weight": 0,
+          "equipped": false,
+          "attuned": false,
+          "notes": "3° livello"
+        }
+      ],
+      "coins": {
+        "mr": 8,
+        "ma": 22,
+        "mo": 310
+      },
+      "journal": [
+        {
+          "id": "j_pg_giul_lyra_1",
+          "title": "Appunti sulle Rune d'Ossidiana",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Le fenditure vulcaniche non sono naturali: un sigillo di evocazione elementale le tiene aperte.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Decifrare il terzo glifo dell'altare vulcanico",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_giul_lyra_priv",
+          "title": "Segreto personale di Lyra Stellargento",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "L'Accademia mi ha incaricata di recuperare la Corona integra, non di distruggerla.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_luca_nyx",
+      "sheetUid": "SH-LC01-NYXX",
+      "ownerCode": "PLR-LUCA",
+      "ownerName": "Luca",
+      "campaignId": "camp_corona_cenere",
+      "name": "Nyx Ombralesta",
+      "race": "Tiefling",
+      "className": "Ladro",
+      "subclass": "Assassino",
+      "level": 6,
+      "background": "Criminale",
+      "alignment": "Caotico Neutrale",
+      "xp": 14000,
+      "xpNext": 23000,
+      "hitDice": "6d8",
+      "hitDiceRemaining": 6,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 45,
+        "maxHp": 45,
+        "tempHp": 0,
+        "ac": 16,
+        "acNote": "Cuoio Borchiato + DES",
+        "speed": "9 m",
+        "initBonus": 4
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 10,
+        "des": 18,
+        "cos": 14,
+        "int": 12,
+        "sag": 12,
+        "car": 14
+      },
+      "saveProfs": {
+        "for": false,
+        "des": true,
+        "cos": false,
+        "int": true,
+        "sag": false,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "furtivita": 2,
+        "rapidita_mano": 2,
+        "acrobazia": 1,
+        "inganno": 1,
+        "percezione": 1,
+        "indagare": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_nx1",
+          "name": "Stocco +1 (Furtivo)",
+          "type": "azione",
+          "attackBonus": "+8",
+          "damageFormula": "1d8+5+3d6",
+          "range": "1,5 m",
+          "description": "Perforante + 3d6 Attacco Furtivo."
+        },
+        {
+          "id": "a_nx2",
+          "name": "Arco Corto",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "1d6+4",
+          "range": "24/96 m",
+          "description": "Applicabile Furtivo se alleato adiacente."
+        },
+        {
+          "id": "a_nx3",
+          "name": "Azione Scaltra",
+          "type": "bonus",
+          "attackBonus": "",
+          "damageFormula": "Scatto/Disimpegno/Nascondi",
+          "range": "Personale",
+          "description": "Mobilità tattica in ogni turno."
+        }
+      ],
+      "spellcasting": {
+        "ability": "int",
+        "slots": {}
+      },
+      "spells": [],
+      "features": [
+        {
+          "id": "f_nx1",
+          "name": "Attacco Furtivo (3d6)",
+          "source": "Ladro 5",
+          "description": "Una volta per turno con vantaggio o alleato adiacente."
+        },
+        {
+          "id": "f_nx2",
+          "name": "Schivata Prodigiosa",
+          "source": "Ladro 5",
+          "description": "Reazione: dimezza il danno di un attacco."
+        },
+        {
+          "id": "f_nx3",
+          "name": "Assassinare",
+          "source": "Assassino 3",
+          "description": "Critico automatico contro creature sorprese."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_nx1",
+          "name": "Stocco +1",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Precisione"
+        },
+        {
+          "id": "i_nx2",
+          "name": "Arnesi da Scasso Perfetti",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 0.5,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Maestria"
+        },
+        {
+          "id": "i_nx3",
+          "name": "Mantello delle Ombre",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": true,
+          "notes": "Vantaggio a Furtività al buio"
+        }
+      ],
+      "coins": {
+        "mr": 30,
+        "ma": 80,
+        "mo": 420
+      },
+      "journal": [
+        {
+          "id": "j_pg_luca_nyx_1",
+          "title": "Vie d'accesso alla Fortezza di Cenere",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Ho mappato le bocche di aerazione sul lato nord: abbastanza larghe per far passare tutto il gruppo.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Pedinare l'emissario incappucciato al mercato nero",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_luca_nyx_priv",
+          "title": "Segreto personale di Nyx Ombralesta",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Ho ancora il pugnale rubato al Capitano dei Cultisti: vale una taglia di 300 mo.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_dave_alden",
+      "sheetUid": "SH-DV01-ALDE",
+      "ownerCode": "PLR-DAVE",
+      "ownerName": "Davide",
+      "campaignId": "camp_corona_cenere",
+      "name": "Alden Cuoreferro",
+      "race": "Umano",
+      "className": "Chierico",
+      "subclass": "Dominio della Guerra",
+      "level": 6,
+      "background": "Accolito",
+      "alignment": "Legale Buono",
+      "xp": 14000,
+      "xpNext": 23000,
+      "hitDice": "6d8",
+      "hitDiceRemaining": 6,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 52,
+        "maxHp": 52,
+        "tempHp": 0,
+        "ac": 18,
+        "acNote": "Cotta di Maglia + Scudo",
+        "speed": "9 m",
+        "initBonus": 0
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 16,
+        "des": 10,
+        "cos": 14,
+        "int": 10,
+        "sag": 18,
+        "car": 12
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": false,
+        "sag": true,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "intuizione": 1,
+        "religione": 1,
+        "medicina": 1,
+        "persuasione": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_al1",
+          "name": "Martello da Guerra Consacrato",
+          "type": "azione",
+          "attackBonus": "+6",
+          "damageFormula": "1d8+3",
+          "range": "1,5 m",
+          "description": "Contundente. Sacerdote di Guerra permette attacco bonus."
+        },
+        {
+          "id": "a_al2",
+          "name": "Parola Guaritrice",
+          "type": "bonus",
+          "attackBonus": "",
+          "damageFormula": "1d4+4",
+          "range": "18 m",
+          "description": "Slot 1° liv. — Cura a distanza."
+        },
+        {
+          "id": "a_al3",
+          "name": "Guardiani Spirituali",
+          "type": "azione",
+          "attackBonus": "CD 15 SAG",
+          "damageFormula": "3d8",
+          "range": "4,5 m",
+          "description": "Slot 3° liv. — Concentrazione, radioso."
+        }
+      ],
+      "spellcasting": {
+        "ability": "sag",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_al1",
+          "name": "Fiamma Sacra",
+          "level": 0,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2d8 danni radiosi (TS DES CD 15)."
+        },
+        {
+          "id": "sp_al2",
+          "name": "Benedizione",
+          "level": 1,
+          "school": "Ammaliamento",
+          "castingTime": "1 azione",
+          "range": "9 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+1d4 ad attacchi e TS per 3 alleati."
+        },
+        {
+          "id": "sp_al3",
+          "name": "Parola Guaritrice",
+          "level": 1,
+          "school": "Invocazione",
+          "castingTime": "1 azione bonus",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "1d4+4 PF."
+        },
+        {
+          "id": "sp_al4",
+          "name": "Arma Spirituale",
+          "level": 2,
+          "school": "Invocazione",
+          "castingTime": "1 azione bonus",
+          "range": "18 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "1d8+4 forza ogni turno."
+        },
+        {
+          "id": "sp_al5",
+          "name": "Guardiani Spirituali",
+          "level": 3,
+          "school": "Evocazione",
+          "castingTime": "1 azione",
+          "range": "Personale (4,5 m)",
+          "duration": "10 minuti",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "3d8 danni radiosi ai nemici vicini."
+        },
+        {
+          "id": "sp_al6",
+          "name": "Rinascita",
+          "level": 3,
+          "school": "Necromanzia",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Riporta in vita un alleato caduto entro 1 minuto."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_al1",
+          "name": "Incanalare Divinità: Colpo Guidato",
+          "source": "Guerra 2",
+          "description": "+10 a un tiro per colpire (2/riposo)."
+        },
+        {
+          "id": "f_al2",
+          "name": "Sacerdote di Guerra",
+          "source": "Guerra 1",
+          "description": "Attacco con arma come azione bonus (4/riposo lungo)."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_al1",
+          "name": "Martello da Guerra d'Argento",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Inciso con il simbolo del Sole"
+        },
+        {
+          "id": "i_al2",
+          "name": "Diamante da 300 mo",
+          "category": "Tesoro",
+          "qty": 1,
+          "weight": 0,
+          "equipped": false,
+          "attuned": false,
+          "notes": "Componente per Rinascita"
+        }
+      ],
+      "coins": {
+        "mr": 10,
+        "ma": 25,
+        "mo": 185
+      },
+      "journal": [
+        {
+          "id": "j_pg_dave_alden_1",
+          "title": "Preghiera prima della Discesa",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Il tempio di Pietrarsa ci ha benedetti con acqua sacra contro gli elementali di fuoco.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Purificare l'altare profanato nel Santuario di Cenere",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_dave_alden_priv",
+          "title": "Segreto personale di Alden Cuoreferro",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Sento una voce estranea durante le preghiere notturne vicino alla caldera.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    }
+  ],
+  "party": {
+    "id": "default",
+    "memberIds": [
+      "pg_marc_thorin",
+      "pg_giul_lyra",
+      "pg_luca_nyx",
+      "pg_dave_alden"
+    ],
+    "marchOrder": "Thorin → Lyra → Nyx → Alden",
+    "commonGold": 300,
+    "watches": [
+      {
+        "slot": "1° Turno",
+        "guard": "Thorin Scudodiferro"
+      },
+      {
+        "slot": "2° Turno",
+        "guard": "Lyra Stellargento"
+      },
+      {
+        "slot": "3° Turno",
+        "guard": "Nyx Ombralesta"
+      },
+      {
+        "slot": "4° Turno",
+        "guard": "Alden Cuoreferro"
+      }
+    ],
+    "sharedLoot": []
+  },
+  "dm": [
+    {
+      "id": "camp_corona_cenere",
+      "type": "campaign",
+      "name": "La Corona di Cenere",
+      "dmName": "Dungeon Master",
+      "description": "Campagna epica di livello 6 ambientata nella Valle dei Vulcani. I cultisti dell'Ossidiana stanno forgiando la Corona di Cenere per risvegliare il signore del fuoco Ignis.",
+      "memberIds": [
+        "pg_marc_thorin",
+        "pg_giul_lyra",
+        "pg_luca_nyx",
+        "pg_dave_alden"
+      ],
+      "sessions": [
+        {
+          "id": "s_c1_1",
+          "title": "Sessione 1 — L'Editto di Pietrarsa",
+          "date": "2026-11-15",
+          "summary": "Il party accetta l'incarico del Borgomastro e respinge un'incursione di cultisti alle porte del borgo."
+        },
+        {
+          "id": "s_c1_2",
+          "title": "Sessione 2 — Le Miniere Fumanti",
+          "date": "2026-11-29",
+          "summary": "Thorin e Lyra scoprono la prima Chiave di Basalto e salvano il fabbro nano Durin."
+        },
+        {
+          "id": "s_c1_3",
+          "title": "Sessione 3 — Ombre sul Passo d'Ossidiana",
+          "date": "2026-12-13",
+          "summary": "Nyx individua i condotti nord della Fortezza mentre Alden purifica il santuario di frontiera."
+        }
+      ],
+      "createdAt": "2026-11-01T18:00:00.000Z"
+    },
+    {
+      "id": "npc_c1_1",
+      "type": "npc",
+      "campaignId": "camp_corona_cenere",
+      "name": "Durin Forgiascura",
+      "role": "Mastro Fabbro Nano",
+      "location": "Pietrarsa",
+      "attitude": "Alleato",
+      "description": "Conosce le antiche porte segrete della Caldera di Ignis.",
+      "secret": "Custodisce una mappa che conduce alla camera del tesoro."
+    },
+    {
+      "id": "npc_c1_2",
+      "type": "npc",
+      "campaignId": "camp_corona_cenere",
+      "name": "Malakor delle Ceneri",
+      "role": "Alto Sacerdote Cultista",
+      "location": "Fortezza d'Ossidiana",
+      "attitude": "Ostile",
+      "description": "Guida il rituale per forgiare la Corona.",
+      "secret": "Vuole tradire Ignis per assorbire il potere elementale."
+    },
+    {
+      "id": "enc_c1_1",
+      "type": "encounter",
+      "campaignId": "camp_corona_cenere",
+      "name": "Guardia del Passo Fumante",
+      "difficultyLabel": "Difficile",
+      "baseXp": 3600,
+      "adjustedXp": 7200,
+      "createdAt": "2026-12-18T19:00:00.000Z",
+      "monsters": [
+        {
+          "monsterId": "srd_elementale_fuoco",
+          "name": "Elementale del Fuoco",
+          "qty": 1,
+          "cr": "5",
+          "xp": 1800,
+          "ac": 13,
+          "hp": 102
+        },
+        {
+          "monsterId": "srd_cultista_fanatico",
+          "name": "Cultista Fanatico",
+          "qty": 4,
+          "cr": "2",
+          "xp": 450,
+          "ac": 13,
+          "hp": 33
+        }
+      ]
+    },
+    {
+      "id": "dmn_c1_1",
+      "type": "dmNote",
+      "campaignId": "camp_corona_cenere",
+      "title": "SEGRETO — Il Fratello di Thorin",
+      "category": "png",
+      "tags": "thorin, segreto",
+      "status": "open",
+      "content": "Il fratello di Thorin è prigioniero nei sotterranei della Forgia, non un cultista volontario.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "dmn_c1_2",
+      "type": "dmNote",
+      "campaignId": "camp_corona_cenere",
+      "title": "Trappola della Sala di Basalto",
+      "category": "luogo",
+      "tags": "trappola, caldera",
+      "status": "open",
+      "content": "CD 15 Indagare per notare le valvole di lava: si attivano al round 2 se la porta viene forzata.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "tbl_c1_1",
+      "type": "randomTable",
+      "campaignId": "camp_corona_cenere",
+      "name": "Eventi del Passo Vulcanico (d6)",
+      "die": "1d6",
+      "entries": [
+        "Pioggia di cenere (visibilità dimezzata)",
+        "Scossa sismica (TS DES CD 12)",
+        "Pattuglia di 3 cultisti",
+        "Geyser di vapore improvviso",
+        "Mercante nano con pozioni",
+        "Ruggito lontano di Ignis"
+      ]
+    }
+  ]
+}

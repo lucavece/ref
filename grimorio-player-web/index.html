@@ -10,14 +10,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
   <script src="../grimorio-core/js/sync.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -487,12 +490,12 @@
                       <button type="button" onclick="cycleSkillProf('${s.key}')" class="prof-dot-btn" title="${tip}" aria-label="Competenza ${s.name}">
                         <span class="${dotCls}"></span>
                       </button>
-                      <button type="button" onclick="Grimorio.rollD20('${s.name.replace(/'/g, "\\'")}', ${mod})" oncontextmenu="Grimorio.openRollContextMenu(event, '${s.name.replace(/'/g, "\\'")}', ${mod})" class="row-xs" style="flex:1;min-width:0;text-align:left;">
+                      <button type="button" onclick="Grimorio.rollD20('${s.name.replace(/'/g, "\\'")}', ${mod})" oncontextmenu="Grimorio.openRollContextMenu(event, '${s.name.replace(/'/g, "\\'")}', ${mod})" class="row-xs" style="flex:1;min-width:0;text-align:left;padding-right:4px;">
                         <span class="t-body-md c-surface" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lvl > 0 ? `<strong>${s.name}</strong>` : s.name}</span>
-                        <span class="t-label-sm c-muted">${s.statShort}</span>
+                        <span class="t-label-sm c-muted" style="flex-shrink:0;opacity:0.85;">${s.statShort}</span>
                       </button>
                     </span>
-                    <button type="button" onclick="Grimorio.rollD20('${s.name.replace(/'/g, "\\'")}', ${mod})" oncontextmenu="Grimorio.openRollContextMenu(event, '${s.name.replace(/'/g, "\\'")}', ${mod})" class="t-mono-sm ${lvl === 2 ? 'c-accent' : lvl === 1 ? 'c-primary' : 'c-surface'}" style="${lvl > 0 ? 'font-weight:700;' : ''}">${r.formatSigned(mod)}</button>
+                    <button type="button" onclick="Grimorio.rollD20('${s.name.replace(/'/g, "\\'")}', ${mod})" oncontextmenu="Grimorio.openRollContextMenu(event, '${s.name.replace(/'/g, "\\'")}', ${mod})" class="t-mono-sm ${lvl === 2 ? 'c-accent' : lvl === 1 ? 'c-primary' : 'c-surface'}" style="flex-shrink:0;min-width:26px;text-align:right;${lvl > 0 ? 'font-weight:700;' : ''}">${r.formatSigned(mod)}</button>
                   </div>
                 `;
               }).join('')}
@@ -511,11 +514,13 @@
 
               <div id="sheet-tab-panel-host">${renderActiveTabPanel()}</div>
             </div>
+            ${Grimorio.renderClassResourcesCard(char)}
           </div>
         </div>
 
         ${renderPlayerSyncAndPrivateSection()}
       `;
+      Grimorio.bindClassResourcesCard(root, char, (updated) => { char = updated; renderSheet(); });
     }
 
     function renderPlayerSyncAndPrivateSection() {

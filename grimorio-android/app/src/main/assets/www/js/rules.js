@@ -589,6 +589,146 @@
     return rollFormula(label, count, sides, mod, trailing);
   }
 
+  // ---------------- Class Resources Tracker & Automatic Rest Recovery ----------------
+  function restoreResourcesForRest(character, restType = 'long') {
+    if (!character || !Array.isArray(character.classResources)) return 0;
+    let restored = 0;
+    character.classResources.forEach(r => {
+      if (restType === 'long' || r.reset === 'short') {
+        if ((parseInt(r.current, 10) || 0) < (parseInt(r.max, 10) || 1)) restored++;
+        r.current = Math.max(1, parseInt(r.max, 10) || 1);
+      }
+    });
+    return restored;
+  }
+
+  function renderClassResourcesCard(character, opts = {}) {
+    const list = Array.isArray(character?.classResources) ? character.classResources : [];
+    const compact = !!opts.compact;
+    const rows = list.length
+      ? list.map(r => {
+          const max = Math.max(1, parseInt(r.max, 10) || 1);
+          const cur = Math.max(0, Math.min(max, parseInt(r.current, 10) || 0));
+          const pips = max <= 10
+            ? `<div class="res-pips">${Array.from({ length: max }, (_, idx) => {
+                const filled = idx < cur;
+                return `<button type="button" class="res-pip${filled ? ' filled' : ''}" data-res-set="${escapeHtml(r.id)}:${filled && idx === cur - 1 ? idx : idx + 1}" title="${escapeHtml(r.name)} (${idx + 1}/${max})" aria-label="${escapeHtml(r.name)} ${idx + 1} di ${max}"></button>`;
+              }).join('')}</div>`
+            : `<div class="row-xs">
+                 <button type="button" class="btn btn-secondary btn-xs" data-res-delta="${escapeHtml(r.id)}:-1">−1</button>
+                 <span class="t-mono-md c-primary" style="min-width:56px;text-align:center;">${cur} / ${max}</span>
+                 <button type="button" class="btn btn-secondary btn-xs" data-res-delta="${escapeHtml(r.id)}:1">+1</button>
+               </div>`;
+          return `
+            <div class="sub-panel res-row">
+              <div class="stack-xs" style="min-width:0;flex:1;">
+                <div class="row-wrap" style="gap:6px;">
+                  <strong class="t-body-md c-surface">${escapeHtml(r.name)}</strong>
+                  <span class="tag t-label-sm">${r.reset === 'short' ? 'Riposo Breve' : 'Riposo Lungo'}</span>
+                  <span class="t-mono-sm c-primary">${cur}/${max}</span>
+                </div>
+                ${pips}
+              </div>
+              ${!compact ? `<button type="button" class="btn btn-secondary btn-xs" data-res-del="${escapeHtml(r.id)}" aria-label="Rimuovi"><span class="material-symbols-outlined" style="font-size:15px">delete</span></button>` : ''}
+            </div>
+          `;
+        }).join('')
+      : `<div class="t-body-sm c-muted">Nessuna risorsa di classe attiva (es. Ira, Punti Ki, Punti Stregoneria).</div>`;
+
+    return `
+      <div class="card stack-sm" data-class-resources-card>
+        <div class="row-between">
+          <div class="row-sm">
+            <span class="material-symbols-outlined c-accent" aria-hidden="true">bolt</span>
+            <span class="t-label-lg c-primary">RISORSE DI CLASSE</span>
+          </div>
+          <div class="row-xs">
+            ${(!list.length && window.GrimorioCompendium && character?.className && GrimorioCompendium.CLASS_TEMPLATES[character.className])
+              ? `<button type="button" class="chip-filter" data-res-autofill="1">Auto (${escapeHtml(character.className)})</button>`
+              : ''}
+            <button type="button" class="btn btn-secondary btn-xs" data-res-add="1">+ Risorsa</button>
+          </div>
+        </div>
+        <div class="stack-xs">${rows}</div>
+      </div>
+    `;
+  }
+
+  function bindClassResourcesCard(rootEl, character, onChanged) {
+    if (!rootEl || !character) return;
+    const card = rootEl.querySelector('[data-class-resources-card]');
+    if (!card) return;
+    const saveAndNotify = async () => {
+      const saved = await GrimorioDB.saveCharacter(character);
+      if (window.GrimorioLive && typeof GrimorioLive.pushMyVitals === 'function') GrimorioLive.pushMyVitals(saved);
+      if (typeof onChanged === 'function') onChanged(saved);
+    };
+    card.querySelectorAll('[data-res-set]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const [id, valStr] = btn.dataset.resSet.split(':');
+        const res = (character.classResources || []).find(r => r.id === id);
+        if (!res) return;
+        res.current = Math.max(0, Math.min(res.max, parseInt(valStr, 10) || 0));
+        sfx.slot();
+        await saveAndNotify();
+      });
+    });
+    card.querySelectorAll('[data-res-delta]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const [id, dStr] = btn.dataset.resDelta.split(':');
+        const res = (character.classResources || []).find(r => r.id === id);
+        if (!res) return;
+        res.current = Math.max(0, Math.min(res.max, (parseInt(res.current, 10) || 0) + (parseInt(dStr, 10) || 0)));
+        sfx.slot();
+        await saveAndNotify();
+      });
+    });
+    card.querySelectorAll('[data-res-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        character.classResources = (character.classResources || []).filter(r => r.id !== btn.dataset.resDel);
+        await saveAndNotify();
+      });
+    });
+    card.querySelector('[data-res-autofill]')?.addEventListener('click', async () => {
+      if (!window.GrimorioCompendium) return;
+      const tpl = GrimorioCompendium.CLASS_TEMPLATES[character.className];
+      if (!tpl) return;
+      const mods = {};
+      ABILITIES_META.forEach(a => { mods[a.key] = abilityMod(character.abilities?.[a.key]); });
+      const suggested = tpl.resourcesForLevel(character.level || 1, mods);
+      if (!suggested.length) return;
+      character.classResources = suggested;
+      await saveAndNotify();
+    });
+    card.querySelector('[data-res-add]')?.addEventListener('click', () => {
+      if (!window.GrimorioApp) return;
+      GrimorioApp.openSheet('Nuova Risorsa di Classe', `
+        <form id="add-class-res-form" class="stack-md">
+          <div class="stack-xs">
+            <label for="cr-name" class="t-label-sm c-muted">NOME RISORSA *</label>
+            <input id="cr-name" type="text" required placeholder="Es. Punti Ki, Ira, Stregoneria..." class="input-field">
+          </div>
+          <div class="form-grid-2">
+            <div class="stack-xs"><label for="cr-max" class="t-label-sm c-muted">USI MAX</label><input id="cr-max" type="number" min="1" max="200" value="3" class="input-field t-mono-md"></div>
+            <div class="stack-xs"><label for="cr-reset" class="t-label-sm c-muted">RIPRISTINO</label><select id="cr-reset" class="input-field"><option value="short">Riposo Breve</option><option value="long">Riposo Lungo</option></select></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Salva Risorsa</button>
+        </form>
+      `);
+      document.getElementById('add-class-res-form')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const name = document.getElementById('cr-name').value.trim();
+        const max = Math.max(1, parseInt(document.getElementById('cr-max').value, 10) || 1);
+        const reset = document.getElementById('cr-reset').value === 'short' ? 'short' : 'long';
+        if (!name) return;
+        character.classResources = Array.isArray(character.classResources) ? character.classResources : [];
+        character.classResources.push({ id: GrimorioDB.uid('res'), name, current: max, max, reset });
+        GrimorioApp.closeSheet();
+        await saveAndNotify();
+      });
+    });
+  }
+
   // ---------------- Shared Rest Logic (Hit Dice Interactive Sheet + Long Rest) ----------------
   async function triggerRest(kind, character, onAfter = null) {
     if (!character) return;
@@ -601,13 +741,20 @@
       Object.keys(character.spellcasting.slots).forEach(lvl => {
         character.spellcasting.slots[lvl] = character.spellcasting.slots[lvl].map(() => true);
       });
+      const resCount = restoreResourcesForRest(character, 'long');
       const saved = await GrimorioDB.saveCharacter(character);
       haptic('crit');
       sfx.heal();
-      showToast('Riposo Lungo', `PF max, slot e Dadi Vita (${saved.hitDiceRemaining}/${maxHd}) ripristinati`, 'bedtime', false);
+      showToast('Riposo Lungo', `PF max, slot${resCount ? `, ${resCount} risorse` : ''} e Dadi Vita (${saved.hitDiceRemaining}/${maxHd}) ripristinati`, 'bedtime', false);
       if (typeof onAfter === 'function') onAfter(saved);
     } else {
-      openShortRestSheet(character, onAfter);
+      const resCount = restoreResourcesForRest(character, 'short');
+      let updated = character;
+      if (resCount > 0) {
+        updated = await GrimorioDB.saveCharacter(character);
+        if (typeof onAfter === 'function') onAfter(updated);
+      }
+      openShortRestSheet(updated, onAfter);
     }
   }
 
@@ -1040,6 +1187,9 @@
     getRollHistory,
     clearRollHistory,
     triggerRest,
+    restoreResourcesForRest,
+    renderClassResourcesCard,
+    bindClassResourcesCard,
     triggerJsonImport,
     renderNoCharacterState,
     printPage

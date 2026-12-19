@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,10 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -158,7 +161,7 @@
       });
 
       root.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+        <div class="responsive-grid-2">
           <!-- Nuova Nota / Gancio / Checklist -->
           <form class="card stack-sm" style="padding:18px;" onsubmit="addDmNote(event)">
             <h2 class="t-title-md">Nuova Nota Segreta DM</h2>

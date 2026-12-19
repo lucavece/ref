@@ -293,7 +293,13 @@
     const nameEl = document.getElementById('style-current-name');
     const iconEl = document.getElementById('style-current-icon');
     if (nameEl) nameEl.textContent = meta.name;
-    if (iconEl) iconEl.textContent = meta.icon;
+    if (iconEl) {
+      delete iconEl.dataset.svgReady;
+      iconEl.textContent = meta.icon;
+      if (window.GrimorioIcons && GrimorioIcons.isFallbackActive()) {
+        GrimorioIcons.replaceElement(iconEl);
+      }
+    }
     document.querySelectorAll('.style-option').forEach(opt => {
       const checked = opt.dataset.themeId === currentId;
       opt.setAttribute('aria-checked', String(checked));
@@ -364,6 +370,10 @@
         const ok = await window.GrimorioRoles.enforceRoleOnPage(allowed);
         if (!ok) return;
       }
+    }
+
+    if (window.GrimorioIdentity && GrimorioIdentity.isPlayerContext()) {
+      await GrimorioIdentity.ensurePlayerIdentity();
     }
 
     const mount = document.getElementById('sidebar-mount');
@@ -440,6 +450,7 @@
               <div class="t-body-sm c-muted" style="min-height:33px;display:flex;align-items:center;">Caricamento...</div>
             </div>
 
+            <div id="sidebar-player-id-slot"></div>
             <div id="sidebar-live-slot"></div>
 
             <nav aria-label="Navigazione principale" class="sidebar-nav">
@@ -498,11 +509,20 @@
 
     bindGlobalMenuDismiss();
     updateStyleDropdownUI();
+    if (window.GrimorioIdentity && typeof window.GrimorioIdentity.renderPlayerBadge === 'function') {
+      window.GrimorioIdentity.renderPlayerBadge();
+    }
+    if (window.GrimorioIcons && typeof window.GrimorioIcons.sweep === 'function') {
+      window.GrimorioIcons.sweep(mount);
+    }
     if (window.GrimorioLive && typeof window.GrimorioLive.mount === 'function') {
       try { window.GrimorioLive.mount(activePageId); } catch (err) { console.warn('GrimorioLive mount failed', err); }
     }
 
-    // Hydrate only the character switcher asynchronously without touching the rest of the sidebar
+    await refreshSidebarSwitcher(options);
+  }
+
+  async function refreshSidebarSwitcher(options = {}) {
     let characters = [];
     let activeId = null;
     if (window.GrimorioDB) {
@@ -597,23 +617,41 @@
             </div>
           </div>
 
-          <div class="form-grid-2">
-            <div class="stack-xs">
-              <label for="g-new-race" class="t-label-sm c-muted">RAZZA / SPECIE</label>
-              <input id="g-new-race" type="text" placeholder="Es. Elfo Alto, Umano, Nano..." class="input-field">
+          <div class="sub-panel stack-xs" style="border-color:var(--color-gold-border);">
+            <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+              <span class="t-label-sm c-primary">WIZARD RAPIDO D&amp;D 5E (AUTOCOMPILAZIONE)</span>
+              <button type="button" id="g-wiz-apply-btn" class="chip-filter">Applica Template Classe/Razza</button>
             </div>
-            <div class="stack-xs">
-              <label for="g-new-class" class="t-label-sm c-muted">CLASSE</label>
-              <input id="g-new-class" type="text" placeholder="Es. Mago, Guerriero, Ladro..." class="input-field">
+            <div class="form-grid-2">
+              <div class="stack-xs">
+                <label for="g-new-race" class="t-label-sm c-muted">RAZZA / SPECIE</label>
+                <input id="g-new-race" list="g-race-presets" type="text" placeholder="Es. Elfo, Umano, Nano..." class="input-field">
+                <datalist id="g-race-presets">
+                  <option value="Umano"></option><option value="Elfo"></option><option value="Nano"></option>
+                  <option value="Halfling"></option><option value="Dragonide"></option><option value="Gnomo"></option>
+                  <option value="Mezzelfo"></option><option value="Mezzorco"></option><option value="Tiefling"></option>
+                </datalist>
+              </div>
+              <div class="stack-xs">
+                <label for="g-new-class" class="t-label-sm c-muted">CLASSE</label>
+                <input id="g-new-class" list="g-class-presets" type="text" placeholder="Es. Mago, Guerriero, Ladro..." class="input-field">
+                <datalist id="g-class-presets">
+                  <option value="Barbaro"></option><option value="Bardo"></option><option value="Chierico"></option>
+                  <option value="Druido"></option><option value="Guerriero"></option><option value="Ladro"></option>
+                  <option value="Mago"></option><option value="Monaco"></option><option value="Paladino"></option>
+                  <option value="Ranger"></option><option value="Stregone"></option><option value="Warlock"></option>
+                </datalist>
+              </div>
+              <div class="stack-xs">
+                <label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE</label>
+                <input id="g-new-subclass" type="text" placeholder="Opzionale (es. Evocazione)" class="input-field">
+              </div>
+              <div class="stack-xs">
+                <label for="g-new-alignment" class="t-label-sm c-muted">ALLINEAMENTO</label>
+                <input id="g-new-alignment" type="text" placeholder="Es. Neutrale Buono" class="input-field">
+              </div>
             </div>
-            <div class="stack-xs">
-              <label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE</label>
-              <input id="g-new-subclass" type="text" placeholder="Opzionale (es. Evocazione)" class="input-field">
-            </div>
-            <div class="stack-xs">
-              <label for="g-new-alignment" class="t-label-sm c-muted">ALLINEAMENTO</label>
-              <input id="g-new-alignment" type="text" placeholder="Es. Neutrale Buono" class="input-field">
-            </div>
+            <div id="g-wiz-hint" class="t-body-sm c-muted">Scegli una Classe o Razza 5e per precompilare Dado Vita, PF, CA, Tiri Salvezza, Slot e Risorse di Classe!</div>
           </div>
 
           <div class="form-grid-4">
@@ -641,10 +679,10 @@
           </div>
 
           <div class="sub-panel stack-sm">
-            <div class="row-between">
+            <div class="row-between" style="flex-wrap:wrap;gap:6px;">
               <span class="t-label-sm c-primary">CARATTERISTICHE INIZIALI</span>
-              <div class="row-xs">
-                <button type="button" onclick="Grimorio._applyCreateStats([15,14,13,12,10,8])" class="chip-filter">Standard Array</button>
+              <div class="row-xs" style="flex-wrap:wrap;">
+                <button type="button" onclick="Grimorio._applyOptimalStandardArray()" class="chip-filter">Standard Array 5e</button>
                 <button type="button" onclick="Grimorio._applyCreateStats([10,10,10,10,10,10])" class="chip-filter">Base 10</button>
                 <button type="button" onclick="Grimorio._rollCreateStats()" class="chip-filter">Tira 4d6</button>
               </div>
@@ -656,6 +694,17 @@
                   <input id="g-stat-${a.key}" type="number" min="1" max="30" value="10" class="input-field t-mono-md" style="text-align:center;padding:6px 4px;">
                 </div>
               `).join('')}
+            </div>
+          </div>
+
+          <div id="g-new-owner-wrap" class="form-grid-2" hidden>
+            <div class="stack-xs">
+              <label for="g-new-owner-code" class="t-label-sm c-muted">CODICE GIOCATORE (OPZ. MASTER)</label>
+              <input id="g-new-owner-code" type="text" placeholder="Es. PLR-MARC" class="input-field t-mono-sm">
+            </div>
+            <div class="stack-xs">
+              <label for="g-new-owner-name" class="t-label-sm c-muted">NOME GIOCATORE (OPZ.)</label>
+              <input id="g-new-owner-name" type="text" placeholder="Es. Marco" class="input-field">
             </div>
           </div>
 
@@ -701,29 +750,91 @@
       clearBtn.hidden = true;
     });
 
+    const syncWizardPreview = (applyStatsToo = false) => {
+      if (!window.GrimorioCompendium) return;
+      const clsName = document.getElementById('g-new-class').value.trim();
+      const raceName = document.getElementById('g-new-race').value.trim();
+      const lv = Math.max(1, Math.min(20, parseInt(document.getElementById('g-new-level').value, 10) || 1));
+      const tpl = GrimorioCompendium.CLASS_TEMPLATES[clsName];
+      const rTpl = GrimorioCompendium.RACE_TEMPLATES[raceName];
+      if (applyStatsToo) {
+        const stats = GrimorioCompendium.buildOptimalStandardArray(clsName, raceName);
+        ABILITIES_META.forEach(a => {
+          const inp = document.getElementById(`g-stat-${a.key}`);
+          if (inp) inp.value = stats[a.key] ?? 10;
+        });
+      }
+      const mods = {};
+      ABILITIES_META.forEach(a => {
+        mods[a.key] = abilityMod(parseInt(document.getElementById(`g-stat-${a.key}`).value, 10) || 10);
+      });
+      if (tpl) {
+        document.getElementById('g-new-hd').value = tpl.hitDie;
+        const conScore = parseInt(document.getElementById('g-stat-cos').value, 10) || 10;
+        document.getElementById('g-new-hp').value = GrimorioCompendium.calcSuggestedHp(clsName, lv, conScore);
+        document.getElementById('g-new-ac').value = tpl.acCalc(mods);
+      }
+      const hintEl = document.getElementById('g-wiz-hint');
+      if (hintEl) {
+        const parts = [];
+        if (tpl) {
+          const res = tpl.resourcesForLevel(lv, mods).map(r => `${r.name} (${r.max})`).join(', ');
+          parts.push(`<strong>${escapeHtml(tpl.name)}</strong>: ${tpl.hitDie}, ${escapeHtml(tpl.acDesc)}${res ? ` · Risorse: ${escapeHtml(res)}` : ''}`);
+        }
+        if (rTpl) parts.push(`<strong>${escapeHtml(rTpl.name)}</strong>: ${escapeHtml(rTpl.note)} (${rTpl.speed})`);
+        hintEl.innerHTML = parts.length ? parts.join(' &nbsp;|&nbsp; ') : 'Scegli una Classe o Razza 5e per precompilare Dado Vita, PF, CA, Tiri Salvezza, Slot e Risorse di Classe!';
+      }
+    };
+
+    document.getElementById('g-wiz-apply-btn').addEventListener('click', () => {
+      syncWizardPreview(true);
+      showToast('Wizard 5e', 'Caratteristiche, PF, CA e template applicati!', 'auto_awesome', false);
+    });
+    document.getElementById('g-new-class').addEventListener('change', () => syncWizardPreview(false));
+    document.getElementById('g-new-race').addEventListener('change', () => syncWizardPreview(false));
+    document.getElementById('g-new-level').addEventListener('change', () => syncWizardPreview(false));
+
     document.getElementById('g-new-char-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const level = Math.max(1, Math.min(20, parseInt(document.getElementById('g-new-level').value, 10) || 1));
       const hdDie = document.getElementById('g-new-hd').value || 'd8';
+      const className = document.getElementById('g-new-class').value.trim();
+      const raceName = document.getElementById('g-new-race').value.trim();
+      const abilities = {
+        for: parseInt(document.getElementById('g-stat-for').value, 10) || 10,
+        des: parseInt(document.getElementById('g-stat-des').value, 10) || 10,
+        cos: parseInt(document.getElementById('g-stat-cos').value, 10) || 10,
+        int: parseInt(document.getElementById('g-stat-int').value, 10) || 10,
+        sag: parseInt(document.getElementById('g-stat-sag').value, 10) || 10,
+        car: parseInt(document.getElementById('g-stat-car').value, 10) || 10
+      };
+      const mods = {};
+      ABILITIES_META.forEach(a => { mods[a.key] = abilityMod(abilities[a.key]); });
+      const tpl = window.GrimorioCompendium ? GrimorioCompendium.CLASS_TEMPLATES[className] : null;
+      const rTpl = window.GrimorioCompendium ? GrimorioCompendium.RACE_TEMPLATES[raceName] : null;
+      const ownerCodeRaw = document.getElementById('g-new-owner-code')?.value.trim() || '';
+      const ownerNameRaw = document.getElementById('g-new-owner-name')?.value.trim() || '';
+
       const char = GrimorioDB.createBlankCharacter({
         name: nameInp.value.trim() || 'Nuovo Personaggio',
-        race: document.getElementById('g-new-race').value.trim(),
-        className: document.getElementById('g-new-class').value.trim(),
+        race: raceName,
+        className,
         subclass: document.getElementById('g-new-subclass').value.trim(),
         alignment: document.getElementById('g-new-alignment').value.trim(),
         level,
         maxHp: parseInt(document.getElementById('g-new-hp').value, 10) || 10,
         ac: parseInt(document.getElementById('g-new-ac').value, 10) || 10,
+        acDesc: tpl ? tpl.acDesc : 'Base',
+        speed: rTpl ? rTpl.speed : '9 m',
         hitDice: `${level}${hdDie}`,
         portrait: pendingPortraitDataUrl,
-        abilities: {
-          for: parseInt(document.getElementById('g-stat-for').value, 10) || 10,
-          des: parseInt(document.getElementById('g-stat-des').value, 10) || 10,
-          cos: parseInt(document.getElementById('g-stat-cos').value, 10) || 10,
-          int: parseInt(document.getElementById('g-stat-int').value, 10) || 10,
-          sag: parseInt(document.getElementById('g-stat-sag').value, 10) || 10,
-          car: parseInt(document.getElementById('g-stat-car').value, 10) || 10
-        }
+        abilities,
+        saveProfs: tpl ? tpl.saveProfs : undefined,
+        spellAbility: tpl ? tpl.spellAbility : 'car',
+        slots: tpl ? tpl.slotsForLevel(level) : undefined,
+        classResources: tpl ? tpl.resourcesForLevel(level, mods) : [],
+        ownerCode: ownerCodeRaw ? (window.GrimorioIdentity ? GrimorioIdentity.normalizePlayerCode(ownerCodeRaw) : ownerCodeRaw.toUpperCase()) : null,
+        ownerName: ownerNameRaw
       });
 
       const saved = await GrimorioDB.saveCharacter(char);
@@ -747,6 +858,28 @@
     });
   }
 
+  function _applyOptimalStandardArray() {
+    if (window.GrimorioCompendium) {
+      const clsName = document.getElementById('g-new-class')?.value.trim() || '';
+      const raceName = document.getElementById('g-new-race')?.value.trim() || '';
+      const stats = GrimorioCompendium.buildOptimalStandardArray(clsName, raceName);
+      ABILITIES_META.forEach(a => {
+        const el = document.getElementById(`g-stat-${a.key}`);
+        if (el) el.value = stats[a.key] ?? 10;
+      });
+      const lv = Math.max(1, Math.min(20, parseInt(document.getElementById('g-new-level')?.value, 10) || 1));
+      const tpl = GrimorioCompendium.CLASS_TEMPLATES[clsName];
+      if (tpl) {
+        document.getElementById('g-new-hp').value = GrimorioCompendium.calcSuggestedHp(clsName, lv, stats.cos);
+        const mods = {};
+        ABILITIES_META.forEach(a => { mods[a.key] = abilityMod(stats[a.key]); });
+        document.getElementById('g-new-ac').value = tpl.acCalc(mods);
+      }
+      return;
+    }
+    _applyCreateStats([15, 14, 13, 12, 10, 8]);
+  }
+
   function _rollCreateStats() {
     const vals = ABILITIES_META.map(() => {
       const rolls = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
@@ -763,6 +896,11 @@
     document.getElementById('g-new-char-form').reset();
     document.getElementById('g-new-portrait-preview').src = makeMonogramSvg('PG');
     document.getElementById('g-new-portrait-clear').hidden = true;
+    const ownerWrap = document.getElementById('g-new-owner-wrap');
+    if (ownerWrap) {
+      const isMaster = (window.GRIMORIO_APP?.role === 'master') || (window.GrimorioRoles?.getRole?.() === 'master');
+      ownerWrap.hidden = !isMaster;
+    }
     el.hidden = false;
     document.getElementById('g-new-name').focus();
   }
@@ -1402,6 +1540,179 @@
     return rollFormula(label, count, sides, mod, trailing);
   }
 
+  // ---------------- Class Resources Tracker & Automatic Rest Recovery ----------------
+  function restoreResourcesForRest(character, restType = 'long') {
+    if (!character || !Array.isArray(character.classResources)) return 0;
+    let restored = 0;
+    character.classResources.forEach(r => {
+      if (restType === 'long' || r.reset === 'short') {
+        if ((parseInt(r.current, 10) || 0) < (parseInt(r.max, 10) || 1)) restored++;
+        r.current = Math.max(1, parseInt(r.max, 10) || 1);
+      }
+    });
+    return restored;
+  }
+
+  function renderClassResourcesCard(character, opts = {}) {
+    const list = Array.isArray(character?.classResources) ? character.classResources : [];
+    const compact = !!opts.compact;
+    const rows = list.length
+      ? list.map(r => {
+          const max = Math.max(1, parseInt(r.max, 10) || 1);
+          const cur = Math.max(0, Math.min(max, parseInt(r.current, 10) || 0));
+          const pips = max <= 10
+            ? `<div class="res-pips">${Array.from({ length: max }, (_, idx) => {
+                const filled = idx < cur;
+                return `<button type="button" class="res-pip${filled ? ' filled' : ''}" data-res-set="${escapeHtml(r.id)}:${filled && idx === cur - 1 ? idx : idx + 1}" title="${escapeHtml(r.name)} (${idx + 1}/${max})" aria-label="${escapeHtml(r.name)} ${idx + 1} di ${max}"></button>`;
+              }).join('')}</div>`
+            : `<div class="row-xs">
+                 <button type="button" class="btn btn-secondary btn-xs" data-res-delta="${escapeHtml(r.id)}:-1">−1</button>
+                 <span class="t-mono-md c-primary" style="min-width:56px;text-align:center;">${cur} / ${max}</span>
+                 <button type="button" class="btn btn-secondary btn-xs" data-res-delta="${escapeHtml(r.id)}:1">+1</button>
+               </div>`;
+          return `
+            <div class="sub-panel res-row">
+              <div class="stack-xs" style="min-width:0;flex:1;">
+                <div class="row-wrap" style="gap:6px;">
+                  <strong class="t-body-md c-surface">${escapeHtml(r.name)}</strong>
+                  <span class="tag t-label-sm">${r.reset === 'short' ? 'Riposo Breve' : 'Riposo Lungo'}</span>
+                  <span class="t-mono-sm c-primary">${cur}/${max}</span>
+                </div>
+                ${pips}
+              </div>
+              ${!compact ? `<button type="button" class="btn btn-secondary btn-xs" data-res-del="${escapeHtml(r.id)}" title="Rimuovi risorsa" aria-label="Rimuovi ${escapeHtml(r.name)}"><span class="material-symbols-outlined" style="font-size:15px">delete</span></button>` : ''}
+            </div>
+          `;
+        }).join('')
+      : `<div class="t-body-sm c-muted">Nessuna risorsa di classe attiva (es. Ira, Punti Ki, Punti Stregoneria, Imposizione delle Mani).</div>`;
+
+    return `
+      <div class="card stack-sm" data-class-resources-card>
+        <div class="row-between">
+          <div class="row-sm">
+            <span class="material-symbols-outlined c-accent" aria-hidden="true">bolt</span>
+            <span class="t-label-lg c-primary">RISORSE DI CLASSE</span>
+          </div>
+          <div class="row-xs">
+            ${(!list.length && window.GrimorioCompendium && character?.className && GrimorioCompendium.CLASS_TEMPLATES[character.className])
+              ? `<button type="button" class="chip-filter" data-res-autofill="1">Auto (${escapeHtml(character.className)})</button>`
+              : ''}
+            <button type="button" class="btn btn-secondary btn-xs" data-res-add="1">
+              <span class="material-symbols-outlined" style="font-size:15px">add</span>
+              <span>Risorsa</span>
+            </button>
+          </div>
+        </div>
+        <div class="stack-xs">${rows}</div>
+      </div>
+    `;
+  }
+
+  function bindClassResourcesCard(rootEl, character, onChanged) {
+    if (!rootEl || !character) return;
+    const card = rootEl.querySelector('[data-class-resources-card]');
+    if (!card) return;
+    const saveAndNotify = async () => {
+      const saved = await GrimorioDB.saveCharacter(character);
+      if (window.GrimorioLive && typeof GrimorioLive.publishVitals === 'function') {
+        GrimorioLive.publishVitals(saved);
+      }
+      if (typeof onChanged === 'function') onChanged(saved);
+    };
+
+    card.querySelectorAll('[data-res-set]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const [id, valStr] = btn.dataset.resSet.split(':');
+        const res = (character.classResources || []).find(r => r.id === id);
+        if (!res) return;
+        res.current = Math.max(0, Math.min(res.max, parseInt(valStr, 10) || 0));
+        sfx.slot();
+        await saveAndNotify();
+      });
+    });
+
+    card.querySelectorAll('[data-res-delta]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const [id, dStr] = btn.dataset.resDelta.split(':');
+        const res = (character.classResources || []).find(r => r.id === id);
+        if (!res) return;
+        res.current = Math.max(0, Math.min(res.max, (parseInt(res.current, 10) || 0) + (parseInt(dStr, 10) || 0)));
+        sfx.slot();
+        await saveAndNotify();
+      });
+    });
+
+    card.querySelectorAll('[data-res-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        character.classResources = (character.classResources || []).filter(r => r.id !== btn.dataset.resDel);
+        await saveAndNotify();
+      });
+    });
+
+    card.querySelector('[data-res-autofill]')?.addEventListener('click', async () => {
+      if (!window.GrimorioCompendium) return;
+      const tpl = GrimorioCompendium.CLASS_TEMPLATES[character.className];
+      if (!tpl) return;
+      const mods = {};
+      ABILITIES_META.forEach(a => { mods[a.key] = abilityMod(character.abilities?.[a.key]); });
+      const suggested = tpl.resourcesForLevel(character.level || 1, mods);
+      if (!suggested.length) {
+        showToast('Risorse di Classe', `${character.className} Liv. ${character.level} non ha risorse a usi limitati.`, 'bolt', false);
+        return;
+      }
+      character.classResources = suggested;
+      await saveAndNotify();
+      showToast('Risorse Aggiunte', `Caricate risorse tipiche per ${character.className} Liv. ${character.level}`, 'bolt', false);
+    });
+
+    card.querySelector('[data-res-add]')?.addEventListener('click', () => {
+      openUtilityModal(`
+        <div class="row-between">
+          <div class="row-sm">
+            <span class="material-symbols-outlined c-accent">bolt</span>
+            <h2 class="t-headline-md c-surface">Nuova Risorsa di Classe</h2>
+          </div>
+          <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <form id="add-class-res-form" class="stack-md">
+          <div class="stack-xs">
+            <label for="cr-name" class="t-label-sm c-muted">NOME RISORSA *</label>
+            <input id="cr-name" type="text" required placeholder="Es. Punti Ki, Ira, Punti Stregoneria, Imposizione delle Mani..." class="input-field">
+          </div>
+          <div class="form-grid-2">
+            <div class="stack-xs">
+              <label for="cr-max" class="t-label-sm c-muted">USI MASSIMI</label>
+              <input id="cr-max" type="number" min="1" max="200" value="3" class="input-field t-mono-md">
+            </div>
+            <div class="stack-xs">
+              <label for="cr-reset" class="t-label-sm c-muted">RIPRISTINO AL RIPOSO</label>
+              <select id="cr-reset" class="input-field">
+                <option value="short">Riposo Breve (e Lungo)</option>
+                <option value="long">Solo Riposo Lungo</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-between" style="justify-content:flex-end;">
+            <button type="button" onclick="Grimorio.closeUtilityModal()" class="btn btn-secondary">Annulla</button>
+            <button type="submit" class="btn btn-primary">Aggiungi Risorsa</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('add-class-res-form')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const name = document.getElementById('cr-name').value.trim();
+        const max = Math.max(1, parseInt(document.getElementById('cr-max').value, 10) || 1);
+        const reset = document.getElementById('cr-reset').value === 'short' ? 'short' : 'long';
+        if (!name) return;
+        character.classResources = Array.isArray(character.classResources) ? character.classResources : [];
+        character.classResources.push({ id: GrimorioDB.uid('res'), name, current: max, max, reset });
+        closeUtilityModal();
+        await saveAndNotify();
+        showToast('Risorsa Aggiunta', `${name} (${max}/${max}) salvata sulla scheda`, 'bolt', false);
+      });
+    });
+  }
+
   // ---------------- Shared Rest Logic (Interactive Short Rest Hit Dice + Long Rest) ----------------
   async function triggerRest(kind, character, onAfter = null) {
     if (!character) return;
@@ -1415,16 +1726,23 @@
       Object.keys(character.spellcasting.slots).forEach(lvl => {
         character.spellcasting.slots[lvl] = character.spellcasting.slots[lvl].map(() => true);
       });
+      const resCount = restoreResourcesForRest(character, 'long');
       const saved = await GrimorioDB.saveCharacter(character);
       sfx.heal();
-      showToast('Riposo Lungo', `PF max, slot ripristinati e Dadi Vita ${saved.hitDiceRemaining}/${maxHd}`, 'bedtime', false);
+      showToast('Riposo Lungo', `PF max, slot${resCount ? `, ${resCount} risorse di classe` : ''} e Dadi Vita ${saved.hitDiceRemaining}/${maxHd}`, 'bedtime', false);
       if (typeof onAfter === 'function') onAfter(saved);
     } else {
-      openShortRestModal(character, onAfter);
+      const resCount = restoreResourcesForRest(character, 'short');
+      let updated = character;
+      if (resCount > 0) {
+        updated = await GrimorioDB.saveCharacter(character);
+        if (typeof onAfter === 'function') onAfter(updated);
+      }
+      openShortRestModal(updated, onAfter, resCount);
     }
   }
 
-  function openShortRestModal(character, onAfter = null) {
+  function openShortRestModal(character, onAfter = null, restoredShortRes = 0) {
     const maxHd = Math.max(1, parseInt(character.level, 10) || 1);
     const dieMatch = String(character.hitDice || `${maxHd}d8`).match(/d(\d+)/i);
     const dieSides = dieMatch ? parseInt(dieMatch[1], 10) : 8;
@@ -1440,6 +1758,7 @@
           </div>
           <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
         </div>
+        ${restoredShortRes > 0 ? `<div class="sub-panel t-body-sm c-success">Ripristinate automaticamente <strong>${restoredShortRes} risorse da Riposo Breve</strong>!</div>` : ''}
         <div class="sub-panel row-between">
           <div>
             <div class="t-label-sm c-muted">PUNTI FERITA</div>
@@ -2387,11 +2706,16 @@
     getNavForRole,
     pageHref,
     renderSidebar,
+    refreshSidebarSwitcher,
     animateTabSwap,
     openCreateCharacterModal,
     closeCreateCharacterModal,
     _applyCreateStats,
+    _applyOptimalStandardArray,
     _rollCreateStats,
+    restoreResourcesForRest,
+    renderClassResourcesCard,
+    bindClassResourcesCard,
     triggerJsonImport,
     renderNoCharacterState,
     showToast,

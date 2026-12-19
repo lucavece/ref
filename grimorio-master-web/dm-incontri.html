@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,10 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -44,11 +47,13 @@
     let monsters = [];
     let encounters = [];
     let chars = [];
+    let partyConfig = null;
     let partyLevels = [3, 3, 3, 3];
     let draftName = 'Nuovo Incontro';
     let draftMonsters = []; // [{ monsterId, qty }]
     let activeCampId = '';
     let showAllCampaigns = false;
+    let monsterSearch = '';
     let encSearch = '';
     let encDiffFilter = 'tutte';
     let showAllEncounters = false;
@@ -59,24 +64,87 @@
       await loadEncData();
     }
 
+    function getActivePartyChars() {
+      if (activeCampId) {
+        const inCamp = chars.filter(c => c.campaignId === activeCampId);
+        if (inCamp.length) return inCamp;
+      }
+      if (partyConfig && Array.isArray(partyConfig.memberIds) && partyConfig.memberIds.length) {
+        const set = new Set(partyConfig.memberIds);
+        const members = chars.filter(c => set.has(c.id));
+        if (members.length) return members;
+      }
+      return chars;
+    }
+
     async function loadEncData() {
-      [monsters, encounters, chars, activeCampId] = await Promise.all([
+      [monsters, encounters, chars, activeCampId, partyConfig] = await Promise.all([
         GrimorioDB.getDmRecordsByType('monster'),
         GrimorioDB.getDmRecordsByType('encounter'),
         GrimorioDB.getAllCharacters(),
-        GrimorioDB.getActiveCampaignId()
+        GrimorioDB.getActiveCampaignId(),
+        GrimorioDB.getPartyConfig()
       ]);
-      if (chars.length) {
-        partyLevels = chars.map(c => Math.max(1, Math.min(20, parseInt(c.level, 10) || 1)));
+      monsters = (monsters || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
+      const activeParty = getActivePartyChars();
+      if (activeParty.length) {
+        partyLevels = activeParty.map(c => Math.max(1, Math.min(20, parseInt(c.level, 10) || 1)));
       }
       renderEncPage();
+    }
+
+    function openQuickMonsterModal() {
+      Grimorio.openUtilityModal('Nuovo Mostro Rapido', `
+        <form onsubmit="saveQuickMonster(event)" class="stack-sm">
+          <div class="form-grid-3">
+            <div style="grid-column:span 2;"><label class="t-label-sm">Nome Mostro *</label><input id="qm-name" required class="input-field" placeholder="es. Capitano Bandito, Golem di Ferro..." /></div>
+            <div><label class="t-label-sm">GS</label><input id="qm-cr" class="input-field" value="2" /></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="t-label-sm">CA</label><input id="qm-ac" type="number" min="1" max="40" class="input-field" value="14" /></div>
+            <div><label class="t-label-sm">PF</label><input id="qm-hp" type="number" min="1" max="999" class="input-field" value="35" /></div>
+            <div><label class="t-label-sm">PE</label><input id="qm-xp" type="number" min="0" class="input-field" value="450" /></div>
+          </div>
+          <div class="row-sm" style="justify-content:flex-end;margin-top:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.closeUtilityModal()">Annulla</button>
+            <button type="submit" class="btn btn-primary btn-sm">Salva &amp; Aggiungi all'Incontro</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveQuickMonster(e) {
+      e.preventDefault();
+      const name = (document.getElementById('qm-name').value || '').trim();
+      if (!name) return;
+      const rec = await GrimorioDB.saveDmRecord({
+        id: 'mon_' + Date.now().toString(36),
+        type: 'monster',
+        name,
+        cr: (document.getElementById('qm-cr').value || '1').trim(),
+        ac: Math.max(1, parseInt(document.getElementById('qm-ac').value, 10) || 12),
+        hp: Math.max(1, parseInt(document.getElementById('qm-hp').value, 10) || 20),
+        xp: Math.max(0, parseInt(document.getElementById('qm-xp').value, 10) || 200),
+        creatureType: 'Personalizzato',
+        speed: '9 m',
+        stats: { str: 12, dex: 12, con: 12, int: 10, wis: 10, cha: 10 },
+        actions: [{ name: 'Attacco', attackBonus: 4, damageDice: '1d8+2', damageType: 'taglienti', desc: '' }]
+      });
+      Grimorio.closeUtilityModal();
+      draftMonsters.push({ monsterId: rec.id, qty: 1 });
+      Grimorio.showToast('Mostro Creato', `${rec.name} aggiunto al Bestiario e all'incontro!`, 'skull', false);
+      await loadEncData();
     }
 
     function addMonsterToDraft(monId) {
       const ex = draftMonsters.find(x => x.monsterId === monId);
       if (ex) ex.qty += 1;
       else draftMonsters.push({ monsterId: monId, qty: 1 });
+      const listEl = document.getElementById('enc-monster-list');
+      const prevScroll = listEl ? listEl.scrollTop : 0;
       renderEncPage();
+      const nextListEl = document.getElementById('enc-monster-list');
+      if (nextListEl) nextListEl.scrollTop = prevScroll;
     }
 
     function changeDraftQty(monId, delta) {
@@ -128,7 +196,10 @@
         const m = monsters.find(x => x.id === d.monsterId) || {};
         return { monsterId: d.monsterId, name: m.name || 'Mostro', qty: d.qty, ac: m.ac || 10, hp: m.hp || 10, stats: m.stats, legendaryMax: m.legendaryMax || 0 };
       });
-      if (!list.length) return;
+      if (!list.length) {
+        Grimorio.showToast('Incontro vuoto', 'Aggiungi almeno un mostro prima di avviare lo scontro.', 'warning', false);
+        return;
+      }
 
       const combat = await GrimorioDB.getCombatState();
       combat.encounterName = enc ? enc.name : draftName;
@@ -136,8 +207,8 @@
       combat.turnIndex = 0;
 
       const combatants = [];
-      // Aggiungi i PG del party
-      chars.forEach(c => {
+      // Aggiungi i PG della campagna attiva (o del party)
+      getActivePartyChars().forEach(c => {
         const initVal = 10 + Grimorio.rules.initiativeMod(c);
         combatants.push({
           id: 'cb_pg_' + c.id,
@@ -208,21 +279,33 @@
         xp: (monMap.get(d.monsterId) || {}).xp || 0
       })));
 
+      const mq = (monsterSearch || '').toLowerCase().trim();
+      const filteredMonsters = monsters.filter(m => !mq || `${m.name} ${m.cr || ''} ${m.creatureType || ''}`.toLowerCase().includes(mq));
+      const draftQtyById = new Map(draftMonsters.map(d => [d.monsterId, d.qty]));
+
       root.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+        <div class="responsive-grid-2">
           <!-- Selettore Mostri -->
           <div class="card stack-md" style="padding:18px;">
-            <h2 class="t-title-md">Aggiungi Mostri dal Bestiario</h2>
-            <div class="stack-xs" style="max-height:420px;overflow-y:auto;">
-              ${monsters.map(m => `
-                <div class="row-between" style="padding:8px 10px;border-radius:8px;background:var(--color-surface-container-low);">
-                  <div>
-                    <strong>${Grimorio.escapeHtml(m.name)}</strong>
-                    <span class="t-body-sm c-muted"> · GS ${Grimorio.escapeHtml(m.cr || '—')} · ${m.xp || 0} PE · CA ${m.ac} · PF ${m.hp}</span>
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <h2 class="t-title-md">Aggiungi Mostri dal Bestiario (${filteredMonsters.length})</h2>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openQuickMonsterModal()">+ Nuovo Mostro</button>
+            </div>
+            <input id="enc-mon-search" type="text" class="input-field" placeholder="Cerca mostro per nome, tipo o GS..." value="${Grimorio.escapeHtml(monsterSearch)}" oninput="monsterSearch=this.value;renderEncPage();const el=document.getElementById('enc-mon-search');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}" />
+            <div id="enc-monster-list" class="stack-xs" style="max-height:420px;overflow-y:auto;">
+              ${filteredMonsters.map(m => {
+                const inDraft = draftQtyById.get(m.id) || 0;
+                const safeId = String(m.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `
+                  <div class="row-between" style="padding:8px 10px;border-radius:8px;background:var(--color-surface-container-low);gap:8px;">
+                    <div style="min-width:0;">
+                      <strong>${Grimorio.escapeHtml(m.name)}</strong>${inDraft ? ` <span class="pill pill-sm pill-primary t-mono-sm">×${inDraft}</span>` : ''}
+                      <div class="t-body-sm c-muted">GS ${Grimorio.escapeHtml(m.cr || '—')} · ${m.xp || 0} PE · CA ${m.ac} · PF ${m.hp}</div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="addMonsterToDraft('${safeId}')">+ Aggiungi</button>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="addMonsterToDraft('${Grimorio.escapeHtml(m.id)}')">+ Aggiungi</button>
-                </div>
-              `).join('')}
+                `;
+              }).join('') || '<p class="t-body-sm c-muted">Nessun mostro trovato. Usa "+ Nuovo Mostro" per crearne uno al volo.</p>'}
             </div>
           </div>
 

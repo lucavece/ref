@@ -76,13 +76,19 @@
   async function render(root) {
     if (!root) return;
     document.title = 'Regia Live — Grimorio Master';
-    const online = window.GrimorioRealtime && GrimorioRealtime.isConnected();
-    const sess = online ? GrimorioRealtime.getSession() : null;
+    const st = window.GrimorioRealtime ? GrimorioRealtime.getStatus() : 'offline';
+    const online = st === 'online';
+    const connecting = st === 'connecting' || st === 'reconnecting';
+    const rtErr = window.GrimorioRealtime ? GrimorioRealtime.getError() : '';
+    const sess = window.GrimorioRealtime ? GrimorioRealtime.getSession() : null;
     const peers = window.GrimorioRealtime ? GrimorioRealtime.getPeers() : [];
     const playerPeers = peers.filter(p => p.role === 'player');
     const liveSt = window.GrimorioLive ? GrimorioLive.getState() : { liveVitals: {}, rollRequests: [], restRequests: [], lootLog: [] };
     const vitalsList = Object.values(liveSt.liveVitals || {});
     const pendingRests = (liveSt.restRequests || []).filter(r => r.status === 'pending');
+    const signals = liveSt.signals || [];
+    const endTurns = liveSt.endTurnAlerts || [];
+    const allChars = window.GrimorioDB ? await GrimorioDB.getAllCharacters() : [];
     const inviteCode = online ? GrimorioRealtime.encodeInviteCode() : '';
     const joinUrl = online ? GrimorioRealtime.buildJoinUrl() : '';
     const qrPayload = joinUrl || inviteCode;
@@ -109,7 +115,16 @@
 
         <!-- Stanza Wi-Fi / Live -->
         <section class="card stack-sm" style="padding:16px;">
-          ${online && sess ? `
+          ${rtErr ? `<div class="sub-panel c-error t-body-sm" role="alert" style="border:1px solid var(--color-error);">${esc(rtErr)}</div>` : ''}
+          ${connecting && sess ? `
+            <div class="row-between">
+              <div>
+                <div class="t-label-sm c-muted">CONNESSIONE IN CORSO...</div>
+                <div class="t-title-md t-mono-md">${esc(sess.room)}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Annulla</button>
+            </div>
+          ` : online && sess ? `
             <div class="row-between">
               <div>
                 <div class="t-label-sm c-muted">TAVOLO ATTIVO · ${sess.transport === 'local' ? 'LOCALE' : 'WI-FI LIVE'}</div>
@@ -137,6 +152,40 @@
           `}
         </section>
 
+        <!-- Attività Live v6 -->
+        <section class="card stack-sm" style="padding:16px;">
+          <div class="t-title-md">Attività Live del Tavolo</div>
+          <div class="row-wrap" style="gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openPollCreatorModal()">Sondaggio</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openShopCreatorModal()">Mercante</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openTimerModal()">Clessidra</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioCompendium.openTreasureGeneratorModal()">Tesoro 5e</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openIllustratedHandoutModal()">Handout IMG</button>
+          </div>
+        </section>
+
+        ${window.GrimorioLive ? GrimorioLive.renderActiveActivitiesBlock() : ''}
+
+        ${(endTurns.length || signals.length) ? `
+          <section class="stack-xs">
+            ${endTurns.map(et => `
+              <div class="signal-alert-card" role="status">
+                <div><strong>⏭ ${esc(et.charName)}</strong> ha finito il turno</div>
+                <div class="row-xs">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.advanceTurnFromLive('${esc(et.id)}')">Avanza</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.dismissEndTurn('${esc(et.id)}')">OK</button>
+                </div>
+              </div>
+            `).join('')}
+            ${signals.map(sg => `
+              <div class="signal-alert-card" role="status">
+                <div><strong>${esc(sg.label)}</strong> · ${esc(sg.charName)}</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.dismissSignal('${esc(sg.id)}')">OK</button>
+              </div>
+            `).join('')}
+          </section>
+        ` : ''}
+
         ${pendingRests.length ? `
           <section class="card stack-sm" style="padding:16px;border:1px solid var(--color-accent);">
             <div class="t-title-md">Richieste di Riposo (${pendingRests.length})</div>
@@ -154,9 +203,12 @@
 
         <!-- Giocatori Connessi -->
         <section class="card stack-sm" style="padding:16px;">
-          <div class="row-between">
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
             <div class="t-title-md">Giocatori Connessi (${playerPeers.length})</div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioApp.navigate('combattimento')">Battaglia &amp; Mappa</button>
+            <div class="row-xs">
+              <button type="button" class="btn btn-primary btn-sm" ${online ? '' : 'disabled'} onclick="GrimorioLive.requestInitiativeAll()">🎲 Iniziativa</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioApp.navigate('combattimento')">Mappa</button>
+            </div>
           </div>
           ${(vitalsList.length || playerPeers.length) ? (vitalsList.length ? vitalsList : playerPeers.map(p => ({ name: p.name, clientId: p.clientId, characterId: p.characterId }))).map(v => `
             <div class="sub-panel stack-xs">
@@ -166,10 +218,29 @@
               </div>
               <div class="row-xs" style="flex-wrap:wrap;">
                 ${v.clientId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewDmRegia.quickWhisper('${esc(v.clientId)}','${esc(v.name)}')">Sussurra</button>` : ''}
+                ${(v.clientId || v.characterId) ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.grantInspirationToPlayer({clientId:'${esc(v.clientId || '')}',characterId:'${esc(v.characterId || '')}',charName:'${esc(v.name)}'})">✨ Ispirazione</button>` : ''}
+                ${(v.clientId || v.characterId) ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openApplyEffectModal({clientId:'${esc(v.clientId || '')}',characterId:'${esc(v.characterId || '')}',charName:'${esc(v.name)}'})">⚡ Effetto</button>` : ''}
                 ${v.characterId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestFullSheet('${esc(v.characterId)}')">Sync Scheda</button>` : ''}
               </div>
             </div>
           `).join('') : '<p class="t-body-sm c-muted">Nessun giocatore ancora collegato.</p>'}
+        </section>
+
+        <!-- Tessere Giocatore & Codici Personali (PLR-XXXX) -->
+        <section class="card stack-sm" style="padding:16px;">
+          <div class="t-title-md">🔑 Schede &amp; Codici Personali (${allChars.length})</div>
+          ${allChars.length ? allChars.map(c => `
+            <div class="sub-panel row-between" style="gap:8px;">
+              <div style="min-width:0;">
+                <strong>${esc(c.name)}</strong>
+                <div class="row-xs" style="margin-top:3px;flex-wrap:wrap;">
+                  <span class="sheet-owner-pill${c.ownerCode ? '' : ' unassigned'}">${c.ownerCode ? `🔑 ${esc(c.ownerCode)}` : 'Non assegnata'}</span>
+                  <span class="t-label-sm c-muted t-mono-sm">${esc(c.sheetUid || '')}</span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioIdentity.openAssignOwnerModal('${esc(c.id)}', () => GrimorioViewDmRegia.render(document.getElementById('view-root')))">Tessera</button>
+            </div>
+          `).join('') : '<p class="t-body-sm c-muted">Nessuna scheda in archivio.</p>'}
         </section>
 
         <!-- Richiedi Tiro -->

@@ -1,0 +1,917 @@
+{
+  "format": "grimorio-database",
+  "version": 2,
+  "exportedAt": "2026-12-18T19:00:00.000Z",
+  "activeCampaignId": "camp_abisso_astrale",
+  "activeCharacterId": "pg_giul_vespera",
+  "characters": [
+    {
+      "id": "pg_giul_vespera",
+      "sheetUid": "SH-GL03-VESP",
+      "ownerCode": "PLR-GIUL",
+      "ownerName": "Giulia",
+      "campaignId": "camp_abisso_astrale",
+      "name": "Vespera Nottefonda",
+      "race": "Tiefling",
+      "className": "Warlock",
+      "subclass": "L'Immondo",
+      "level": 8,
+      "background": "Ciarlatano",
+      "alignment": "Caotico Neutrale",
+      "xp": 34000,
+      "xpNext": 48000,
+      "hitDice": "8d8",
+      "hitDiceRemaining": 8,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 59,
+        "maxHp": 59,
+        "tempHp": 0,
+        "ac": 15,
+        "acNote": "Cuoio Borchiato +1",
+        "speed": "9 m",
+        "initBonus": 2
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 8,
+        "des": 14,
+        "cos": 14,
+        "int": 12,
+        "sag": 12,
+        "car": 20
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": false,
+        "sag": true,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "inganno": 1,
+        "intimidire": 1,
+        "arcano": 1,
+        "indagare": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_ve1",
+          "name": "Deflagrazione Occulta (2 raggi)",
+          "type": "azione",
+          "attackBonus": "+8",
+          "damageFormula": "1d10+5 (×2)",
+          "range": "36 m",
+          "description": "Forza + Deflagrazione Agonizzante."
+        },
+        {
+          "id": "a_ve2",
+          "name": "Palla di Fuoco (4° liv.)",
+          "type": "azione",
+          "attackBonus": "CD 16 DES",
+          "damageFormula": "9d6",
+          "range": "45 m",
+          "description": "Slot Patto (recupero a riposo breve)."
+        },
+        {
+          "id": "a_ve3",
+          "name": "Intimorimento Infernale",
+          "type": "reazione",
+          "attackBonus": "CD 16 DES",
+          "damageFormula": "5d10",
+          "range": "18 m",
+          "description": "Fuoco contro chi ti danneggia."
+        }
+      ],
+      "spellcasting": {
+        "ability": "car",
+        "slots": {
+          "4": [
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_ve1",
+          "name": "Deflagrazione Occulta",
+          "level": 0,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2 raggi da 1d10+5 forza."
+        },
+        {
+          "id": "sp_ve2",
+          "name": "Sortilegio",
+          "level": 1,
+          "school": "Ammaliamento",
+          "castingTime": "1 azione bonus",
+          "range": "27 m",
+          "duration": "8 ore",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+1d6 necrotico per colpo."
+        },
+        {
+          "id": "sp_ve3",
+          "name": "Palla di Fuoco",
+          "level": 3,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "45 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "9d6 (lanciato al 4° liv.)."
+        },
+        {
+          "id": "sp_ve4",
+          "name": "Esilio",
+          "level": 4,
+          "school": "Abiurazione",
+          "castingTime": "1 azione",
+          "range": "18 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Bandisce creature extraplanari (TS CAR CD 16)."
+        },
+        {
+          "id": "sp_ve5",
+          "name": "Porta Dimensionale",
+          "level": 4,
+          "school": "Evocazione",
+          "castingTime": "1 azione",
+          "range": "150 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Teletrasporto d'emergenza."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_ve1",
+          "name": "Benedizione dell'Oscuro",
+          "source": "Immondo 1",
+          "description": "+13 PF temporanei quando riduci un nemico a 0 PF."
+        },
+        {
+          "id": "f_ve2",
+          "name": "Fortuna dell'Oscuro",
+          "source": "Immondo 6",
+          "description": "+1d10 a una prova o TS (1/riposo)."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_ve1",
+          "name": "Verga del Custode del Patto +1",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": true,
+          "notes": "+1 TxC/CD e recupera 1 slot/giorno"
+        },
+        {
+          "id": "i_ve2",
+          "name": "Bussola Planare Incrinata",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 0.3,
+          "equipped": false,
+          "attuned": false,
+          "notes": "Punta al varco astrale più vicino"
+        }
+      ],
+      "coins": {
+        "mr": 5,
+        "ma": 20,
+        "mo": 580
+      },
+      "journal": [
+        {
+          "id": "j_pg_giul_vespera_1",
+          "title": "A bordo della Nave Astrale",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Il relitto del galeone Githyanki galleggia vicino alla Nebulosa d'Ambra.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Stabilizzare il timone spelljammer del relitto",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_giul_vespera_priv",
+          "title": "Segreto personale di Vespera Nottefonda",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Il mio patrono vuole il nucleo di cristallo della nave prima che Orin lo studi.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_luca_orin",
+      "sheetUid": "SH-LC03-ORIN",
+      "ownerCode": "PLR-LUCA",
+      "ownerName": "Luca",
+      "campaignId": "camp_abisso_astrale",
+      "name": "Orin Calcolastelle",
+      "race": "Gnomo delle Rocce",
+      "className": "Mago",
+      "subclass": "Scuola di Divinazione",
+      "level": 8,
+      "background": "Sapiente",
+      "alignment": "Legale Neutrale",
+      "xp": 34000,
+      "xpNext": 48000,
+      "hitDice": "8d6",
+      "hitDiceRemaining": 8,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 50,
+        "maxHp": 50,
+        "tempHp": 0,
+        "ac": 15,
+        "acNote": "Armatura Magica + DES",
+        "speed": "7,5 m",
+        "initBonus": 2
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 8,
+        "des": 14,
+        "cos": 14,
+        "int": 20,
+        "sag": 14,
+        "car": 10
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": true,
+        "sag": true,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "arcano": 2,
+        "indagare": 2,
+        "storia": 1,
+        "intuizione": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_or1",
+          "name": "Raggio di Gelo",
+          "type": "azione",
+          "attackBonus": "+8",
+          "damageFormula": "2d8",
+          "range": "18 m",
+          "description": "Freddo + rallenta velocità di 3 m."
+        },
+        {
+          "id": "a_or2",
+          "name": "Presagio (2 d20)",
+          "type": "speciale",
+          "attackBonus": "Sostituisci d20",
+          "damageFormula": "2/riposo lungo",
+          "range": "Vista",
+          "description": "Sostituisce qualsiasi d20 prima del risultato."
+        },
+        {
+          "id": "a_or3",
+          "name": "Fulmine",
+          "type": "azione",
+          "attackBonus": "CD 16 DES",
+          "damageFormula": "8d6",
+          "range": "Linea 30 m",
+          "description": "Slot 3° liv."
+        }
+      ],
+      "spellcasting": {
+        "ability": "int",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true,
+            true
+          ],
+          "4": [
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_or1",
+          "name": "Raggio di Gelo",
+          "level": 0,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2d8 freddo."
+        },
+        {
+          "id": "sp_or2",
+          "name": "Individuazione del Magico",
+          "level": 1,
+          "school": "Divinazione",
+          "castingTime": "1 azione",
+          "range": "9 m",
+          "duration": "10 minuti",
+          "prepared": true,
+          "concentration": true,
+          "ritual": true,
+          "description": "Rituale."
+        },
+        {
+          "id": "sp_or3",
+          "name": "Scudo",
+          "level": 1,
+          "school": "Abiurazione",
+          "castingTime": "1 reazione",
+          "range": "Personale",
+          "duration": "1 round",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "+5 CA."
+        },
+        {
+          "id": "sp_or4",
+          "name": "Individuazione dei Pensieri",
+          "level": 2,
+          "school": "Divinazione",
+          "castingTime": "1 azione",
+          "range": "Personale",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Legge pensieri superficiali."
+        },
+        {
+          "id": "sp_or5",
+          "name": "Controincantesimo",
+          "level": 3,
+          "school": "Abiurazione",
+          "castingTime": "1 reazione",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Blocca magie nemiche."
+        },
+        {
+          "id": "sp_or6",
+          "name": "Sfera Elastica di Otiluke",
+          "level": 4,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "9 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Sfera protettiva o prigione."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_or1",
+          "name": "Presagio",
+          "source": "Divinazione 2",
+          "description": "Tira 2 d20 dopo riposo lungo e imponili durante la sessione."
+        },
+        {
+          "id": "f_or2",
+          "name": "Divinazione Esperta",
+          "source": "Divinazione 6",
+          "description": "Lanciare una divinazione di 2°+ recupera uno slot inferiore."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_or1",
+          "name": "Astrolabio d'Ottone Meccanico",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Calcola rotte astrali"
+        },
+        {
+          "id": "i_or2",
+          "name": "Anello di Protezione",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 0,
+          "equipped": true,
+          "attuned": true,
+          "notes": "+1 CA e TS"
+        }
+      ],
+      "coins": {
+        "mr": 12,
+        "ma": 35,
+        "mo": 620
+      },
+      "journal": [
+        {
+          "id": "j_pg_luca_orin_1",
+          "title": "Anomalia Gravitazionale Settore 4",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Gli echi provenienti dall'Abisso ripetono frasi che pronunceremo solo tra tre giorni.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Allineare i tre prismi stellari della Stazione Eterna",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_luca_orin_priv",
+          "title": "Segreto personale di Orin Calcolastelle",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "I miei calcoli indicano un paradosso temporale: una versione futura di me ci sta osservando.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_elen_aeloria",
+      "sheetUid": "SH-EL03-AELO",
+      "ownerCode": "PLR-ELEN",
+      "ownerName": "Elena",
+      "campaignId": "camp_abisso_astrale",
+      "name": "Aeloria Tempesta",
+      "race": "Genasi dell'Aria",
+      "className": "Stregona",
+      "subclass": "Magia Selvaggia",
+      "level": 8,
+      "background": "Marinaio (Astrale)",
+      "alignment": "Caotico Buono",
+      "xp": 34000,
+      "xpNext": 48000,
+      "hitDice": "8d6",
+      "hitDiceRemaining": 8,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 54,
+        "maxHp": 54,
+        "tempHp": 0,
+        "ac": 15,
+        "acNote": "Armatura Magica + DES",
+        "speed": "9 m",
+        "initBonus": 2
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 8,
+        "des": 14,
+        "cos": 16,
+        "int": 10,
+        "sag": 12,
+        "car": 20
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": true,
+        "int": false,
+        "sag": false,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "arcano": 1,
+        "persuasione": 1,
+        "percezione": 1,
+        "acrobazia": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_ae1",
+          "name": "Dardo Cromatico (Gemellato)",
+          "type": "azione",
+          "attackBonus": "+8",
+          "damageFormula": "3d8",
+          "range": "27 m",
+          "description": "Metamagia: colpisce 2 bersagli."
+        },
+        {
+          "id": "a_ae2",
+          "name": "Fulmine Rapido",
+          "type": "bonus",
+          "attackBonus": "CD 16 DES",
+          "damageFormula": "8d6",
+          "range": "Linea 30 m",
+          "description": "2 Punti Stregoneria (Incantesimo Rapido)."
+        },
+        {
+          "id": "a_ae3",
+          "name": "Piegare la Fortuna",
+          "type": "reazione",
+          "attackBonus": "",
+          "damageFormula": "±1d4",
+          "range": "Vista",
+          "description": "2 Punti Stregoneria su un tiro altrui."
+        }
+      ],
+      "spellcasting": {
+        "ability": "car",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true,
+            true
+          ],
+          "4": [
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_ae1",
+          "name": "Stretta Folgorante",
+          "level": 0,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2d8 fulmine, nega reazioni."
+        },
+        {
+          "id": "sp_ae2",
+          "name": "Scudo",
+          "level": 1,
+          "school": "Abiurazione",
+          "castingTime": "1 reazione",
+          "range": "Personale",
+          "duration": "1 round",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "+5 CA."
+        },
+        {
+          "id": "sp_ae3",
+          "name": "Passo Velato",
+          "level": 2,
+          "school": "Evocazione",
+          "castingTime": "1 azione bonus",
+          "range": "Personale",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Teletrasporto 9 m."
+        },
+        {
+          "id": "sp_ae4",
+          "name": "Velocità",
+          "level": 3,
+          "school": "Trasmutazione",
+          "castingTime": "1 azione",
+          "range": "9 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Gemellabile su 2 alleati!"
+        },
+        {
+          "id": "sp_ae5",
+          "name": "Tempesta di Ghiaccio",
+          "level": 4,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "90 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2d8 contundente + 4d6 freddo."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_ae1",
+          "name": "Punti Stregoneria (8)",
+          "source": "Stregone 8",
+          "description": "Metamagia: Incantesimo Gemellato & Incantesimo Rapido."
+        },
+        {
+          "id": "f_ae2",
+          "name": "Maree del Caos",
+          "source": "Magia Selvaggia 1",
+          "description": "Vantaggio a un tiro d20 a scelta."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_ae1",
+          "name": "Cristallo di Tempesta",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 0.4,
+          "equipped": true,
+          "attuned": true,
+          "notes": "Focus arcano +1 CD"
+        },
+        {
+          "id": "i_ae2",
+          "name": "Mantello del Vento Solare",
+          "category": "Equipaggiamento",
+          "qty": 1,
+          "weight": 0.5,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Vela planare"
+        }
+      ],
+      "coins": {
+        "mr": 20,
+        "ma": 40,
+        "mo": 510
+      },
+      "journal": [
+        {
+          "id": "j_pg_elen_aeloria_1",
+          "title": "Correnti della Nebulosa",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Il vento astrale spinge i relitti verso la Faglia Silenziosa dove il suono non esiste.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Navigare oltre gli scogli d'argento senza allertare i pirati Gith",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_elen_aeloria_priv",
+          "title": "Segreto personale di Aeloria Tempesta",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Ogni ondata di Magia Selvaggia mi mostra un volto diverso nello specchio della cabina.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    }
+  ],
+  "party": {
+    "id": "default",
+    "memberIds": [
+      "pg_giul_vespera",
+      "pg_luca_orin",
+      "pg_elen_aeloria"
+    ],
+    "marchOrder": "Vespera → Orin → Aeloria",
+    "commonGold": 300,
+    "watches": [
+      {
+        "slot": "1° Turno",
+        "guard": "Vespera Nottefonda"
+      },
+      {
+        "slot": "2° Turno",
+        "guard": "Orin Calcolastelle"
+      },
+      {
+        "slot": "3° Turno",
+        "guard": "Aeloria Tempesta"
+      }
+    ],
+    "sharedLoot": []
+  },
+  "dm": [
+    {
+      "id": "camp_abisso_astrale",
+      "type": "campaign",
+      "name": "Echi dell'Abisso Astrale",
+      "dmName": "Dungeon Master",
+      "description": "Campagna planare e arcana di livello 8 a bordo di una nave astrale. Una faglia temporale nella Nebulosa d'Ambra sta duplicando relitti, creature e ricordi dal futuro.",
+      "memberIds": [
+        "pg_giul_vespera",
+        "pg_luca_orin",
+        "pg_elen_aeloria"
+      ],
+      "sessions": [
+        {
+          "id": "s_c4_1",
+          "title": "Sessione 1 — Il Relitto Githyanki",
+          "date": "2026-11-22",
+          "summary": "Vespera, Orin e Aeloria abbordano un galeone alla deriva e recuperano il primo Prisma Stellare."
+        },
+        {
+          "id": "s_c4_2",
+          "title": "Sessione 2 — Stazione Eterna",
+          "date": "2026-12-06",
+          "summary": "Un mercante di memorie rivela la rotta verso la Faglia Silenziosa."
+        },
+        {
+          "id": "s_c4_3",
+          "title": "Sessione 3 — L'Eco di Domani",
+          "date": "2026-12-18",
+          "summary": "Orin intercetta un messaggio codificato con la propria calligrafia proveniente dal futuro."
+        }
+      ],
+      "createdAt": "2026-11-12T18:00:00.000Z"
+    },
+    {
+      "id": "npc_c4_1",
+      "type": "npc",
+      "campaignId": "camp_abisso_astrale",
+      "name": "Capitano Zarek",
+      "role": "Corsaro Githyanki Disertore",
+      "location": "Stazione Eterna",
+      "attitude": "Neutrale",
+      "description": "Veterano delle rotte astrali con una nave velocissima.",
+      "secret": "È inseguito da un cavaliere draconico Gith per aver rubato una carta stellare."
+    },
+    {
+      "id": "npc_c4_2",
+      "type": "npc",
+      "campaignId": "camp_abisso_astrale",
+      "name": "L'Archivista Senza Tempo",
+      "role": "Entità Planare",
+      "location": "Faglia Silenziosa",
+      "attitude": "Neutrale",
+      "description": "Colleziona echi di linee temporali collassate.",
+      "secret": "È la versione anziana di Orin rimasta intrappolata nella faglia."
+    },
+    {
+      "id": "enc_c4_1",
+      "type": "encounter",
+      "campaignId": "camp_abisso_astrale",
+      "name": "Abbordaggio nella Nebulosa d'Ambra",
+      "difficultyLabel": "Difficile",
+      "baseXp": 5700,
+      "adjustedXp": 11400,
+      "createdAt": "2026-12-18T19:00:00.000Z",
+      "monsters": [
+        {
+          "monsterId": "srd_cavaliere_gith",
+          "name": "Predone Astrale Gith",
+          "qty": 2,
+          "cr": "5",
+          "xp": 1800,
+          "ac": 17,
+          "hp": 91
+        },
+        {
+          "monsterId": "srd_spettro_vuoto",
+          "name": "Eco del Vuoto",
+          "qty": 3,
+          "cr": "3",
+          "xp": 700,
+          "ac": 14,
+          "hp": 52
+        }
+      ]
+    },
+    {
+      "id": "dmn_c4_1",
+      "type": "dmNote",
+      "campaignId": "camp_abisso_astrale",
+      "title": "SEGRETO — Il Paradosso di Orin",
+      "category": "gancio",
+      "tags": "orin, tempo, segreto",
+      "status": "open",
+      "content": "Se il party distrugge il Prisma Centrale, l'Archivista scompare lasciando il diario completo della faglia.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "dmn_c4_2",
+      "type": "dmNote",
+      "campaignId": "camp_abisso_astrale",
+      "title": "Patto di Vespera",
+      "category": "png",
+      "tags": "vespera, patrono",
+      "status": "open",
+      "content": "Il patrono di Vespera le sussurrerà di sostituire il nucleo con una pietra infernale durante la scena finale.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "tbl_c4_1",
+      "type": "randomTable",
+      "campaignId": "camp_abisso_astrale",
+      "name": "Anomalie della Nebulosa (d6)",
+      "die": "1d6",
+      "entries": [
+        "Gravità invertita per 1 minuto",
+        "Eco di una frase futura del party",
+        "Sciame di meduse astrali luminose",
+        "Ondata di magia selvaggia ambientale",
+        "Relitto fantasma che attraversa lo scafo",
+        "Silenzio assoluto per 1d4 minuti"
+      ]
+    }
+  ]
+}

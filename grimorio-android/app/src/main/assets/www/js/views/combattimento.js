@@ -5,6 +5,7 @@
 (function () {
   let rootEl = null;
   let allCharacters = [];
+  let allMonsters = [];
   let party = null;
   let combat = null;
   let activeCharId = null;
@@ -13,6 +14,7 @@
   let dmHiddenRoll = false;
   let bmapState = null;
   let bmapTool = 'move';
+  let bmapZoom = 1;
 
   function formatTimer(sec) {
     return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -58,12 +60,17 @@
 
   async function mount(container) {
     rootEl = container;
-    [allCharacters, party, combat, activeCharId] = await Promise.all([
+    if (window.GrimorioDM && GrimorioDM.ensureDefaultMonsters) {
+      await GrimorioDM.ensureDefaultMonsters();
+    }
+    [allCharacters, allMonsters, party, combat, activeCharId] = await Promise.all([
       GrimorioDB.getAllCharacters(),
+      GrimorioDB.getDmRecordsByType('monster'),
       GrimorioDB.getPartyConfig(),
       GrimorioDB.getCombatState(),
       GrimorioDB.getActiveCharacterId()
     ]);
+    allMonsters = (allMonsters || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
     if (window.GrimorioBattlemap) {
       bmapState = await GrimorioBattlemap.loadState();
       if (combat && combat.combatants && combat.combatants.length) {
@@ -84,6 +91,10 @@
     const alliesAlive = list.filter(c => c.role === 'ally' && getCombatantHp(c).cur > 0).length;
     const enemiesAlive = list.filter(c => c.role === 'enemy' && getCombatantHp(c).cur > 0).length;
     const focusChar = (activeComb && activeComb.characterId && getCharById(activeComb.characterId)) || getCharById(activeCharId) || allCharacters[0] || null;
+    const activeMonster = (activeComb && !activeComb.characterId)
+      ? (allMonsters.find(m => m.id === activeComb.statblockId)
+         || allMonsters.find(m => activeComb.name && m.name && activeComb.name.toLowerCase().startsWith(m.name.toLowerCase())))
+      : null;
 
     rootEl.innerHTML = `
       <header class="card card-elevated page-header">
@@ -111,9 +122,13 @@
 
       <section class="card row-between" style="flex-wrap:wrap;gap:8px;">
         <div class="row-wrap">
-          <button type="button" onclick="GrimorioViewCombattimento.openCombatantModal()" class="btn btn-primary btn-sm">
+          <button type="button" onclick="GrimorioViewCombattimento.openCombatantModal('monster')" class="btn btn-primary btn-sm">
+            <span class="material-symbols-outlined" style="font-size:17px">skull</span>
+            <span>Mostro</span>
+          </button>
+          <button type="button" onclick="GrimorioViewCombattimento.openCombatantModal('enemy')" class="btn btn-secondary btn-sm">
             <span class="material-symbols-outlined" style="font-size:17px">add</span>
-            <span>Combattente</span>
+            <span>Custom</span>
           </button>
           ${allCharacters.length ? `
             <button type="button" onclick="GrimorioViewCombattimento.importParty()" class="btn btn-secondary btn-sm">
@@ -249,6 +264,33 @@
         </section>
 
         <aside class="stack-md">
+          ${activeMonster ? `
+            <section class="card card-elevated monster-statblock-card">
+              <header class="row-between">
+                <div>
+                  <div class="t-label-sm c-error">STATBLOCK MOSTRO DI TURNO</div>
+                  <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(activeComb.name)}</h2>
+                  <div class="t-body-sm c-muted">${Grimorio.escapeHtml([activeMonster.size, activeMonster.creatureType, `GS ${activeMonster.cr || '—'}`].filter(Boolean).join(' • '))}</div>
+                </div>
+                <span class="pill pill-sm pill-error t-mono-sm">CA ${activeMonster.ac}</span>
+              </header>
+              ${(activeMonster.actions || []).length ? `
+                <div class="stack-xs">
+                  <div class="t-label-sm c-primary">ATTACCHI 1-TAP ${dmHiddenRoll ? '(🔒)' : ''}</div>
+                  ${activeMonster.actions.map((a, ai) => `
+                    <button type="button" onclick="GrimorioViewCombattimento.runMonsterAction('${Grimorio.escapeHtml(activeComb.id)}', '${Grimorio.escapeHtml(activeMonster.id)}', ${ai})" class="quick-action-btn">
+                      <div style="text-align:left;min-width:0;">
+                        <div class="t-title-md c-surface">${Grimorio.escapeHtml(a.name)}</div>
+                        <div class="t-body-sm c-muted">${Grimorio.escapeHtml(a.damageDice ? `${a.damageDice} ${a.damageType || ''}`.trim() : (a.desc || ''))}</div>
+                      </div>
+                      <span class="t-mono-md c-error">${a.attackBonus != null ? `+${a.attackBonus}` : 'Usa'}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </section>
+          ` : ''}
+
           <section class="card card-elevated stack-sm">
             <header class="row-between">
               <h2 class="t-headline-md c-surface">${focusChar ? `Azioni: ${Grimorio.escapeHtml(focusChar.name)}` : 'Azioni Rapide'}</h2>
@@ -295,9 +337,14 @@
             </div>
           </div>
           <div class="row-xs" style="flex-wrap:wrap;gap:6px;">
-            ${[['move','Sposta'],['fog-reveal','Rivela'],['fog-hide','Copri'],['wall','Muro'],['aoe','AoE'],['ruler','Righello'],['ping','Ping']].map(([id,lbl]) => `
+            ${[['move','Sposta'],['size','Taglia'],['door','Porta'],['difficult','Terr.Diff.'],['wall','Muro'],['fog-reveal','Rivela'],['fog-hide','Copri'],['aoe','AoE'],['ruler','Righello'],['ping','Ping']].map(([id,lbl]) => `
               <button type="button" class="btn ${bmapTool===id?'btn-primary':'btn-secondary'} btn-sm" onclick="GrimorioViewCombattimento.setMapTool('${id}')">${lbl}</button>
             `).join('')}
+            <div class="bmap-zoom-group">
+              <button type="button" class="btn btn-secondary btn-xs" onclick="GrimorioViewCombattimento.setMapZoom(${Math.max(0.75, bmapZoom - 0.25)})">−</button>
+              <button type="button" class="btn btn-secondary btn-xs t-mono-sm" onclick="GrimorioViewCombattimento.setMapZoom(1)">${Math.round(bmapZoom * 100)}%</button>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="GrimorioViewCombattimento.setMapZoom(${Math.min(1.5, bmapZoom + 0.25)})">+</button>
+            </div>
             ${bmapState.aoe && bmapState.aoe.length ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewCombattimento.clearMapAoe()">Pulisci AoE</button>` : ''}
           </div>
           <div id="android-master-bmap"></div>
@@ -311,6 +358,7 @@
         GrimorioBattlemap.render(host, bmapState, {
           mode: 'master',
           tool: bmapTool,
+          zoom: bmapZoom,
           activeCombatantId: activeId,
           onChange: async (next) => {
             bmapState = await GrimorioBattlemap.saveState(next);
@@ -325,7 +373,21 @@
 
   async function updateEncounterName(v) { combat.encounterName = v.trim() || 'Nuovo Scontro'; await saveCombat(); }
 
-  function openCombatantModal() {
+  function _filterMonsterOptions() {
+    const sel = document.getElementById('cb-monster-select');
+    if (!sel) return;
+    const q = (document.getElementById('cb-monster-search')?.value || '').toLowerCase().trim();
+    const list = (allMonsters || []).filter(m => !q || `${m.name} ${m.cr || ''} ${m.creatureType || ''}`.toLowerCase().includes(q));
+    sel.innerHTML = list.length
+      ? list.map(m => `<option value="${Grimorio.escapeHtml(m.id)}">${Grimorio.escapeHtml(m.name)} (GS ${Grimorio.escapeHtml(m.cr || '—')} • CA ${m.ac} • PF ${m.hp})</option>`).join('')
+      : '<option value="">Nessun mostro trovato</option>';
+  }
+
+  async function openCombatantModal(defaultSource = 'monster') {
+    if ((!allMonsters || !allMonsters.length) && window.GrimorioDM) {
+      allMonsters = (await GrimorioDM.ensureDefaultMonsters()) || [];
+      allMonsters.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
+    }
     GrimorioApp.openModal(`
       <div class="row-between">
         <h2 class="t-headline-md c-surface">Aggiungi Combattente</h2>
@@ -335,19 +397,33 @@
         <div class="stack-xs">
           <label class="t-label-sm c-muted">ORIGINE</label>
           <select id="cb-source" onchange="GrimorioViewCombattimento._onSourceChange()" class="input-field">
-            <option value="enemy">Nemico / PNG personalizzato</option>
-            <option value="ally">Alleato personalizzato</option>
-            <option value="db">Personaggio dal Database</option>
+            <option value="monster" ${defaultSource === 'monster' ? 'selected' : ''}>Mostro dal Bestiario</option>
+            <option value="enemy" ${defaultSource === 'enemy' ? 'selected' : ''}>Nemico / PNG personalizzato</option>
+            <option value="ally" ${defaultSource === 'ally' ? 'selected' : ''}>Alleato personalizzato</option>
+            <option value="db" ${defaultSource === 'db' ? 'selected' : ''}>Personaggio dal Database</option>
           </select>
         </div>
-        <div id="cb-db-wrap" class="stack-xs" hidden>
+        <div id="cb-monster-wrap" class="stack-sm" ${defaultSource === 'monster' ? '' : 'hidden'}>
+          <input id="cb-monster-search" type="text" placeholder="Cerca mostro o GS..." class="input-field" oninput="GrimorioViewCombattimento._filterMonsterOptions()">
+          <div style="display:grid;grid-template-columns:1fr 82px;gap:8px;align-items:end;">
+            <div class="stack-xs">
+              <label class="t-label-sm c-muted">MOSTRO *</label>
+              <select id="cb-monster-select" class="input-field"></select>
+            </div>
+            <div class="stack-xs">
+              <label class="t-label-sm c-muted">QTÀ</label>
+              <input id="cb-monster-qty" type="number" min="1" max="12" value="1" class="input-field t-mono-md">
+            </div>
+          </div>
+        </div>
+        <div id="cb-db-wrap" class="stack-xs" ${defaultSource === 'db' ? '' : 'hidden'}>
           <label class="t-label-sm c-muted">SCHEDA DAL DB</label>
           <select id="cb-db-select" class="input-field">
             ${allCharacters.length ? allCharacters.map(c => `<option value="${c.id}">${Grimorio.escapeHtml(c.name)} (Liv. ${c.level} • CA ${c.vitals.ac})</option>`).join('') : '<option value="">Nessuna scheda</option>'}
           </select>
         </div>
-        <div id="cb-custom-wrap" class="stack-sm">
-          <div class="stack-xs"><label class="t-label-sm c-muted">NOME *</label><input id="cb-name" type="text" required placeholder="Goblin Arciere #1..." class="input-field"></div>
+        <div id="cb-custom-wrap" class="stack-sm" ${(defaultSource === 'enemy' || defaultSource === 'ally') ? '' : 'hidden'}>
+          <div class="stack-xs"><label class="t-label-sm c-muted">NOME *</label><input id="cb-name" type="text" placeholder="Goblin Arciere #1..." class="input-field"></div>
           <div class="form-grid-3">
             <div class="stack-xs"><label class="t-label-sm c-muted">CA</label><input id="cb-ac" type="number" min="1" max="40" value="13" class="input-field t-mono-md"></div>
             <div class="stack-xs"><label class="t-label-sm c-muted">PF MAX</label><input id="cb-hp" type="number" min="1" max="999" value="20" class="input-field t-mono-md"></div>
@@ -365,41 +441,76 @@
       </form>
     `);
 
+    _filterMonsterOptions();
+    _onSourceChange();
+
     document.getElementById('m-cb-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const src = document.getElementById('cb-source').value;
       const rawInit = document.getElementById('cb-init').value;
-      let entry;
-      if (src === 'db') {
+      const entries = [];
+      if (src === 'monster') {
+        const mon = (allMonsters || []).find(m => m.id === document.getElementById('cb-monster-select').value);
+        if (!mon) { Grimorio.showToast('Nessun mostro', 'Seleziona un mostro dal bestiario', 'warning', false); return; }
+        const qty = Math.max(1, Math.min(12, parseInt(document.getElementById('cb-monster-qty')?.value, 10) || 1));
+        const dexMod = (mon.stats && window.GrimorioDM) ? GrimorioDM.statMod(mon.stats.dex) : 0;
+        const init = rawInit !== '' ? parseInt(rawInit, 10) : (Math.floor(Math.random() * 20) + 1 + dexMod);
+        const existingSame = combat.combatants.filter(c => c.statblockId === mon.id || c.name.startsWith(mon.name)).length;
+        for (let i = 1; i <= qty; i++) {
+          const num = existingSame + i;
+          entries.push({
+            id: GrimorioDB.uid('cb'), characterId: null, statblockId: mon.id, kind: 'mostro',
+            name: (qty > 1 || existingSame > 0) ? `${mon.name} #${num}` : mon.name,
+            role: 'enemy', init, initiative: init,
+            ac: Math.max(1, parseInt(mon.ac, 10) || 10),
+            hp: Math.max(1, parseInt(mon.hp, 10) || 10),
+            maxHp: Math.max(1, parseInt(mon.hp, 10) || 10),
+            note: `GS ${mon.cr || '—'}`, conditions: [], hidden: false,
+            hpVisibility: 'descriptor', conditionDurations: {},
+            legendaryMax: mon.legendaryMax || 0, legendaryUsed: 0, reactionUsed: false
+          });
+        }
+      } else if (src === 'db') {
         const ch = getCharById(document.getElementById('cb-db-select').value);
         if (!ch) { Grimorio.showToast('Database Vuoto', 'Crea prima una scheda', 'warning', false); return; }
         const init = rawInit !== '' ? parseInt(rawInit, 10) : (Math.floor(Math.random() * 20) + 1 + Grimorio.rules.initiativeMod(ch));
-        entry = { id: GrimorioDB.uid('cb'), characterId: ch.id, name: ch.name, role: 'ally', init, ac: ch.vitals.ac, hp: ch.vitals.hp, maxHp: ch.vitals.maxHp, note: [ch.className, `Liv. ${ch.level}`].filter(Boolean).join(' ') };
+        entries.push({ id: GrimorioDB.uid('cb'), characterId: ch.id, name: ch.name, role: 'ally', init, ac: ch.vitals.ac, hp: ch.vitals.hp, maxHp: ch.vitals.maxHp, note: [ch.className, `Liv. ${ch.level}`].filter(Boolean).join(' ') });
       } else {
+        const nameVal = (document.getElementById('cb-name').value || '').trim();
+        if (!nameVal) { Grimorio.showToast('Nome richiesto', 'Inserisci il nome del combattente', 'warning', false); return; }
         const init = rawInit !== '' ? parseInt(rawInit, 10) : (Math.floor(Math.random() * 20) + 1);
         const maxHp = Math.max(1, parseInt(document.getElementById('cb-hp').value, 10) || 10);
-        entry = { id: GrimorioDB.uid('cb'), characterId: null, name: document.getElementById('cb-name').value.trim(), role: src === 'ally' ? 'ally' : 'enemy', init, ac: Math.max(1, parseInt(document.getElementById('cb-ac').value, 10) || 10), hp: maxHp, maxHp, note: document.getElementById('cb-note').value.trim(), conditions: [] };
+        entries.push({ id: GrimorioDB.uid('cb'), characterId: null, name: nameVal, role: src === 'ally' ? 'ally' : 'enemy', init, ac: Math.max(1, parseInt(document.getElementById('cb-ac').value, 10) || 10), hp: maxHp, maxHp, note: document.getElementById('cb-note').value.trim(), conditions: [] });
       }
-      combat.combatants.push(entry);
+      entries.forEach(en => combat.combatants.push(en));
       combat.combatants.sort((a, b) => b.init - a.init);
       await saveCombat();
       GrimorioApp.closeModal();
       render();
+      Grimorio.showToast('Aggiunto', entries.length > 1 ? `${entries.length}× ${entries[0].name.replace(/ #\d+$/, '')}` : entries[0].name, 'swords', false);
     });
   }
 
   function _onSourceChange() {
-    const isDb = document.getElementById('cb-source').value === 'db';
+    const src = document.getElementById('cb-source').value;
+    const isMon = src === 'monster';
+    const isDb = src === 'db';
+    const isCustom = !isMon && !isDb;
+    document.getElementById('cb-monster-wrap').hidden = !isMon;
     document.getElementById('cb-db-wrap').hidden = !isDb;
-    document.getElementById('cb-custom-wrap').hidden = isDb;
-    document.getElementById('cb-name').required = !isDb;
+    document.getElementById('cb-custom-wrap').hidden = !isCustom;
+    document.getElementById('cb-name').required = isCustom;
   }
 
   function _rollInit() {
+    const src = document.getElementById('cb-source').value;
     let mod = 0;
-    if (document.getElementById('cb-source').value === 'db') {
+    if (src === 'db') {
       const ch = getCharById(document.getElementById('cb-db-select').value);
       if (ch) mod = Grimorio.rules.initiativeMod(ch);
+    } else if (src === 'monster') {
+      const mon = (allMonsters || []).find(m => m.id === document.getElementById('cb-monster-select').value);
+      if (mon && mon.stats && window.GrimorioDM) mod = GrimorioDM.statMod(mon.stats.dex);
     }
     document.getElementById('cb-init').value = Math.floor(Math.random() * 20) + 1 + mod;
     Grimorio.haptic('tap');
@@ -706,7 +817,59 @@
     render();
   }
 
+  async function runMonsterAction(combId, monsterId, actionIdx) {
+    const comb = combat.combatants.find(x => x.id === combId);
+    const mon = (allMonsters || []).find(m => m.id === monsterId);
+    const a = mon && Array.isArray(mon.actions) ? mon.actions[actionIdx] : null;
+    if (!comb || !a) return;
+    const hasAtk = a.attackBonus != null && !Number.isNaN(parseInt(a.attackBonus, 10));
+    const dmgFormula = String(a.damageDice || '').trim();
+    const hasDmg = /\d+\s*d\s*\d+/i.test(dmgFormula);
+    let toastText = '';
+    let logHtml = '';
+    if (hasAtk) {
+      const mod = parseInt(a.attackBonus, 10) || 0;
+      const d20 = Math.floor(Math.random() * 20) + 1;
+      const tot = d20 + mod;
+      const crit = d20 === 20;
+      let dmgStr = '';
+      if (hasDmg) {
+        const m = dmgFormula.match(/(\d+)\s*d\s*(\d+)\s*([+-]\s*\d+)?/i);
+        const cnt = parseInt(m[1], 10) * (crit ? 2 : 1), sides = parseInt(m[2], 10);
+        const dMod = m[3] ? parseInt(m[3].replace(/\s+/g, ''), 10) : 0;
+        let sum = dMod;
+        for (let i = 0; i < cnt; i++) sum += Math.floor(Math.random() * sides) + 1;
+        dmgStr = ` • ${sum}${a.damageType ? ` ${a.damageType}` : ' danni'}`;
+      }
+      toastText = `${crit ? 'CRITICO! ' : ''}TxC ${tot}${dmgStr}`;
+      logHtml = `<strong>${Grimorio.escapeHtml(comb.name)}</strong> usa <strong>${Grimorio.escapeHtml(a.name)}</strong>: <strong class="t-mono-sm c-error">${tot}${crit ? ' (Critico!)' : ''}</strong>${dmgStr}.`;
+    } else if (hasDmg) {
+      const m = dmgFormula.match(/(\d+)\s*d\s*(\d+)\s*([+-]\s*\d+)?/i);
+      const cnt = parseInt(m[1], 10), sides = parseInt(m[2], 10);
+      const dMod = m[3] ? parseInt(m[3].replace(/\s+/g, ''), 10) : 0;
+      let sum = dMod;
+      for (let i = 0; i < cnt; i++) sum += Math.floor(Math.random() * sides) + 1;
+      toastText = `${sum}${a.damageType ? ` ${a.damageType}` : ' danni'}`;
+      logHtml = `<strong>${Grimorio.escapeHtml(comb.name)}</strong> usa <strong>${Grimorio.escapeHtml(a.name)}</strong>: <strong class="t-mono-sm c-error">${toastText}</strong>.`;
+    } else {
+      toastText = a.desc || 'Azione eseguita';
+      logHtml = `<strong>${Grimorio.escapeHtml(comb.name)}</strong> usa <strong>${Grimorio.escapeHtml(a.name)}</strong>.`;
+    }
+    Grimorio.sfx.dice();
+    if (dmHiddenRoll) {
+      Grimorio.showToast(`🔒 ${comb.name} — ${a.name}`, toastText, 'visibility_off', true);
+    } else {
+      Grimorio.showToast(`${comb.name} — ${a.name}`, toastText, 'skull', true);
+      combat.log = combat.log || [];
+      combat.log.unshift(logHtml);
+      if (combat.log.length > 20) combat.log.pop();
+      await saveCombat();
+      render();
+    }
+  }
+
   async function setMapTool(t) { bmapTool = t; render(); }
+  function setMapZoom(z) { bmapZoom = Math.max(0.75, Math.min(1.5, Math.round(z * 4) / 4)); render(); }
   async function applyMapPreset(id) {
     if (!id || !window.GrimorioBattlemap) return;
     bmapState = await GrimorioBattlemap.saveState(GrimorioBattlemap.applyPreset(id, bmapState));
@@ -736,12 +899,12 @@
   }
 
   window.GrimorioViewCombattimento = {
-    mount, updateEncounterName, openCombatantModal, _onSourceChange, _rollInit,
+    mount, updateEncounterName, openCombatantModal, _onSourceChange, _filterMonsterOptions, _rollInit,
     importParty, sortByInitiative, clearEncounter, nextTurn, prevTurn, toggleEconomy,
-    adjustHp, removeCombatant, runQuickAction, toggleTurnTimer, editInit, saveInit,
+    adjustHp, removeCombatant, runQuickAction, runMonsterAction, toggleTurnTimer, editInit, saveInit,
     openCondSheet, addCond, removeCond,
     toggleHidden, setHpVis, toggleReaction, cycleLegendary, openAoeSheet, applyAoe, publishPublic,
     toggleHiddenDmRoll, rollMonstersInitiative, promptTimedCondition,
-    setMapTool, applyMapPreset, toggleMapFog, toggleMapLock, clearMapAoe
+    setMapTool, setMapZoom, applyMapPreset, toggleMapFog, toggleMapLock, clearMapAoe
   };
 })();

@@ -16,8 +16,11 @@
   let detectedServerInfo = null; // { primaryLanIp, port, wsLanUrl, playerJoinLanUrl, source }
   const FEED_PREFIX = 'grimorio_rt_feed_v1_';
   const FEED_MAX = 60;
-  const MASTER_ONLY_TYPES = ['combat:state', 'map:state', 'roll:request', 'loot:push', 'rest:reply', 'char:full-request', 'ambience:cue'];
-  const SNAPSHOT_TYPES = ['combat:state', 'map:state'];
+  const MASTER_ONLY_TYPES = [
+    'combat:state', 'map:state', 'roll:request', 'loot:push', 'rest:reply', 'char:full-request', 'char:assign-sheets', 'ambience:cue',
+    'poll:open', 'poll:close', 'shop:open', 'shop:close', 'timer:sync', 'char:apply-effect', 'quest:sync', 'handout:push'
+  ];
+  const SNAPSHOT_TYPES = ['combat:state', 'map:state', 'poll:open', 'shop:open', 'timer:sync', 'quest:sync'];
   const ROOM_RE = /^GRM-[A-Z0-9]{4,8}$/;
 
   const listeners = {};   // type -> [cb]
@@ -34,6 +37,10 @@
   let reconnectTimer = null;
   let reconnectDelay = 1000;
   let manualClose = false;
+  let everConnected = false;
+  let connectAttempts = 0;
+  const MAX_INITIAL_ATTEMPTS = 3;
+  const MAX_RECONNECT_ATTEMPTS = 8;
 
   // ---------------- Utilities ----------------
   function readJson(store, key, fallback) {
@@ -98,40 +105,67 @@
     return !h || h === 'localhost' || h === '127.0.0.1' || h === '::1';
   }
 
+  async function probeServerUrl(httpBase, timeoutMs = 1100) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(`${httpBase}/api/server-info`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      if (resp.ok) {
+        const info = await resp.json();
+        if (info && info.ok && info.protocol === 'grimorio-rt-v1') return info;
+      }
+    } catch { /* unreachable */ }
+    finally { if (timer) clearTimeout(timer); }
+    return null;
+  }
+
   async function refreshServerInfo() {
+    detectedServerInfo = null;
     // 1. Check embedded Android Master LAN server first
     if (window.AndroidBridge && typeof AndroidBridge.getLanServerInfo === 'function') {
       try {
         const raw = AndroidBridge.getLanServerInfo();
         const info = raw ? JSON.parse(raw) : null;
-        if (info && info.running && info.ip) {
+        if (info && info.running) {
+          const p = info.port || 8765;
+          const ip = info.ip || '';
           detectedServerInfo = {
-            primaryLanIp: info.ip,
-            port: info.port || 8765,
-            wsLanUrl: info.wsUrl || `ws://${info.ip}:${info.port || 8765}/ws`,
-            playerJoinLanUrl: `http://${info.ip}:${info.port || 8765}/grimorio-player-web/sessione.html`,
+            primaryLanIp: ip || null,
+            port: p,
+            wsLocalUrl: info.wsLocalUrl || `ws://127.0.0.1:${p}/ws`,
+            wsLanUrl: ip ? `ws://${ip}:${p}/ws` : `ws://127.0.0.1:${p}/ws`,
+            playerJoinLanUrl: ip ? `http://${ip}:${p}/grimorio-player-web/sessione.html` : null,
             source: 'android-lan'
           };
           return detectedServerInfo;
         }
       } catch { /* ignore */ }
     }
-    // 2. Ask grimorio-server HTTP API for the real Wi-Fi LAN IP (fixes localhost QR bug!)
+    // 2. Probe current HTTP(S) origin for grimorio-server /api/server-info
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       if (location.hostname !== 'appassets.androidplatform.net') {
-        try {
-          const resp = await fetch('/api/server-info', { cache: 'no-store' });
-          if (resp.ok) {
-            const info = await resp.json();
-            if (info && info.ok) {
-              detectedServerInfo = Object.assign({ source: 'node-server' }, info);
-              return detectedServerInfo;
-            }
-          }
-        } catch { /* running on static server or file:// */ }
+        const info = await probeServerUrl('');
+        if (info) {
+          detectedServerInfo = Object.assign({
+            source: 'node-server',
+            wsLocalUrl: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
+          }, info);
+          return detectedServerInfo;
+        }
       }
     }
-    return detectedServerInfo;
+    // 3. Also probe local PC grimorio-server on default port 8765 (useful when opened via file:// or Live Server)
+    if (location.hostname !== 'appassets.androidplatform.net') {
+      const localInfo = await probeServerUrl('http://127.0.0.1:8765', 900);
+      if (localInfo) {
+        detectedServerInfo = Object.assign({
+          source: 'node-local-8765',
+          wsLocalUrl: `ws://127.0.0.1:${localInfo.port || 8765}/ws`
+        }, localInfo);
+        return detectedServerInfo;
+      }
+    }
+    return null;
   }
 
   function getServerInfo() { return detectedServerInfo; }
@@ -237,11 +271,15 @@
   }
 
   function defaultServerUrl() {
+    if (detectedServerInfo && detectedServerInfo.wsLocalUrl) return detectedServerInfo.wsLocalUrl;
     const saved = localStorage.getItem(KEYS.server);
     if (saved) return saved;
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       if (location.hostname === 'appassets.androidplatform.net') return '';
-      return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+      // Only assume same-origin /ws if server-info verified it OR port is 8765
+      if (detectedServerInfo || location.port === '8765') {
+        return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+      }
     }
     return '';
   }
@@ -291,6 +329,11 @@
 
   // ---------------- Inbound routing ----------------
   function myCharacterId() { return session ? (session.characterId || null) : null; }
+  function myPlayerCode() {
+    if (isMaster()) return null;
+    if (session && session.playerCode) return session.playerCode;
+    return (window.GrimorioIdentity && GrimorioIdentity.getPlayerCode) ? GrimorioIdentity.getPlayerCode() : null;
+  }
 
   function isAddressedToMe(to) {
     if (!to || to === 'all') return true;
@@ -310,79 +353,128 @@
     emit(msg.type, msg);
   }
 
+  // ---------------- Native Android WebSocket Bridge (bypasses https->ws mixed content on LAN) ----------------
+  let activeNativeWs = null; // { id, onopen, onmessage, onclose, onerror }
+
+  function _onNativeWs(id, ev, data) {
+    if (!activeNativeWs || activeNativeWs.id !== id) return;
+    if (ev === 'open' && activeNativeWs.onopen) activeNativeWs.onopen();
+    else if (ev === 'message' && activeNativeWs.onmessage) activeNativeWs.onmessage({ data });
+    else if (ev === 'error' && activeNativeWs.onerror) activeNativeWs.onerror(data);
+    else if (ev === 'close' && activeNativeWs.onclose) activeNativeWs.onclose(data);
+  }
+
   // ---------------- WebSocket transport ----------------
   function createWsTransport(url) {
     let ws = null;
+    let nativeId = 0;
     let pingTimer = null;
+    let openTimeout = null;
+    const useNative = !!(window.AndroidBridge && typeof AndroidBridge.wsConnect === 'function' && /^ws:\/\//i.test(url));
+    const sendRawText = (txt) => {
+      if (useNative) return nativeId > 0 && AndroidBridge.wsSend(nativeId, txt);
+      if (ws && ws.readyState === 1) { ws.send(txt); return true; }
+      return false;
+    };
+    const handleOpen = () => {
+      clearTimeout(openTimeout);
+      const hello = {
+        t: 'hello',
+        room: session.room,
+        role: getRole(),
+        name: session.name,
+        characterId: myCharacterId(),
+        playerCode: myPlayerCode()
+      };
+      if (isMaster()) hello.hostKey = getHostKey(session.room);
+      sendRawText(JSON.stringify(hello));
+      clearInterval(pingTimer);
+      pingTimer = setInterval(() => { sendRawText(JSON.stringify({ t: 'ping' })); }, 20000);
+    };
+    const handleMessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (msg.t === 'welcome') {
+        everConnected = true;
+        connectAttempts = 0;
+        clientId = msg.clientId;
+        reconnectDelay = 1000;
+        snapshot = {};
+        setPeers(msg.peers);
+        setStatus('online');
+        const snap = msg.snapshot || {};
+        Object.keys(snap).forEach(type => handleInbound(snap[type]));
+        emit('room:welcome', { payload: msg, type: 'room:welcome' });
+      } else if (msg.t === 'presence') {
+        setPeers(msg.peers);
+      } else if (msg.t === 'msg') {
+        handleInbound(msg);
+      } else if (msg.t === 'error') {
+        const fatal = ['room-not-found', 'host-key-mismatch', 'bad-room', 'bad-host-key'].includes(msg.code);
+        emit('room:error', { payload: msg, type: 'room:error' });
+        if (fatal) {
+          manualClose = true;
+          setStatus('error', msg.message || msg.code);
+          t.close();
+        }
+      }
+    };
+    const handleClose = () => {
+      clearTimeout(openTimeout);
+      clearInterval(pingTimer);
+      if (transport !== t) return;
+      setPeers([]);
+      if (!manualClose) scheduleReconnect();
+      else if (status !== 'error') setStatus('offline');
+    };
     const t = {
       kind: 'ws',
       open() {
+        connectAttempts++;
+        if (useNative) {
+          nativeId = AndroidBridge.wsConnect(url);
+          activeNativeWs = { id: nativeId, onopen: handleOpen, onmessage: handleMessage, onclose: handleClose, onerror: () => {} };
+          clearTimeout(openTimeout);
+          openTimeout = setTimeout(() => {
+            if (transport === t && status !== 'online') {
+              try { AndroidBridge.wsClose(nativeId); } catch { /* ignore */ }
+              handleClose();
+            }
+          }, 5000);
+          return;
+        }
         try {
           ws = new WebSocket(url);
         } catch (err) {
+          manualClose = true;
           setStatus('error', `URL server non valido: ${err.message}`);
-          scheduleReconnect();
           return;
         }
-        ws.onopen = () => {
-          const hello = {
-            t: 'hello',
-            room: session.room,
-            role: getRole(),
-            name: session.name,
-            characterId: myCharacterId()
-          };
-          if (isMaster()) hello.hostKey = getHostKey(session.room);
-          ws.send(JSON.stringify(hello));
-          clearInterval(pingTimer);
-          pingTimer = setInterval(() => {
-            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping' }));
-          }, 20000);
-        };
-        ws.onmessage = (ev) => {
-          let msg;
-          try { msg = JSON.parse(ev.data); } catch { return; }
-          if (msg.t === 'welcome') {
-            clientId = msg.clientId;
-            reconnectDelay = 1000;
-            snapshot = {};
-            setPeers(msg.peers);
-            setStatus('online');
-            const snap = msg.snapshot || {};
-            Object.keys(snap).forEach(type => handleInbound(snap[type]));
-            emit('room:welcome', { payload: msg, type: 'room:welcome' });
-          } else if (msg.t === 'presence') {
-            setPeers(msg.peers);
-          } else if (msg.t === 'msg') {
-            handleInbound(msg);
-          } else if (msg.t === 'error') {
-            const fatal = ['room-not-found', 'host-key-mismatch', 'bad-room', 'bad-host-key'].includes(msg.code);
-            emit('room:error', { payload: msg, type: 'room:error' });
-            if (fatal) {
-              manualClose = true;
-              setStatus('error', msg.message || msg.code);
-              try { ws.close(); } catch { /* ignore */ }
-            }
+        // Fail fast if a dead LAN/firewalled IP hangs SYN packets
+        clearTimeout(openTimeout);
+        openTimeout = setTimeout(() => {
+          if (ws && ws.readyState === 0) {
+            try { ws.close(); } catch { /* ignore */ }
           }
-        };
-        ws.onclose = () => {
-          clearInterval(pingTimer);
-          if (transport !== t) return;
-          setPeers([]);
-          if (!manualClose) scheduleReconnect();
-          else if (status !== 'error') setStatus('offline');
-        };
+        }, 4500);
+        ws.onopen = handleOpen;
+        ws.onmessage = handleMessage;
+        ws.onclose = handleClose;
         ws.onerror = () => { /* onclose follows */ };
       },
       send(envelope) {
-        if (ws && ws.readyState === 1) {
-          ws.send(JSON.stringify(Object.assign({ t: 'msg' }, envelope)));
-          return true;
-        }
-        return false;
+        return sendRawText(JSON.stringify(Object.assign({ t: 'msg' }, envelope)));
       },
       close() {
+        clearTimeout(openTimeout);
         clearInterval(pingTimer);
+        if (useNative && nativeId > 0) {
+          try { AndroidBridge.wsSend(nativeId, JSON.stringify({ t: 'leave' })); } catch { /* ignore */ }
+          try { AndroidBridge.wsClose(nativeId); } catch { /* ignore */ }
+          if (activeNativeWs && activeNativeWs.id === nativeId) activeNativeWs = null;
+          nativeId = 0;
+          return;
+        }
         if (ws) {
           try { ws.send(JSON.stringify({ t: 'leave' })); } catch { /* ignore */ }
           try { ws.close(); } catch { /* ignore */ }
@@ -408,7 +500,7 @@
         }
         clientId = clientId || randomId('cl');
         ch = new BroadcastChannel(`grimorio-rt-${session.room}`);
-        const me = () => ({ clientId, role: getRole(), name: session.name, characterId: myCharacterId() });
+        const me = () => ({ clientId, role: getRole(), name: session.name, characterId: myCharacterId(), playerCode: myPlayerCode() });
         const refreshPeers = () => {
           const list = [me(), ...[...seen.values()].map(v => v.info)];
           setPeers(list);
@@ -459,12 +551,19 @@
           t: 'msg',
           id: randomId('m'),
           ts: Date.now(),
-          from: { clientId, role, name: session.name, characterId: myCharacterId() },
+          from: { clientId, role, name: session.name, characterId: myCharacterId(), playerCode: myPlayerCode() },
           to: envelope.to || 'all',
           type: envelope.type,
           payload: envelope.payload || {}
         };
-        if (SNAPSHOT_TYPES.includes(msg.type) && msg.to === 'all') snapshot[msg.type] = msg;
+        if (SNAPSHOT_TYPES.includes(msg.type) && msg.to === 'all') {
+          if (msg.type === 'timer:sync' && msg.payload && msg.payload.active === false) delete snapshot['timer:sync'];
+          else snapshot[msg.type] = msg;
+        } else if (msg.type === 'poll:close' && msg.to === 'all') {
+          delete snapshot['poll:open'];
+        } else if (msg.type === 'shop:close' && msg.to === 'all') {
+          delete snapshot['shop:open'];
+        }
         ch.postMessage(msg);
         return true;
       },
@@ -486,17 +585,36 @@
   function scheduleReconnect() {
     clearTimeout(reconnectTimer);
     if (manualClose || !session) return;
+    const limit = everConnected ? MAX_RECONNECT_ATTEMPTS : MAX_INITIAL_ATTEMPTS;
+    if (connectAttempts >= limit) {
+      manualClose = true;
+      if (session) {
+        session.auto = false;
+        writeJson(localStorage, KEYS.session, session);
+      }
+      const srv = session ? session.server : '';
+      setStatus(
+        'error',
+        `Impossibile raggiungere il server (${srv || 'WebSocket'}). Avvia "Avvia-Grimorio-Tavolo.bat" oppure usa la modalità Stesso Browser.`
+      );
+      return;
+    }
     setStatus('reconnecting');
     reconnectTimer = setTimeout(() => {
       if (!session || manualClose) return;
       openTransport();
     }, reconnectDelay);
-    reconnectDelay = Math.min(15000, Math.round(reconnectDelay * 1.8));
+    reconnectDelay = Math.min(8000, Math.round(reconnectDelay * 1.6));
   }
 
   function openTransport() {
     if (transport) { const old = transport; transport = null; old.close(); }
     const wantLocal = session.transport === 'local' || (session.transport === 'auto' && !session.server);
+    if (wantLocal && location.protocol === 'file:') {
+      manualClose = true;
+      setStatus('error', 'La modalità Stesso Browser non funziona da file://. Avvia "Avvia-Grimorio-Tavolo.bat" (server LAN) oppure usa Sync Offline.');
+      return;
+    }
     transport = wantLocal ? createLocalTransport() : createWsTransport(session.server);
     session.transport = wantLocal ? 'local' : 'ws';
     setStatus(status === 'reconnecting' ? 'reconnecting' : 'connecting');
@@ -514,6 +632,8 @@
     if (server) { try { localStorage.setItem(KEYS.server, server); } catch { /* ignore */ } }
     disconnect({ keepSession: false, silent: true });
     manualClose = false;
+    everConnected = false;
+    connectAttempts = 0;
     reconnectDelay = 1000;
     session = {
       room,
@@ -521,6 +641,7 @@
       transport: opts.transport || 'auto',
       name: String(opts.name || (isMaster() ? 'Dungeon Master' : 'Giocatore')).slice(0, 40),
       characterId: opts.characterId || null,
+      playerCode: !isMaster() ? (opts.playerCode || ((window.GrimorioIdentity && GrimorioIdentity.getPlayerCode) ? GrimorioIdentity.getPlayerCode() : null)) : null,
       auto: true
     };
     writeJson(localStorage, KEYS.session, session);
@@ -546,17 +667,25 @@
     const saved = readJson(localStorage, KEYS.session, null);
     if (!saved || !saved.auto || !isValidRoom(saved.room)) return false;
     if (transport && session && session.room === saved.room) return true;
+    // Upgrade stale saved localhost/LAN URLs to the currently verified local server endpoint
+    if (saved.transport !== 'local' && detectedServerInfo && detectedServerInfo.wsLocalUrl) {
+      saved.server = detectedServerInfo.wsLocalUrl;
+      writeJson(localStorage, KEYS.session, saved);
+    }
     session = saved;
     manualClose = false;
+    everConnected = false;
+    connectAttempts = 0;
     openTransport();
     return true;
   }
 
-  function updateIdentity({ name, characterId } = {}) {
+  function updateIdentity({ name, characterId, playerCode } = {}) {
     if (!session) return;
     let changed = false;
     if (name != null && name !== session.name) { session.name = String(name).slice(0, 40); changed = true; }
     if (characterId !== undefined && characterId !== session.characterId) { session.characterId = characterId; changed = true; }
+    if (playerCode !== undefined && playerCode !== session.playerCode) { session.playerCode = playerCode; changed = true; }
     if (changed) {
       writeJson(localStorage, KEYS.session, session);
       if (status === 'online') openTransport(); // re-hello with the new identity
@@ -640,6 +769,7 @@
     buildJoinUrl,
     getStatus: () => status,
     getError: () => lastError,
+    getConnectAttempts: () => connectAttempts,
     getSession: () => (session ? Object.assign({}, session) : null),
     getPeers: () => peers.slice(),
     getClientId: () => clientId,
@@ -647,6 +777,7 @@
     getFeed,
     pushFeed,
     clearFeed,
+    _onNativeWs,
     isConnected: () => status === 'online'
   };
 })();

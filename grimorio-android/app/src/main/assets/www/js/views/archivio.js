@@ -28,6 +28,7 @@
     if (!rootEl) return;
     document.title = 'Archivio Schede — Grimorio';
     const isAndroid = !!(window.AndroidBridge && typeof window.AndroidBridge.shareJson === 'function');
+    const isMaster = !(window.GrimorioIdentity && GrimorioIdentity.isPlayerContext());
     const classes = [...new Set(characters.map(c => c.className).filter(Boolean))].sort();
 
     rootEl.innerHTML = `
@@ -44,6 +45,12 @@
         </div>
 
         <div class="header-actions">
+          ${isMaster && window.GrimorioDemoCampaigns ? `
+            <button type="button" onclick="GrimorioViewArchivio.handleLoadDemoPack()" class="btn btn-secondary">
+              <span class="material-symbols-outlined">auto_stories</span>
+              <span>4 Campagne Prova</span>
+            </button>
+          ` : ''}
           <button type="button" onclick="GrimorioViewArchivio.handleImport()" class="btn btn-secondary">
             <span class="material-symbols-outlined">upload_file</span>
             <span>Importa</span>
@@ -155,12 +162,23 @@
           </div>
 
           <footer class="stack-xs card-footer-line">
+            ${!(window.GrimorioIdentity && GrimorioIdentity.isPlayerContext()) ? `
+              <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+                <span class="sheet-owner-pill${c.ownerCode ? '' : ' unassigned'}">${c.ownerCode ? `🔑 ${Grimorio.escapeHtml(c.ownerCode)}${c.ownerName ? ` · ${Grimorio.escapeHtml(c.ownerName)}` : ''}` : 'Non assegnata'}</span>
+                <span class="t-label-sm c-muted t-mono-sm">${Grimorio.escapeHtml(c.sheetUid || '')}</span>
+              </div>
+            ` : `
+              <div class="t-label-sm c-muted t-mono-sm">ID Scheda: ${Grimorio.escapeHtml(c.sheetUid || '')}</div>
+            `}
             <div class="t-body-sm c-muted">Aggiornata: ${Grimorio.formatRelativeDate(c.updatedAt)}</div>
             <div class="row-between">
-              <button type="button" onclick="GrimorioViewArchivio.openCharacter('${c.id}')" class="btn btn-primary btn-sm">
-                <span class="material-symbols-outlined" style="font-size:16px">open_in_new</span>
-                <span>Apri</span>
-              </button>
+              <div class="row-xs">
+                <button type="button" onclick="GrimorioViewArchivio.openCharacter('${c.id}')" class="btn btn-primary btn-sm">
+                  <span class="material-symbols-outlined" style="font-size:16px">open_in_new</span>
+                  <span>Apri</span>
+                </button>
+                ${!(window.GrimorioIdentity && GrimorioIdentity.isPlayerContext()) ? `<button type="button" onclick="GrimorioIdentity.openAssignOwnerModal('${c.id}', () => GrimorioViewArchivio.reload())" class="btn btn-secondary btn-sm">🔑 Tessera</button>` : ''}
+              </div>
               <div class="row-xs">
                 <button type="button" onclick="GrimorioViewArchivio.duplicateCharacter('${c.id}')" class="icon-btn-sm" title="Duplica" aria-label="Duplica"><span class="material-symbols-outlined">content_copy</span></button>
                 <button type="button" onclick="GrimorioViewArchivio.exportCharacter('${c.id}')" class="icon-btn-sm" title="Esporta JSON" aria-label="Esporta"><span class="material-symbols-outlined">download</span></button>
@@ -242,8 +260,15 @@
     await reload();
   }
 
+  async function handleLoadDemoPack() {
+    if (!window.GrimorioDemoCampaigns) return;
+    const res = await GrimorioDemoCampaigns.loadAllIntoMasterDb();
+    Grimorio.showToast('Campagne di Prova', `${res.campaigns} campagne · ${res.players} giocatori · ${res.characters} PG`, 'auto_stories', false);
+    await reload();
+  }
+
   window.GrimorioViewArchivio = {
-    mount, onSearch, onClassChange, onSortChange, openCharacter, handleCreateNew,
+    mount, reload, onSearch, onClassChange, onSortChange, openCharacter, handleCreateNew, handleLoadDemoPack,
     duplicateCharacter, exportCharacter, handleBackupDb, handleImport, askDelete, confirmDelete
   };
 })();

@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,11 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/demo-campaigns.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -26,11 +30,11 @@
     <main class="main-area">
       <div class="page-container">
         <header class="card card-elevated page-header">
-          <div>
+          <div style="min-width:0;">
             <div class="t-label-sm c-muted">GRIMORIO MASTER · CONSOLE TAVOLO CONDIVISO</div>
-            <h1 class="t-display-sm">Regia Live della Sessione</h1>
+            <h1 class="t-display-sm">Regia Live</h1>
           </div>
-          <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+          <div class="row-sm" style="flex-wrap:wrap;gap:8px;justify-content:flex-end;">
             <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openConnectModal()">
               <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">podcasts</span>
               <span>Stanza Live</span>
@@ -56,10 +60,34 @@
   </div>
 
   <script>
+    let deferredRegiaRender = false;
+    async function loadDemoCampaignsFromRegia() {
+      if (!window.GrimorioDemoCampaigns) return;
+      const res = await GrimorioDemoCampaigns.loadAllIntoMasterDb();
+      Grimorio.showToast('Campagne di Prova Caricate', `${res.campaigns} campagne · ${res.players} codici giocatore · ${res.characters} PG!`, 'auto_stories', false);
+      await renderRegia();
+    }
+
     async function initRegia() {
       await Grimorio.renderSidebar('regia', { allowedRoles: ['master'] });
       await renderRegia();
-      window.addEventListener('grimorio:live-update', () => renderRegia());
+      window.addEventListener('grimorio:live-update', (ev) => {
+        const topic = ev.detail && ev.detail.topic;
+        const active = document.activeElement;
+        const root = document.getElementById('regia-root');
+        const editingForm = active && root && root.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+        if (editingForm && (topic === 'vitals' || topic === 'presence' || topic === 'feed')) {
+          deferredRegiaRender = true;
+          return;
+        }
+        renderRegia();
+      });
+      document.addEventListener('focusout', () => {
+        if (deferredRegiaRender) {
+          deferredRegiaRender = false;
+          setTimeout(() => renderRegia(), 120);
+        }
+      });
     }
 
     function onRollKindChange() {
@@ -148,13 +176,19 @@
     async function renderRegia() {
       const root = document.getElementById('regia-root');
       if (!root) return;
-      const online = GrimorioRealtime.isConnected();
+      const st = GrimorioRealtime.getStatus();
+      const online = st === 'online';
+      const connecting = st === 'connecting' || st === 'reconnecting';
+      const rtErr = GrimorioRealtime.getError();
       const sess = GrimorioRealtime.getSession();
       const peers = GrimorioRealtime.getPeers();
       const playerPeers = peers.filter(p => p.role === 'player');
       const liveSt = GrimorioLive.getState();
       const vitalsList = Object.values(liveSt.liveVitals || {});
       const pendingRests = (liveSt.restRequests || []).filter(r => r.status === 'pending');
+      const signals = liveSt.signals || [];
+      const endTurns = liveSt.endTurnAlerts || [];
+      const allPartyChars = window.GrimorioDB ? await GrimorioDB.getAllCharacters() : [];
       const joinUrl = online ? GrimorioRealtime.buildJoinUrl() : '';
       const inviteCode = online ? GrimorioRealtime.encodeInviteCode() : '';
       const srvInfo = GrimorioRealtime.getServerInfo();
@@ -171,10 +205,18 @@
           <div class="live-grid-2">
             <div class="stack-sm">
               <div class="row-sm">
-                <span class="live-dot ${online ? 'online' : 'offline'}"></span>
-                <span class="t-label-sm c-muted">${online ? `STANZA ATTIVA · ${sess.transport === 'local' ? 'STESSO BROWSER' : 'WEBSOCKET'}` : 'NESSUNA STANZA ATTIVA'}</span>
+                <span class="live-dot ${online ? 'online' : connecting ? 'pending' : rtErr ? 'error' : 'offline'}"></span>
+                <span class="t-label-sm c-muted">${online ? `STANZA ATTIVA · ${sess.transport === 'local' ? 'STESSO BROWSER' : 'WEBSOCKET'}` : connecting ? 'CONNESSIONE AL SERVER IN CORSO...' : rtErr ? 'ERRORE CONNESSIONE' : 'NESSUNA STANZA ATTIVA'}</span>
               </div>
-              ${online && sess ? `
+              ${rtErr ? `<div class="sub-panel c-error t-body-sm" role="alert" style="border:1px solid var(--color-error);">${esc(rtErr)}</div>` : ''}
+              ${connecting && sess ? `
+                <div class="t-headline-md">Connessione a <code>${esc(sess.room)}</code>...</div>
+                <p class="t-body-sm c-muted">Indirizzo: <code>${esc(sess.server || 'Stesso browser')}</code></p>
+                <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Annulla</button>
+                  ${location.protocol !== 'file:' ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.quickHostRoom({ room: '${esc(sess.room)}', transport: 'local' })">Apri in Stesso Browser (senza server)</button>` : ''}
+                </div>
+              ` : online && sess ? `
                 <div class="t-display-sm c-primary t-mono-lg">${esc(sess.room)}</div>
                 <div class="invite-code-pill">
                   <span class="t-label-sm c-muted">CODICE INVITO RAPIDO${srvInfo && srvInfo.primaryLanIp ? ` · WIFI ${esc(srvInfo.primaryLanIp)}:${srvInfo.port}` : ''}</span>
@@ -221,6 +263,65 @@
           </div>
         </section>
 
+        <!-- Attività Live del Tavolo (v6) -->
+        <section class="card" style="padding:16px;">
+          <div class="row-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 class="t-title-md">Attività &amp; Strumenti Live del Tavolo</h2>
+              <div class="t-body-sm c-muted">Coinvolgi i giocatori in tempo reale con votazioni, botteghe SRD, clessidre, tesori e handout illustrati.</div>
+            </div>
+          </div>
+          <div class="row-wrap" style="gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openPollCreatorModal()">
+              <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">poll</span>
+              <span>Sondaggio Party</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openShopCreatorModal()">
+              <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">storefront</span>
+              <span>Apri Mercante</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openTimerModal()">
+              <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">hourglass_top</span>
+              <span>Clessidra Scena</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioCompendium.openTreasureGeneratorModal()">
+              <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">diamond</span>
+              <span>Genera Tesoro 5e</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openIllustratedHandoutModal()">
+              <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">image</span>
+              <span>Handout Illustrato</span>
+            </button>
+            <a href="dm-campagna.html#quests" class="btn btn-secondary btn-sm">
+              <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">assignment</span>
+              <span>Bacheca Missioni</span>
+            </a>
+          </div>
+        </section>
+
+        ${GrimorioLive.renderActiveActivitiesBlock()}
+
+        <!-- Segnali Tavolo & Fine Turno dai Giocatori -->
+        ${(endTurns.length || signals.length) ? `
+          <section class="stack-xs">
+            ${endTurns.map(et => `
+              <div class="signal-alert-card" role="status">
+                <div><strong>⏭ ${esc(et.charName)}</strong> ha concluso il proprio turno!</div>
+                <div class="row-xs">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.advanceTurnFromLive('${esc(et.id)}')">Avanza Turno</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.dismissEndTurn('${esc(et.id)}')">OK</button>
+                </div>
+              </div>
+            `).join('')}
+            ${signals.map(sg => `
+              <div class="signal-alert-card" role="status">
+                <div><strong>${esc(sg.label)}</strong> — <strong>${esc(sg.charName)}</strong>${sg.note ? `: ${esc(sg.note)}` : ''}</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.dismissSignal('${esc(sg.id)}')">Letto</button>
+              </div>
+            `).join('')}
+          </section>
+        ` : ''}
+
         <!-- Coda Richieste di Riposo (se presenti) -->
         ${pendingRests.length ? `
           <section class="card" style="padding:16px;border:1px solid var(--color-accent);">
@@ -249,7 +350,10 @@
               <h2 class="t-title-md">Giocatori Connessi &amp; Vitali Live (${playerPeers.length})</h2>
               <div class="t-body-sm c-muted">PF, CA, Concentrazione e Condizioni si aggiornano automaticamente dalle schede dei giocatori.</div>
             </div>
-            <a href="party.html" class="btn btn-secondary btn-sm">Apri Dashboard Party completa</a>
+            <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" ${online ? '' : 'disabled'} onclick="GrimorioLive.requestInitiativeAll()">🎲 Richiedi Iniziativa a Tutti</button>
+              <a href="party.html" class="btn btn-secondary btn-sm">Dashboard Party</a>
+            </div>
           </div>
           ${vitalsList.length || playerPeers.length ? `
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;">
@@ -276,12 +380,44 @@
                   <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-top:4px;">
                     ${v.clientId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="quickWhisperTo('${esc(v.clientId)}','${esc(v.name)}')">Sussurra</button>` : ''}
                     ${v.characterId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="quickSaveFor('${esc(v.characterId)}','${esc(v.name)}')">TS Rapido</button>` : ''}
+                    ${(v.clientId || v.characterId) ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.grantInspirationToPlayer({clientId:'${esc(v.clientId || '')}',characterId:'${esc(v.characterId || '')}',charName:'${esc(v.name)}'})" title="Concedi Ispirazione Eroica">✨ Ispirazione</button>` : ''}
+                    ${(v.clientId || v.characterId) ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openApplyEffectModal({clientId:'${esc(v.clientId || '')}',characterId:'${esc(v.characterId || '')}',charName:'${esc(v.name)}'})">⚡ Danno/Stato</button>` : ''}
                     ${v.characterId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestFullSheet('${esc(v.characterId)}')">Sync Scheda</button>` : ''}
                   </div>
                 </div>
               `).join('')}
             </div>
           ` : `<p class="t-body-sm c-muted">Nessun giocatore ancora collegato. Apri una stanza e condividi il codice o il QR con il party.</p>`}
+        </section>
+
+        <!-- Tessere Giocatore & Accesso Univoco Schede (PLR-XXXX) -->
+        <section class="card" style="padding:18px;">
+          <div class="row-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 class="t-title-md">🔑 Schede Univoche &amp; Codici Personali Giocatori (${allPartyChars.length})</h2>
+              <div class="t-body-sm c-muted">Assegna a ogni PG il Codice Personale del suo giocatore (<code>PLR-XXXX</code>): quando entra al tavolo riceverà <strong>solo le sue schede</strong>. Tu come Master hai sempre accesso a tutto.</div>
+            </div>
+            <div class="row-xs" style="flex-wrap:wrap;">
+              ${window.GrimorioDemoCampaigns ? `<button type="button" class="btn btn-secondary btn-sm" onclick="loadDemoCampaignsFromRegia()">Carica 4 Campagne Prova (15 PG)</button>` : ''}
+              <a href="archivio.html" class="btn btn-secondary btn-sm">Gestisci Archivio</a>
+            </div>
+          </div>
+          ${allPartyChars.length ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;">
+              ${allPartyChars.map(c => `
+                <div class="sub-panel row-between" style="gap:8px;">
+                  <div style="min-width:0;">
+                    <strong>${esc(c.name)}</strong> <span class="t-body-sm c-muted">Liv. ${c.level}</span>
+                    <div class="row-xs" style="margin-top:4px;flex-wrap:wrap;">
+                      <span class="sheet-owner-pill${c.ownerCode ? '' : ' unassigned'}">${c.ownerCode ? `🔑 ${esc(c.ownerCode)}${c.ownerName ? ` · ${esc(c.ownerName)}` : ''}` : 'Non assegnata'}</span>
+                      <span class="t-label-sm c-muted t-mono-sm">${esc(c.sheetUid || '')}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioIdentity.openAssignOwnerModal('${esc(c.id)}', () => renderRegia())">Tessera</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<p class="t-body-sm c-muted">Nessuna scheda nel database Master. Crea o importa i personaggi per assegnare i loro codici personali.</p>'}
         </section>
 
         <!-- Richieste di Tiro & Distribuzione Live -->
@@ -344,7 +480,10 @@
                   <div class="sub-panel stack-xs">
                     <div class="row-between">
                       <strong>${esc(req.title)}</strong>
-                      ${req.dc ? `<span class="badge">CD ${req.dc}${req.secretDc ? ' 🔒' : ''}</span>` : ''}
+                      <div class="row-xs">
+                        ${req.dc && req.results.length ? `<span class="badge">${req.results.filter(r => r.total >= req.dc).length}/${req.results.length} superati</span>` : ''}
+                        ${req.dc ? `<span class="badge">CD ${req.dc}${req.secretDc ? ' 🔒' : ''}</span>` : ''}
+                      </div>
                     </div>
                     ${req.results.length ? req.results.map(r => `
                       <div class="row-between t-body-sm">

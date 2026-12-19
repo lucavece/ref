@@ -693,6 +693,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 @view-transition {
   navigation: auto;
 }

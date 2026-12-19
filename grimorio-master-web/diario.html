@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,10 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -94,7 +97,7 @@
     }
 
     async function initPage() {
-      const [, activeChar] = await Promise.all([
+      const [, activeChar, syncedQuests] = await Promise.all([
         Grimorio.renderSidebar('diario', {
           onCharacterChange: (next) => {
             char = next;
@@ -103,8 +106,10 @@
             Grimorio.animateTabSwap(document.getElementById('diary-root'));
           }
         }),
-        GrimorioDB.getActiveCharacter()
+        GrimorioDB.getActiveCharacter(),
+        GrimorioDB.getPublicQuests ? GrimorioDB.getPublicQuests() : Promise.resolve([])
       ]);
+      window._publicQuestsCache = syncedQuests || [];
       char = activeChar;
       selectedEntryId = char?.journal?.[0]?.id || null;
       renderPage();
@@ -185,6 +190,8 @@
             </button>
           </article>
         </section>
+
+        ${window.GrimorioLive ? GrimorioLive.renderPublicQuestsCard(window._publicQuestsCache || []) : ''}
 
         <section aria-label="Filtri diario" class="card filter-bar">
           <div class="search-wrap">

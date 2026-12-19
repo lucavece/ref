@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grimorio-android-v6';
+const CACHE_NAME = 'grimorio-android-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './icons/icon.svg',
   './css/themes.css',
   './css/app.css',
+  './js/identity.js',
   './js/db.js',
   './js/roles.js',
   './js/vendor/qr-svg.js',
@@ -13,8 +14,11 @@ const CORE_ASSETS = [
   './js/dm.js',
   './js/realtime.js',
   './js/battlemap.js',
+  './js/compendium.js',
   './js/rules.js',
   './js/live.js',
+  './js/demo-campaigns.js',
+  './js/icons.js',
   './js/views/scheda.js',
   './js/views/incantesimi.js',
   './js/views/inventario.js',

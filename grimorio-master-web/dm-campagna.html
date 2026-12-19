@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,11 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/demo-campaigns.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -34,6 +38,14 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="invitePlayers()">
               <span class="material-symbols-outlined" style="font-size:18px">qr_code_2</span>
               <span>Invita Giocatori</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadDemoBundle()">
+              <span class="material-symbols-outlined" style="font-size:18px">auto_stories</span>
+              <span>Carica 4 Campagne Prova</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioCompendium.openTreasureGeneratorModal()">
+              <span class="material-symbols-outlined" style="font-size:18px">diamond</span>
+              <span>Tesoro 5e</span>
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="openNewCampaignModal()">+ Nuova Campagna</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.printPage('dm-sessione')">Stampa Riepilogo</button>
@@ -80,6 +92,36 @@
     async function selectCampaign(id) {
       await GrimorioDB.setActiveCampaignId(id);
       await loadAndRender();
+    }
+
+    async function loadDemoBundle() {
+      if (!window.GrimorioDemoCampaigns) return;
+      const res = await GrimorioDemoCampaigns.loadAllIntoMasterDb();
+      Grimorio.showToast('Campagne di Prova Caricate', `${res.campaigns} campagne · ${res.players} giocatori · ${res.characters} PG pronti!`, 'auto_stories', false);
+      await loadAndRender();
+    }
+
+    async function loadSingleDemoCampaign(campId) {
+      if (!window.GrimorioDemoCampaigns) return;
+      const res = await GrimorioDemoCampaigns.loadSingleCampaign(campId);
+      Grimorio.showToast('Campagna Caricata', `${res.campaign} (${res.characters} PG) attivata!`, 'castle', false);
+      await loadAndRender();
+    }
+
+    async function syncActiveCampaignToParty() {
+      if (!activeCamp || !window.GrimorioDemoCampaigns) return;
+      const campChars = await GrimorioDemoCampaigns.syncPartyToCampaign(activeCamp.id);
+      if (!campChars.length) {
+        Grimorio.showToast('Nessun PG collegato', 'Questa campagna non ha ancora personaggi collegati.', 'info', false);
+        return;
+      }
+      Grimorio.showToast('Party Aggiornato', `${campChars.length} PG di "${activeCamp.name}" attivi in Party Live!`, 'groups', false);
+      await loadAndRender();
+    }
+
+    async function openCharSheet(charId) {
+      await GrimorioDB.setActiveCharacterId(charId);
+      window.location.href = 'scheda.html';
     }
 
     function openNewCampaignModal() {
@@ -154,6 +196,61 @@
       await loadAndRender();
     }
 
+    // ---- Campaign Quest Board (v6) ----
+    async function addCampaignQuest(e) {
+      e.preventDefault();
+      if (!activeCamp) return;
+      const title = (document.getElementById('q-title')?.value || '').trim();
+      if (!title) return;
+      const rawObjs = (document.getElementById('q-objectives')?.value || '')
+        .split('\n').map(l => l.trim()).filter(Boolean)
+        .map(text => ({ text, done: false }));
+      activeCamp.quests = activeCamp.quests || [];
+      activeCamp.quests.unshift({
+        id: GrimorioDB.uid('qst'),
+        title,
+        giver: (document.getElementById('q-giver')?.value || '').trim(),
+        reward: (document.getElementById('q-reward')?.value || '').trim(),
+        status: document.getElementById('q-status')?.value || 'attiva',
+        summary: (document.getElementById('q-summary')?.value || '').trim(),
+        objectives: rawObjs,
+        dmSecretNote: (document.getElementById('q-secret')?.value || '').trim()
+      });
+      await GrimorioDB.saveDmRecord(activeCamp);
+      Grimorio.showToast('Missione Aggiunta', title, 'assignment', false);
+      await loadAndRender();
+    }
+
+    async function toggleQuestObjective(qId, objIdx) {
+      if (!activeCamp) return;
+      const q = (activeCamp.quests || []).find(x => x.id === qId);
+      if (!q || !q.objectives || !q.objectives[objIdx]) return;
+      q.objectives[objIdx].done = !q.objectives[objIdx].done;
+      await GrimorioDB.saveDmRecord(activeCamp);
+      await loadAndRender();
+    }
+
+    async function setQuestStatus(qId, status) {
+      if (!activeCamp) return;
+      const q = (activeCamp.quests || []).find(x => x.id === qId);
+      if (!q) return;
+      q.status = status;
+      await GrimorioDB.saveDmRecord(activeCamp);
+      await loadAndRender();
+    }
+
+    async function deleteCampaignQuest(qId) {
+      if (!activeCamp) return;
+      activeCamp.quests = (activeCamp.quests || []).filter(x => x.id !== qId);
+      await GrimorioDB.saveDmRecord(activeCamp);
+      await loadAndRender();
+    }
+
+    async function syncQuestsToPlayers() {
+      if (!activeCamp || !window.GrimorioLive) return;
+      await GrimorioLive.publishQuests(activeCamp.quests || []);
+    }
+
     async function invitePlayers() {
       if (!activeCamp) return;
       const pkt = await GrimorioSync.buildCampaignInvitePacket(activeCamp, activeCamp.dmName || 'Dungeon Master');
@@ -203,20 +300,64 @@
       const root = document.getElementById('dm-campaign-root');
       if (!activeCamp) return;
 
+      const campChars = allChars.filter(c => c.campaignId === activeCamp.id);
+      const demoSummaries = window.GrimorioDemoCampaigns ? GrimorioDemoCampaigns.getCampaignSummaries() : [];
+      const demoPlayers = window.GrimorioDemoCampaigns ? GrimorioDemoCampaigns.getPlayers() : [];
+
       root.innerHTML = `
         <div class="card row-between" style="padding:14px 18px;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
           <div class="row-sm" style="flex-wrap:wrap;gap:10px;align-items:center;">
-            <label for="camp-selector" class="t-label-sm c-muted">CAMPAGNA ATTIVA</label>
-            <select id="camp-selector" class="input-field" style="min-width:220px;" onchange="selectCampaign(this.value)">
+            <label for="camp-selector" class="t-label-sm c-muted">CAMPAGNA ATTIVA (${campaigns.length})</label>
+            <select id="camp-selector" class="input-field" style="min-width:220px;width:auto;" onchange="selectCampaign(this.value)">
               ${campaigns.map(c => `<option value="${Grimorio.escapeHtml(c.id)}" ${c.id === activeCamp.id ? 'selected' : ''}>${Grimorio.escapeHtml(c.name)}</option>`).join('')}
             </select>
           </div>
           <span class="t-body-sm c-muted">
-            PNG: <strong>${campCounts.npcs}</strong> · Incontri: <strong>${campCounts.encounters}</strong> · Note DM: <strong>${campCounts.notes}</strong>
+            PG: <strong>${campChars.length}</strong> · PNG: <strong>${campCounts.npcs}</strong> · Incontri: <strong>${campCounts.encounters}</strong> · Note DM: <strong>${campCounts.notes}</strong>
           </span>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+        <!-- Party della Campagna Attiva -->
+        <div class="card stack-sm" style="padding:18px;margin-bottom:16px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 class="t-title-md">Avventurieri in "${Grimorio.escapeHtml(activeCamp.name)}" (${campChars.length})</h2>
+              <p class="t-body-sm c-muted">Ogni giocatore vede solo le proprie schede collegate al suo Codice Personale (<code>PLR-XXXX</code>). Tu come Master hai pieno accesso a tutte le campagne.</p>
+            </div>
+            <div class="row-xs" style="flex-wrap:wrap;">
+              ${campChars.length ? `<button type="button" class="btn btn-primary btn-sm" onclick="syncActiveCampaignToParty()"><span class="material-symbols-outlined" style="font-size:16px">groups</span><span>Attiva Party Live</span></button>` : ''}
+              <a href="party.html" class="btn btn-secondary btn-sm">Vai a Party</a>
+            </div>
+          </div>
+          ${campChars.length ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;">
+              ${campChars.map(c => `
+                <div class="sub-panel stack-xs">
+                  <div class="row-between" style="gap:6px;">
+                    <strong class="t-title-md">${Grimorio.escapeHtml(c.name)}</strong>
+                    <span class="pill pill-sm pill-primary-soft t-mono-sm">Liv. ${c.level}</span>
+                  </div>
+                  <div class="t-body-sm c-muted">${Grimorio.escapeHtml([c.race, c.className + (c.subclass ? ` (${c.subclass})` : '')].filter(Boolean).join(' · '))}</div>
+                  <div class="row-xs" style="flex-wrap:wrap;">
+                    <span class="sheet-owner-pill${c.ownerCode ? '' : ' unassigned'}">${c.ownerCode ? `🔑 ${Grimorio.escapeHtml(c.ownerCode)}${c.ownerName ? ` · ${Grimorio.escapeHtml(c.ownerName)}` : ''}` : 'Non assegnata'}</span>
+                    <span class="t-label-sm c-muted t-mono-sm">${Grimorio.escapeHtml(c.sheetUid || '')}</span>
+                  </div>
+                  <div class="row-xs" style="margin-top:4px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openCharSheet('${Grimorio.escapeHtml(c.id)}')">Apri Scheda</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioIdentity.openAssignOwnerModal('${Grimorio.escapeHtml(c.id)}', () => loadAndRender())">🔑 Tessera</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="sub-panel row-between" style="flex-wrap:wrap;gap:10px;">
+              <span class="t-body-sm c-muted">Nessun PG ancora collegato a questa campagna. Carica il pacchetto delle 4 campagne di prova (5 giocatori · 15 PG) con un clic!</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadDemoBundle()">Carica 4 Campagne Prova</button>
+            </div>
+          `}
+        </div>
+
+        <div class="responsive-grid-2">
           <!-- Dettagli Campagna -->
           <div class="card stack-md" style="padding:18px;">
             <h2 class="t-title-md">Dettagli Campagna</h2>
@@ -275,13 +416,84 @@
           </form>
         </div>
 
+        <!-- Bacheca Missioni della Campagna (v6) -->
+        <section id="quests" class="card stack-md" style="padding:18px;margin-top:16px;">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 class="t-title-md">Bacheca Missioni della Campagna (${(activeCamp.quests || []).length})</h2>
+              <p class="t-body-sm c-muted">Gestisci missioni principali e obiettivi spuntabili. Le <strong>Note Segrete DM</strong> non vengono mai sincronizzate ai giocatori.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="syncQuestsToPlayers()">
+              <span class="material-symbols-outlined" style="font-size:16px">sync</span>
+              <span>Sincronizza ai Giocatori</span>
+            </button>
+          </div>
+
+          <form onsubmit="addCampaignQuest(event)" class="sub-panel stack-sm">
+            <div class="form-grid-3">
+              <input id="q-title" type="text" class="input-field" placeholder="Titolo Missione *" required />
+              <input id="q-giver" type="text" class="input-field" placeholder="Committente (es. Sindaco)" />
+              <input id="q-reward" type="text" class="input-field" placeholder="Ricompensa (es. 200 MO)" />
+            </div>
+            <div class="form-grid-2">
+              <textarea id="q-summary" rows="2" class="textarea-field" placeholder="Descrizione pubblica visibile ai giocatori..."></textarea>
+              <textarea id="q-objectives" rows="2" class="textarea-field" placeholder="Obiettivi (uno per riga)..."></textarea>
+            </div>
+            <div class="form-grid-2">
+              <input id="q-secret" type="text" class="input-field" placeholder="🔒 Nota Segreta DM (mai condivisa ai Player)" />
+              <div class="row-xs" style="justify-content:flex-end;">
+                <select id="q-status" class="input-field" style="width:auto;">
+                  <option value="attiva">Attiva</option>
+                  <option value="completata">Completata</option>
+                  <option value="fallita">Fallita</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">+ Aggiungi Missione</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="stack-sm">
+            ${(activeCamp.quests || []).map(q => `
+              <div class="sub-panel stack-xs">
+                <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+                  <div class="row-wrap" style="gap:6px;">
+                    <strong class="t-title-md">${Grimorio.escapeHtml(q.title)}</strong>
+                    ${q.giver ? `<span class="tag">${Grimorio.escapeHtml(q.giver)}</span>` : ''}
+                    ${q.reward ? `<span class="tag tag-primary-soft">${Grimorio.escapeHtml(q.reward)}</span>` : ''}
+                  </div>
+                  <div class="row-xs">
+                    <select class="input-field" style="width:auto;padding:4px 8px;" onchange="setQuestStatus('${Grimorio.escapeHtml(q.id)}', this.value)">
+                      <option value="attiva" ${q.status === 'attiva' ? 'selected' : ''}>Attiva</option>
+                      <option value="completata" ${q.status === 'completata' ? 'selected' : ''}>Completata</option>
+                      <option value="fallita" ${q.status === 'fallita' ? 'selected' : ''}>Fallita</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="deleteCampaignQuest('${Grimorio.escapeHtml(q.id)}')">Elimina</button>
+                  </div>
+                </div>
+                ${q.summary ? `<div class="t-body-sm c-surface">${Grimorio.escapeHtml(q.summary)}</div>` : ''}
+                ${(q.objectives || []).length ? `
+                  <div class="stack-xs">
+                    ${q.objectives.map((o, oi) => `
+                      <label class="row-xs t-body-sm" style="cursor:pointer;${o.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">
+                        <input type="checkbox" ${o.done ? 'checked' : ''} onchange="toggleQuestObjective('${Grimorio.escapeHtml(q.id)}', ${oi})" />
+                        <span>${Grimorio.escapeHtml(o.text)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                ${q.dmSecretNote ? `<div class="t-body-sm c-warning" style="padding:6px 8px;border-radius:6px;background:var(--color-surface-container);"><strong>🔒 Nota Segreta DM:</strong> ${Grimorio.escapeHtml(q.dmSecretNote)}</div>` : ''}
+              </div>
+            `).join('') || '<p class="t-body-sm c-muted">Nessuna missione registrata per questa campagna.</p>'}
+          </div>
+        </section>
+
         <!-- Registro Sessioni -->
         <div class="card stack-md" style="padding:18px;margin-top:16px;">
           <div class="row-between" style="flex-wrap:wrap;gap:8px;">
             <h2 class="t-title-md">Registro Sessioni (${(activeCamp.sessions || []).length})</h2>
             <input type="text" class="input-field" style="max-width:260px;" placeholder="Cerca sessione..." value="${Grimorio.escapeHtml(sessSearch)}" oninput="sessSearch=this.value;renderCampaignPage();" />
           </div>
-          <form onsubmit="addSessionLog(event)" style="display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:end;">
+          <form onsubmit="addSessionLog(event)" class="session-form-grid">
             <div>
               <label class="t-label-sm">Titolo sessione</label>
               <input id="sess-title" type="text" class="input-field" placeholder="es. Sessione 4 — La Cripta" required />
@@ -320,7 +532,43 @@
               ` : ''}
             `;
           })()}
-        </div>
+        <!-- Biblioteca Campagne di Prova (4 Campagne · 5 Giocatori · 15 PG) -->
+        ${demoSummaries.length ? `
+          <div class="card stack-md" style="padding:18px;margin-top:16px;">
+            <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+              <div>
+                <h2 class="t-title-md">Biblioteca Campagne di Prova (4 Campagne · 5 Giocatori · 15 PG)</h2>
+                <p class="t-body-sm c-muted">Salvate e sempre pronte per il Master (anche nei file JSON in <code>backups/</code>). Ogni codice giocatore ha 3 personaggi sparsi tra le 4 campagne.</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadDemoBundle()">Carica Tutte e 4 nel DB Master</button>
+            </div>
+            <div class="row-wrap" style="gap:6px;">
+              ${demoPlayers.map(p => `<span class="sheet-owner-pill">🔑 ${Grimorio.escapeHtml(p.code)} · ${Grimorio.escapeHtml(p.name)} (3 PG)</span>`).join('')}
+            </div>
+            <div class="responsive-grid-2">
+              ${demoSummaries.map(dc => {
+                const alreadyInDb = campaigns.some(x => x.id === dc.id);
+                return `
+                  <div class="sub-panel stack-xs">
+                    <div class="row-between" style="gap:8px;">
+                      <strong class="t-title-md">${Grimorio.escapeHtml(dc.name)}</strong>
+                      <span class="pill pill-sm ${alreadyInDb ? 'pill-success' : 'pill-neutral'} t-label-sm">${alreadyInDb ? 'In DB' : `Liv. ${dc.level}`}</span>
+                    </div>
+                    <p class="t-body-sm c-muted">${Grimorio.escapeHtml(dc.description)}</p>
+                    <div class="row-wrap" style="gap:4px;">
+                      ${dc.characters.map(ch => `<span class="badge">${Grimorio.escapeHtml(ch.name.split(' ')[0])} (${Grimorio.escapeHtml(ch.ownerCode)})</span>`).join('')}
+                    </div>
+                    <div class="row-xs" style="margin-top:4px;">
+                      ${alreadyInDb
+                        ? `<button type="button" class="btn btn-primary btn-sm" onclick="selectCampaign('${Grimorio.escapeHtml(dc.id)}')">Apri Campagna</button>`
+                        : `<button type="button" class="btn btn-secondary btn-sm" onclick="loadSingleDemoCampaign('${Grimorio.escapeHtml(dc.id)}')">Carica Campagna</button>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
       `;
     }
 

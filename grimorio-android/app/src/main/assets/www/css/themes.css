@@ -200,6 +200,9 @@
   --leather-bottom: #0C0604;
   --leather-panel: #110906;
   --leather-select-bg: #22150E;
+  --leather-hover: rgba(224, 172, 84, 0.16);
+  --leather-text: #F5E6C8;
+  --leather-muted: #C4AC89;
   --leather-border: #785B2E;
 
   --btn-primary-top: #DFA44B;

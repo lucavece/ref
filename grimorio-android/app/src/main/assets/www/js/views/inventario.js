@@ -52,9 +52,13 @@
           </div>
         </div>
         <div class="header-actions">
-          <button type="button" onclick="GrimorioViewInventario.openItemModal()" class="btn btn-primary">
+          <button type="button" onclick="GrimorioViewInventario.openCompendium()" class="btn btn-primary">
+            <span class="material-symbols-outlined">menu_book</span>
+            <span>Compendio 5e</span>
+          </button>
+          <button type="button" onclick="GrimorioViewInventario.openItemModal()" class="btn btn-secondary">
             <span class="material-symbols-outlined">add</span>
-            <span>Nuovo Oggetto</span>
+            <span>Custom</span>
           </button>
           <button type="button" onclick="GrimorioViewInventario.openCoinsModal()" class="btn btn-secondary">
             <span class="material-symbols-outlined">monetization_on</span>
@@ -451,8 +455,22 @@
     document.getElementById('it-desc').value = p.desc;
   }
 
+  function openCompendium() {
+    if (!char || !window.GrimorioCompendium) return;
+    GrimorioCompendium.openItemPickerModal(char, async (itemObj) => {
+      const stackable = (itemObj.category === 'consumabile' || itemObj.category === 'zaino')
+        ? char.inventory.find(x => x.name.toLowerCase() === itemObj.name.toLowerCase())
+        : null;
+      if (stackable) stackable.qty = (parseInt(stackable.qty, 10) || 1) + 1;
+      else char.inventory.unshift(itemObj);
+      selectedItemId = stackable ? stackable.id : itemObj.id;
+      await persist();
+      render();
+    });
+  }
+
   window.GrimorioViewInventario = {
     mount, selectItem, onSearch, setFilter, addGold, openCoinsModal,
-    openItemModal, applyPreset, deleteItem, adjustQty, toggleEquip, toggleAttune, useConsumable
+    openItemModal, openCompendium, applyPreset, deleteItem, adjustQty, toggleEquip, toggleAttune, useConsumable
   };
 })();

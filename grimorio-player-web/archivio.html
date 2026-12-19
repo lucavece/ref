@@ -10,14 +10,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
   <script src="../grimorio-core/js/sync.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -120,8 +123,9 @@
         Grimorio.renderSidebar('archivio', { onCharacterChange: () => loadArchive() })
       ]);
 
+      const myCode = window.GrimorioIdentity ? GrimorioIdentity.getPlayerCode() : '';
       document.getElementById('db-count-badge').textContent =
-        `${characters.length} ${characters.length === 1 ? 'scheda' : 'schede'} in DB`;
+        `${characters.length} ${characters.length === 1 ? 'scheda personale' : 'schede personali'}${myCode ? ` · ${myCode}` : ''}`;
       document.getElementById('backup-db-btn').disabled = characters.length === 0;
       document.getElementById('backup-db-btn').style.opacity = characters.length === 0 ? '0.5' : '';
       document.getElementById('print-archive-btn').disabled = characters.length === 0;
@@ -185,17 +189,17 @@
           <article class="card card-elevated card-between${isAct ? ' card-active-turn' : ''}" style="gap:16px;">
             <div class="stack-md">
               <header class="row-start-between">
-                <div class="row-md" style="min-width:0;">
-                  <img src="${Grimorio.characterPortraitSrc(c)}" alt="${Grimorio.escapeHtml(c.name)}" class="portrait">
-                  <div style="min-width:0;">
-                    <div class="row-wrap">
-                      <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(c.name)}</h2>
+                <div class="row-sm" style="min-width:0;flex:1;">
+                  <img src="${Grimorio.characterPortraitSrc(c)}" alt="${Grimorio.escapeHtml(c.name)}" class="portrait portrait-sm">
+                  <div style="min-width:0;flex:1;">
+                    <div class="row-wrap" style="gap:6px;">
+                      <h2 class="t-title-lg c-surface" style="overflow-wrap:anywhere;">${Grimorio.escapeHtml(c.name)}</h2>
                       ${isAct ? '<span class="pill pill-sm pill-primary t-label-sm">Attivo</span>' : ''}
                     </div>
                     <p class="t-body-sm c-muted">${Grimorio.escapeHtml(subtitle)}</p>
                   </div>
                 </div>
-                <span class="pill pill-sm pill-primary-soft t-mono-sm">Liv. ${c.level}</span>
+                <span class="pill pill-sm pill-primary-soft t-mono-sm" style="flex-shrink:0;">Liv. ${c.level}</span>
               </header>
 
               <div class="sub-panel stack-xs">
@@ -229,6 +233,10 @@
             </div>
 
             <footer class="stack-sm card-footer-line">
+              <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+                <span class="sheet-owner-pill">🔑 ${Grimorio.escapeHtml(c.ownerCode || '')}</span>
+                <span class="t-label-sm c-muted t-mono-sm">${Grimorio.escapeHtml(c.sheetUid || '')}</span>
+              </div>
               <div class="t-body-sm c-muted">Aggiornata: ${Grimorio.formatRelativeDate(c.updatedAt)}</div>
               <div class="row-between">
                 <button type="button" onclick="openCharacter('${c.id}')" class="btn btn-primary btn-sm">

@@ -1,0 +1,1049 @@
+{
+  "format": "grimorio-database",
+  "version": 2,
+  "exportedAt": "2026-12-18T19:00:00.000Z",
+  "activeCampaignId": "camp_sabbie_impero",
+  "activeCharacterId": "pg_marc_kaelen",
+  "characters": [
+    {
+      "id": "pg_marc_kaelen",
+      "sheetUid": "SH-MR03-KAEL",
+      "ownerCode": "PLR-MARC",
+      "ownerName": "Marco",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Kaelen Fendivento",
+      "race": "Mezzorco",
+      "className": "Barbaro",
+      "subclass": "Cammino del Totem",
+      "level": 7,
+      "background": "Forestiero",
+      "alignment": "Caotico Buono",
+      "xp": 23000,
+      "xpNext": 34000,
+      "hitDice": "7d12",
+      "hitDiceRemaining": 7,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 85,
+        "maxHp": 85,
+        "tempHp": 0,
+        "ac": 16,
+        "acNote": "Difesa Senza Armatura (10+DES+COS)",
+        "speed": "12 m",
+        "initBonus": 2
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 20,
+        "des": 14,
+        "cos": 18,
+        "int": 8,
+        "sag": 12,
+        "car": 10
+      },
+      "saveProfs": {
+        "for": true,
+        "des": false,
+        "cos": true,
+        "int": false,
+        "sag": false,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "atletica": 1,
+        "intimidire": 1,
+        "percezione": 1,
+        "sopravvivenza": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_ka1",
+          "name": "Ascia Bipenne Solare +1",
+          "type": "azione",
+          "attackBonus": "+9",
+          "damageFormula": "1d12+6",
+          "range": "1,5 m",
+          "description": "+2 danni in Ira (1d12+8). Critico Brutale +1d12."
+        },
+        {
+          "id": "a_ka2",
+          "name": "Ira del Totem dell'Orso",
+          "type": "bonus",
+          "attackBonus": "",
+          "damageFormula": "Resist. tutti tranne Psichico",
+          "range": "Personale",
+          "description": "4/riposo lungo."
+        }
+      ],
+      "spellcasting": {
+        "ability": "int",
+        "slots": {}
+      },
+      "spells": [],
+      "features": [
+        {
+          "id": "f_ka1",
+          "name": "Attacco Irruento",
+          "source": "Barbaro 2",
+          "description": "Vantaggio ai propri attacchi in mischia."
+        },
+        {
+          "id": "f_ka2",
+          "name": "Istinto Ferale",
+          "source": "Barbaro 7",
+          "description": "Vantaggio ai tiri di iniziativa."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_ka1",
+          "name": "Ascia Bipenne Solare +1",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 3.5,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Incisa con glifi del deserto"
+        },
+        {
+          "id": "i_ka2",
+          "name": "Otre dell'Acqua Infinita",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Vitale tra le dune"
+        }
+      ],
+      "coins": {
+        "mr": 10,
+        "ma": 20,
+        "mo": 340
+      },
+      "journal": [
+        {
+          "id": "j_pg_marc_kaelen_1",
+          "title": "Oasi di Al-Qamar",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "I nomadi ci hanno indicato la piramide sommersa dopo aver sconfitto i predoni scorpionidi.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Raggiungere la Grande Sfinge prima della tempesta di sabbia",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_marc_kaelen_priv",
+          "title": "Segreto personale di Kaelen Fendivento",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Il tatuaggio sul braccio brucia ogni volta che ci avviciniamo alla tomba del Faraone.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_luca_bram",
+      "sheetUid": "SH-LC02-BRAM",
+      "ownerCode": "PLR-LUCA",
+      "ownerName": "Luca",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Bram Pietrafonda",
+      "race": "Nano delle Colline",
+      "className": "Druido",
+      "subclass": "Circolo della Terra",
+      "level": 7,
+      "background": "Eremita",
+      "alignment": "Neutrale",
+      "xp": 23000,
+      "xpNext": 34000,
+      "hitDice": "7d8",
+      "hitDiceRemaining": 7,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 62,
+        "maxHp": 62,
+        "tempHp": 0,
+        "ac": 16,
+        "acNote": "Armatura di Pelle + Scudo di Legno",
+        "speed": "7,5 m",
+        "initBonus": 1
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 12,
+        "des": 12,
+        "cos": 16,
+        "int": 12,
+        "sag": 18,
+        "car": 10
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": true,
+        "sag": true,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "natura": 1,
+        "sopravvivenza": 1,
+        "percezione": 1,
+        "medicina": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_br1",
+          "name": "Randello Incantato",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "1d8+4",
+          "range": "1,5 m",
+          "description": "Usa Saggezza per TxC e danni."
+        },
+        {
+          "id": "a_br2",
+          "name": "Invocare il Fulmine",
+          "type": "azione",
+          "attackBonus": "CD 15 DES",
+          "damageFormula": "3d10",
+          "range": "36 m",
+          "description": "Slot 3° liv. — Concentrazione."
+        },
+        {
+          "id": "a_br3",
+          "name": "Forma Selvatica",
+          "type": "azione",
+          "attackBonus": "",
+          "damageFormula": "Bestia GS ≤ 1/2",
+          "range": "Personale",
+          "description": "2/riposo breve."
+        }
+      ],
+      "spellcasting": {
+        "ability": "sag",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true,
+            true
+          ],
+          "4": [
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_br1",
+          "name": "Randello Incantato",
+          "level": 0,
+          "school": "Trasmutazione",
+          "castingTime": "1 azione bonus",
+          "range": "Contatto",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Bastone 1d8+SAG."
+        },
+        {
+          "id": "sp_br2",
+          "name": "Intralciare",
+          "level": 1,
+          "school": "Evocazione",
+          "castingTime": "1 azione",
+          "range": "27 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Trattiene nemici in un quadrato di 6 m."
+        },
+        {
+          "id": "sp_br3",
+          "name": "Pelle Coriacea",
+          "level": 2,
+          "school": "Trasmutazione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "CA minima 16."
+        },
+        {
+          "id": "sp_br4",
+          "name": "Invocare il Fulmine",
+          "level": 3,
+          "school": "Evocazione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "10 minuti",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "3d10 fulmine ogni turno."
+        },
+        {
+          "id": "sp_br5",
+          "name": "Metamorfosi",
+          "level": 4,
+          "school": "Trasmutazione",
+          "castingTime": "1 azione",
+          "range": "18 m",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Trasforma una creatura in bestia."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_br1",
+          "name": "Recupero Naturale",
+          "source": "Terra 2",
+          "description": "Recupera fino a 4 livelli di slot a riposo breve."
+        },
+        {
+          "id": "f_br2",
+          "name": "Incantesimi del Deserto",
+          "source": "Terra 7",
+          "description": "Sfocatura, Silenzio, Creare Cibo e Acqua, Protezione dall'Energia sempre preparati."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_br1",
+          "name": "Bastone di Cedro del Deserto",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 2,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Focus druidico"
+        },
+        {
+          "id": "i_br2",
+          "name": "Borsa Erboristica",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 1.5,
+          "equipped": false,
+          "attuned": false,
+          "notes": "Scorta di radici curative"
+        }
+      ],
+      "coins": {
+        "mr": 15,
+        "ma": 50,
+        "mo": 270
+      },
+      "journal": [
+        {
+          "id": "j_pg_luca_bram_1",
+          "title": "Sorgenti Sotterranee",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Sotto le rovine scorre ancora il fiume antico, deviato artificialmente secoli fa.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Riaprire le chiuse idrauliche del tempio sepolto",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_luca_bram_priv",
+          "title": "Segreto personale di Bram Pietrafonda",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Un seme cristallino nel mio zaino pulsa verso il cuore della piramide.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_elen_zara",
+      "sheetUid": "SH-EL02-ZARA",
+      "ownerCode": "PLR-ELEN",
+      "ownerName": "Elena",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Zara Sabbiaoro",
+      "race": "Mezzelfa",
+      "className": "Barda",
+      "subclass": "Collegio della Sapienza",
+      "level": 7,
+      "background": "Intrattenitore",
+      "alignment": "Caotico Buono",
+      "xp": 23000,
+      "xpNext": 34000,
+      "hitDice": "7d8",
+      "hitDiceRemaining": 7,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 51,
+        "maxHp": 51,
+        "tempHp": 0,
+        "ac": 15,
+        "acNote": "Cuoio Borchiato + DES",
+        "speed": "9 m",
+        "initBonus": 4
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 8,
+        "des": 16,
+        "cos": 14,
+        "int": 14,
+        "sag": 12,
+        "car": 18
+      },
+      "saveProfs": {
+        "for": false,
+        "des": true,
+        "cos": false,
+        "int": false,
+        "sag": false,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "persuasione": 2,
+        "intrattenere": 2,
+        "inganno": 1,
+        "storia": 1,
+        "arcano": 1,
+        "percezione": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_za1",
+          "name": "Beffa Crudele",
+          "type": "azione",
+          "attackBonus": "CD 15 SAG",
+          "damageFormula": "2d4",
+          "range": "18 m",
+          "description": "Psichico + svantaggio al prossimo attacco."
+        },
+        {
+          "id": "a_za2",
+          "name": "Ispirazione Bardica (d8)",
+          "type": "bonus",
+          "attackBonus": "",
+          "damageFormula": "+1d8",
+          "range": "18 m",
+          "description": "4/riposo breve (Fonte d'Ispirazione)."
+        },
+        {
+          "id": "a_za3",
+          "name": "Parole Taglienti",
+          "type": "reazione",
+          "attackBonus": "",
+          "damageFormula": "-1d8",
+          "range": "18 m",
+          "description": "Sottrae 1d8 a un tiro nemico."
+        }
+      ],
+      "spellcasting": {
+        "ability": "car",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true,
+            true
+          ],
+          "4": [
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_za1",
+          "name": "Beffa Crudele",
+          "level": 0,
+          "school": "Ammaliamento",
+          "castingTime": "1 azione",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "2d4 psichici + svantaggio."
+        },
+        {
+          "id": "sp_za2",
+          "name": "Parola Guaritrice",
+          "level": 1,
+          "school": "Invocazione",
+          "castingTime": "1 azione bonus",
+          "range": "18 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "1d4+4 PF."
+        },
+        {
+          "id": "sp_za3",
+          "name": "Invisibilità",
+          "level": 2,
+          "school": "Illusione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Rende invisibile un alleato."
+        },
+        {
+          "id": "sp_za4",
+          "name": "Trama Ipnotica",
+          "level": 3,
+          "school": "Illusione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "Affascina e incapacita in cubo 9 m."
+        },
+        {
+          "id": "sp_za5",
+          "name": "Porta Dimensionale",
+          "level": 4,
+          "school": "Evocazione",
+          "castingTime": "1 azione",
+          "range": "150 m",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Teletrasporta te e 1 alleato."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_za1",
+          "name": "Segreti Magici Aggiuntivi",
+          "source": "Sapienza 6",
+          "description": "Controincantesimo e Palla di Fuoco appresi."
+        },
+        {
+          "id": "f_za2",
+          "name": "Factotum",
+          "source": "Bardo 2",
+          "description": "+1 a tutte le prove di caratteristica non competenti."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_za1",
+          "name": "Liuto d'Oro Intarsiato",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Focus bardico"
+        },
+        {
+          "id": "i_za2",
+          "name": "Stocco Cerimoniale",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "+6 TxC, 1d8+3"
+        }
+      ],
+      "coins": {
+        "mr": 18,
+        "ma": 60,
+        "mo": 390
+      },
+      "journal": [
+        {
+          "id": "j_pg_elen_zara_1",
+          "title": "Leggende della Dinastia del Sole",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Le canzoni del bazar rivelano che la Corona Solare è divisa in tre frammenti.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Tradurre il canto funerario sulla Stele del Vento",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_elen_zara_priv",
+          "title": "Segreto personale di Zara Sabbiaoro",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Il Visir di Qadira mi ha promesso l'amnistia se gli consegno la mappa della Sala degli Specchi.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_dave_ronan",
+      "sheetUid": "SH-DV03-RONA",
+      "ownerCode": "PLR-DAVE",
+      "ownerName": "Davide",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Ronan Solcadune",
+      "race": "Dragonide (Ottone)",
+      "className": "Paladino",
+      "subclass": "Giuramento degli Antichi",
+      "level": 7,
+      "background": "Eroe Popolare",
+      "alignment": "Neutrale Buono",
+      "xp": 23000,
+      "xpNext": 34000,
+      "hitDice": "7d10",
+      "hitDiceRemaining": 7,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 68,
+        "maxHp": 68,
+        "tempHp": 0,
+        "ac": 20,
+        "acNote": "Corazza a Piastre + Scudo",
+        "speed": "9 m",
+        "initBonus": 0
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 18,
+        "des": 10,
+        "cos": 16,
+        "int": 10,
+        "sag": 12,
+        "car": 16
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": false,
+        "sag": true,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "atletica": 1,
+        "persuasione": 1,
+        "sopravvivenza": 1,
+        "natura": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_ro1",
+          "name": "Scimitarra Solare +1",
+          "type": "azione",
+          "attackBonus": "+8",
+          "damageFormula": "1d6+5",
+          "range": "1,5 m",
+          "description": "2 attacchi. Emette luce soffusa."
+        },
+        {
+          "id": "a_ro2",
+          "name": "Soffio di Fuoco (Dragonide)",
+          "type": "azione",
+          "attackBonus": "CD 14 DES",
+          "damageFormula": "3d6",
+          "range": "Linea 9 m",
+          "description": "1/riposo breve."
+        },
+        {
+          "id": "a_ro3",
+          "name": "Punizione Divina (Slot 2°)",
+          "type": "azione",
+          "attackBonus": "On hit",
+          "damageFormula": "+3d8",
+          "range": "1,5 m",
+          "description": "Radioso."
+        }
+      ],
+      "spellcasting": {
+        "ability": "car",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_ro1",
+          "name": "Benedizione",
+          "level": 1,
+          "school": "Ammaliamento",
+          "castingTime": "1 azione",
+          "range": "9 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+1d4 a tiri per colpire e TS."
+        },
+        {
+          "id": "sp_ro2",
+          "name": "Passo Velato",
+          "level": 2,
+          "school": "Evocazione",
+          "castingTime": "1 azione bonus",
+          "range": "Personale",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Teletrasporto 9 m."
+        },
+        {
+          "id": "sp_ro3",
+          "name": "Raggio Lunare",
+          "level": 2,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "1 minuto",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "2d10 radiosi in cilindro."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_ro1",
+          "name": "Aura di Protezione (+3)",
+          "source": "Paladino 6",
+          "description": "Alleati entro 3 m aggiungono +3 a tutti i Tiri Salvezza."
+        },
+        {
+          "id": "f_ro2",
+          "name": "Aura di Interdizione",
+          "source": "Antichi 7",
+          "description": "Alleati entro 3 m hanno resistenza ai danni da incantesimi!"
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_ro1",
+          "name": "Scimitarra Solare +1",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1.5,
+          "equipped": true,
+          "attuned": true,
+          "notes": "Lama d'ottone incantato"
+        },
+        {
+          "id": "i_ro2",
+          "name": "Corazza a Piastre del Deserto",
+          "category": "Armatura",
+          "qty": 1,
+          "weight": 28,
+          "equipped": true,
+          "attuned": false,
+          "notes": "CA 18, resistente al calore"
+        }
+      ],
+      "coins": {
+        "mr": 5,
+        "ma": 30,
+        "mo": 315
+      },
+      "journal": [
+        {
+          "id": "j_pg_dave_ronan_1",
+          "title": "Giuramento dell'Oasi",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Abbiamo giurato di proteggere i carovanieri dai costrutti d'ossidiana risvegliati.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Trovare il sigillo che disattiva i guardiani di pietra",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_dave_ronan_priv",
+          "title": "Segreto personale di Ronan Solcadune",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Temo che la mummia del Faraone riconosca il mio lignaggio draconico.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    }
+  ],
+  "party": {
+    "id": "default",
+    "memberIds": [
+      "pg_marc_kaelen",
+      "pg_luca_bram",
+      "pg_elen_zara",
+      "pg_dave_ronan"
+    ],
+    "marchOrder": "Kaelen → Bram → Zara → Ronan",
+    "commonGold": 300,
+    "watches": [
+      {
+        "slot": "1° Turno",
+        "guard": "Kaelen Fendivento"
+      },
+      {
+        "slot": "2° Turno",
+        "guard": "Bram Pietrafonda"
+      },
+      {
+        "slot": "3° Turno",
+        "guard": "Zara Sabbiaoro"
+      },
+      {
+        "slot": "4° Turno",
+        "guard": "Ronan Solcadune"
+      }
+    ],
+    "sharedLoot": []
+  },
+  "dm": [
+    {
+      "id": "camp_sabbie_impero",
+      "type": "campaign",
+      "name": "Sabbie dell'Impero Perduto",
+      "dmName": "Dungeon Master",
+      "description": "Avventura esotica di livello 7 tra oasi, carovane e piramidi sepolte. Un antico faraone immortale risveglia i suoi costrutti d'oro per reclamare i tre frammenti della Corona Solare.",
+      "memberIds": [
+        "pg_marc_kaelen",
+        "pg_luca_bram",
+        "pg_elen_zara",
+        "pg_dave_ronan"
+      ],
+      "sessions": [
+        {
+          "id": "s_c3_1",
+          "title": "Sessione 1 — Il Bazar di Qadira",
+          "date": "2026-11-20",
+          "summary": "Zara decifra il primo indizio sulla Stele del Vento; Kaelen sventa un agguato di assassini del deserto."
+        },
+        {
+          "id": "s_c3_2",
+          "title": "Sessione 2 — L'Oasi di Al-Qamar",
+          "date": "2026-12-04",
+          "summary": "Bram individua le falde sotterranee e Ronan stringe alleanza con i nomadi del Clan del Falco."
+        },
+        {
+          "id": "s_c3_3",
+          "title": "Sessione 3 — La Porta della Sfinge",
+          "date": "2026-12-17",
+          "summary": "Il party supera l'enigma delle ombre e scende nella prima anticamera sepolta."
+        }
+      ],
+      "createdAt": "2026-11-10T18:00:00.000Z"
+    },
+    {
+      "id": "npc_c3_1",
+      "type": "npc",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Visir Tariq Al-Mansur",
+      "role": "Consigliere di Qadira",
+      "location": "Palazzo d'Ocra",
+      "attitude": "Neutrale",
+      "description": "Diplomatico astuto con una rete di spie in tutto il deserto.",
+      "secret": "Finanzia segretamente i predoni per rallentare spedizioni rivali."
+    },
+    {
+      "id": "npc_c3_2",
+      "type": "npc",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Shaykha Amira",
+      "role": "Guida del Clan del Falco",
+      "location": "Oasi di Al-Qamar",
+      "attitude": "Alleato",
+      "description": "Esploratrice leggendaria che conosce ogni tempesta delle dune.",
+      "secret": "Possiede la chiave d'oro del tempio idraulico."
+    },
+    {
+      "id": "enc_c3_1",
+      "type": "encounter",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Guardiani della Sala degli Specchi",
+      "difficultyLabel": "Difficile",
+      "baseXp": 4700,
+      "adjustedXp": 9400,
+      "createdAt": "2026-12-18T19:00:00.000Z",
+      "monsters": [
+        {
+          "monsterId": "srd_golem_argilla",
+          "name": "Guardiano d'Ossidiana",
+          "qty": 1,
+          "cr": "7",
+          "xp": 2900,
+          "ac": 16,
+          "hp": 120
+        },
+        {
+          "monsterId": "srd_mummia",
+          "name": "Mummia Custode",
+          "qty": 2,
+          "cr": "3",
+          "xp": 700,
+          "ac": 11,
+          "hp": 58
+        }
+      ]
+    },
+    {
+      "id": "dmn_c3_1",
+      "type": "dmNote",
+      "campaignId": "camp_sabbie_impero",
+      "title": "SEGRETO — Enigma degli Specchi",
+      "category": "luogo",
+      "tags": "enigma, piramide",
+      "status": "open",
+      "content": "Ruotare i tre specchi verso est (alba) disattiva i guardiani senza combattere.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "dmn_c3_2",
+      "type": "dmNote",
+      "campaignId": "camp_sabbie_impero",
+      "title": "Spedizione Rivale",
+      "category": "fazione",
+      "tags": "rivali, deserto",
+      "status": "open",
+      "content": "La Compagnia dello Scarabeo arriverà alla Sfinge 12 ore dopo il party.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "tbl_c3_1",
+      "type": "randomTable",
+      "campaignId": "camp_sabbie_impero",
+      "name": "Incontri tra le Dune (d6)",
+      "die": "1d6",
+      "entries": [
+        "Tempesta di sabbia (3 ore)",
+        "Miraggio di una città d'oro",
+        "Carovana di mercanti di spezie",
+        "Rovine affioranti dopo il vento",
+        "Scorpioni giganti sotto la sabbia",
+        "Obelisco con glifo magico"
+      ]
+    }
+  ]
+}

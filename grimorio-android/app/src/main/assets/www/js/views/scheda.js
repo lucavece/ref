@@ -374,6 +374,7 @@
             </div>
             <div id="android-tab-panel-host">${renderActiveTab()}</div>
           </div>
+          ${Grimorio.renderClassResourcesCard ? Grimorio.renderClassResourcesCard(char) : ''}
         </div>
       </div>
 
@@ -404,6 +405,9 @@
         </section>
       `}
     `;
+    if (Grimorio.bindClassResourcesCard) {
+      Grimorio.bindClassResourcesCard(rootEl, char, (updated) => { char = updated; render(); });
+    }
     bindStickyAndSwipe();
   }
 
@@ -428,7 +432,6 @@
         </div>
       </div>
     `;
-    bindStickyAndSwipe();
   }
 
   function renderActiveTab() {
@@ -568,7 +571,6 @@
         ` : '<div class="card empty-state"><p class="t-body-md">Nessun privilegio ancora inserito.</p></div>'}
       </div>
     `;
-    bindStickyAndSwipe();
   }
 
   function buildActionsHtml() {

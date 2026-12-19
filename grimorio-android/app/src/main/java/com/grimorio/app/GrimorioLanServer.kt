@@ -24,16 +24,20 @@ class GrimorioLanServer {
         private const val WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         private const val MAX_PAYLOAD = 256 * 1024
         private val ROOM_REGEX = Regex("^GRM-[A-Z0-9]{4,8}$")
+        private val PLR_REGEX = Regex("^PLR-[A-Z0-9]{4,8}$")
         private val MASTER_ONLY_TYPES = setOf(
             "combat:state", "map:state", "roll:request", "loot:push",
-            "rest:reply", "char:full-request", "ambience:cue"
+            "rest:reply", "char:full-request", "char:assign-sheets", "ambience:cue",
+            "poll:open", "poll:close", "shop:open", "shop:close",
+            "timer:sync", "char:apply-effect", "quest:sync", "handout:push"
         )
         private val KNOWN_TYPES = MASTER_ONLY_TYPES + setOf(
             "map:token-move", "map:ping", "roll:result", "roll:announce",
             "chat:message", "loot:ack", "rest:request", "char:vitals",
-            "char:full", "state:request"
+            "char:full", "char:request-my-sheets", "combat:end-turn", "table:signal", "state:request",
+            "poll:vote", "shop:buy", "trade:offer", "trade:reply"
         )
-        private val SNAPSHOT_TYPES = setOf("combat:state", "map:state")
+        private val SNAPSHOT_TYPES = setOf("combat:state", "map:state", "poll:open", "shop:open", "timer:sync", "quest:sync")
     }
 
     private data class Room(
@@ -48,6 +52,7 @@ class GrimorioLanServer {
         @Volatile var role: String = "player"
         @Volatile var name: String = "Giocatore"
         @Volatile var characterId: String? = null
+        @Volatile var playerCode: String? = null
         @Volatile var room: Room? = null
         @Volatile var closed: Boolean = false
         private val writeLock = Any()
@@ -57,6 +62,7 @@ class GrimorioLanServer {
             put("role", role)
             put("name", name)
             put("characterId", characterId ?: JSONObject.NULL)
+            put("playerCode", playerCode ?: JSONObject.NULL)
         }
 
         fun sendJson(obj: JSONObject) {
@@ -325,6 +331,8 @@ class GrimorioLanServer {
         conn.role = role
         conn.name = msg.optString("name", "").trim().take(40).ifBlank { if (role == "master") "Dungeon Master" else "Giocatore" }
         conn.characterId = if (role == "player") msg.optString("characterId", "").trim().take(60).ifBlank { null } else null
+        val rawPlr = msg.optString("playerCode", "").trim().uppercase()
+        conn.playerCode = if (role == "player" && PLR_REGEX.matches(rawPlr)) rawPlr else null
         room.clients[conn.clientId] = conn
 
         val peersArr = JSONArray().apply { room.clients.values.forEach { put(it.peerJson()) } }
@@ -350,9 +358,17 @@ class GrimorioLanServer {
             return
         }
         var to = msg.optString("to", "all").ifBlank { "all" }
+        if (type == "char:assign-sheets" && (to == "all" || to == "master")) {
+            conn.sendJson(JSONObject().put("t", "error").put("code", "forbidden").put("message", "Le schede personali devono essere inviate solo al singolo giocatore."))
+            return
+        }
         if (conn.role == "player" && to != "all" && to != "master") {
             val target = room.clients[to]
-            if (target == null || target.role != "master") to = "master"
+            if (type == "trade:offer" || type == "trade:reply") {
+                if (target == null || target === conn) return
+            } else if (target == null || target.role != "master") {
+                to = "master"
+            }
         }
         val payload = msg.opt("payload") ?: JSONObject()
         val out = JSONObject().apply {
@@ -365,7 +381,15 @@ class GrimorioLanServer {
             put("payload", payload)
         }
         if (SNAPSHOT_TYPES.contains(type) && to == "all") {
-            room.snapshot[type] = out
+            if (type == "timer:sync" && payload is JSONObject && !payload.optBoolean("active", true)) {
+                room.snapshot.remove("timer:sync")
+            } else {
+                room.snapshot[type] = out
+            }
+        } else if (type == "poll:close" && to == "all") {
+            room.snapshot.remove("poll:open")
+        } else if (type == "shop:close" && to == "all") {
+            room.snapshot.remove("shop:open")
         }
         val targets = room.clients.values.filter { target ->
             target !== conn && when {

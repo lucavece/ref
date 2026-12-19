@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,10 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -167,6 +170,20 @@
       return n % 1 === 0 ? `${n} kg` : `${n.toFixed(1).replace('.', ',')} kg`;
     }
 
+    function openCompendiumItems() {
+      if (!char || !window.GrimorioCompendium) return;
+      GrimorioCompendium.openItemPickerModal(char, async (itemObj) => {
+        const stackable = (itemObj.category === 'consumabile' || itemObj.category === 'zaino')
+          ? char.inventory.find(x => x.name.toLowerCase() === itemObj.name.toLowerCase())
+          : null;
+        if (stackable) stackable.qty = (parseInt(stackable.qty, 10) || 1) + 1;
+        else char.inventory.unshift(itemObj);
+        selectedItemId = stackable ? stackable.id : itemObj.id;
+        await persist();
+        renderPage();
+      });
+    }
+
     async function persist() {
       char = await GrimorioDB.saveCharacter(char);
     }
@@ -225,9 +242,13 @@
               <span class="material-symbols-outlined" aria-hidden="true">print</span>
               <span>Stampa Inventario</span>
             </button>
-            <button type="button" onclick="openItemModal()" class="btn btn-primary">
+            <button type="button" onclick="openCompendiumItems()" class="btn btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+              <span>+ Dal Compendio 5e</span>
+            </button>
+            <button type="button" onclick="openItemModal()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">add</span>
-              <span>Nuovo Oggetto</span>
+              <span>Custom</span>
             </button>
             <button type="button" onclick="openCoinsModal()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">monetization_on</span>

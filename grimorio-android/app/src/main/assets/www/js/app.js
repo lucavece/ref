@@ -195,6 +195,7 @@
               <span class="material-symbols-outlined" style="font-size:15px">swap_horiz</span>
             </button>
 
+            <div id="sidebar-player-id-slot"></div>
             <div id="sidebar-live-slot"></div>
 
             <button type="button" class="sidebar-btn-leather" style="justify-content:space-between;width:100%;" onclick="GrimorioApp.openThemeSheet()">
@@ -911,11 +912,17 @@
           </div>
         </div>
 
-        <div class="form-grid-2">
-          <div class="stack-xs"><label for="g-new-race" class="t-label-sm c-muted">RAZZA / SPECIE</label><input id="g-new-race" type="text" placeholder="Es. Elfo Alto, Umano..." class="input-field"></div>
-          <div class="stack-xs"><label for="g-new-class" class="t-label-sm c-muted">CLASSE</label><input id="g-new-class" type="text" placeholder="Es. Mago, Guerriero..." class="input-field"></div>
-          <div class="stack-xs"><label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE</label><input id="g-new-subclass" type="text" placeholder="Opzionale" class="input-field"></div>
-          <div class="stack-xs"><label for="g-new-alignment" class="t-label-sm c-muted">ALLINEAMENTO</label><input id="g-new-alignment" type="text" placeholder="Es. Neutrale Buono" class="input-field"></div>
+        <div class="sub-panel stack-xs">
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+            <span class="t-label-sm c-primary">WIZARD 5E RAPIDO</span>
+            <button type="button" id="g-wiz-apply-btn" class="chip-filter">Applica Template Classe</button>
+          </div>
+          <div class="form-grid-2">
+            <div class="stack-xs"><label for="g-new-race" class="t-label-sm c-muted">RAZZA / SPECIE</label><input id="g-new-race" list="g-race-presets" type="text" placeholder="Es. Elfo, Umano, Nano..." class="input-field"><datalist id="g-race-presets"><option value="Umano"></option><option value="Elfo"></option><option value="Nano"></option><option value="Halfling"></option><option value="Dragonide"></option><option value="Gnomo"></option><option value="Mezzelfo"></option><option value="Mezzorco"></option><option value="Tiefling"></option></datalist></div>
+            <div class="stack-xs"><label for="g-new-class" class="t-label-sm c-muted">CLASSE</label><input id="g-new-class" list="g-class-presets" type="text" placeholder="Es. Mago, Guerriero..." class="input-field"><datalist id="g-class-presets"><option value="Barbaro"></option><option value="Bardo"></option><option value="Chierico"></option><option value="Druido"></option><option value="Guerriero"></option><option value="Ladro"></option><option value="Mago"></option><option value="Monaco"></option><option value="Paladino"></option><option value="Ranger"></option><option value="Stregone"></option><option value="Warlock"></option></datalist></div>
+            <div class="stack-xs"><label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE</label><input id="g-new-subclass" type="text" placeholder="Opzionale" class="input-field"></div>
+            <div class="stack-xs"><label for="g-new-alignment" class="t-label-sm c-muted">ALLINEAMENTO</label><input id="g-new-alignment" type="text" placeholder="Es. Neutrale Buono" class="input-field"></div>
+          </div>
         </div>
 
         <div class="form-grid-4">
@@ -985,29 +992,60 @@
       clearBtn.hidden = true;
     });
 
+    document.getElementById('g-wiz-apply-btn')?.addEventListener('click', () => {
+      if (!window.GrimorioCompendium) return;
+      const clsName = document.getElementById('g-new-class').value.trim();
+      const raceName = document.getElementById('g-new-race').value.trim();
+      const lv = Math.max(1, Math.min(20, parseInt(document.getElementById('g-new-level').value, 10) || 1));
+      const stats = GrimorioCompendium.buildOptimalStandardArray(clsName, raceName);
+      Grimorio.ABILITIES_META.forEach(a => { const el = document.getElementById(`g-stat-${a.key}`); if (el) el.value = stats[a.key] ?? 10; });
+      const tpl = GrimorioCompendium.CLASS_TEMPLATES[clsName];
+      if (tpl) {
+        document.getElementById('g-new-hd').value = tpl.hitDie;
+        document.getElementById('g-new-hp').value = GrimorioCompendium.calcSuggestedHp(clsName, lv, stats.cos);
+        const mods = {};
+        Grimorio.ABILITIES_META.forEach(a => { mods[a.key] = Grimorio.rules.abilityMod(stats[a.key]); });
+        document.getElementById('g-new-ac').value = tpl.acCalc(mods);
+      }
+      Grimorio.showToast('Wizard 5e', 'Template applicato!', 'auto_awesome', false);
+    });
+
     document.getElementById('g-new-char-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const level = Math.max(1, Math.min(20, parseInt(document.getElementById('g-new-level').value, 10) || 1));
       const hdDie = document.getElementById('g-new-hd').value || 'd8';
+      const className = document.getElementById('g-new-class').value.trim();
+      const raceName = document.getElementById('g-new-race').value.trim();
+      const abilities = {
+        for: parseInt(document.getElementById('g-stat-for').value, 10) || 10,
+        des: parseInt(document.getElementById('g-stat-des').value, 10) || 10,
+        cos: parseInt(document.getElementById('g-stat-cos').value, 10) || 10,
+        int: parseInt(document.getElementById('g-stat-int').value, 10) || 10,
+        sag: parseInt(document.getElementById('g-stat-sag').value, 10) || 10,
+        car: parseInt(document.getElementById('g-stat-car').value, 10) || 10
+      };
+      const mods = {};
+      Grimorio.ABILITIES_META.forEach(a => { mods[a.key] = Grimorio.rules.abilityMod(abilities[a.key]); });
+      const tpl = window.GrimorioCompendium ? GrimorioCompendium.CLASS_TEMPLATES[className] : null;
+      const rTpl = window.GrimorioCompendium ? GrimorioCompendium.RACE_TEMPLATES[raceName] : null;
       const char = GrimorioDB.createBlankCharacter({
         name: nameInp.value.trim() || 'Nuovo Personaggio',
-        race: document.getElementById('g-new-race').value.trim(),
-        className: document.getElementById('g-new-class').value.trim(),
+        race: raceName,
+        className,
         subclass: document.getElementById('g-new-subclass').value.trim(),
         alignment: document.getElementById('g-new-alignment').value.trim(),
         level,
         maxHp: parseInt(document.getElementById('g-new-hp').value, 10) || 10,
         ac: parseInt(document.getElementById('g-new-ac').value, 10) || 10,
+        acDesc: tpl ? tpl.acDesc : 'Base',
+        speed: rTpl ? rTpl.speed : '9 m',
         hitDice: `${level}${hdDie}`,
         portrait: pendingPortraitDataUrl,
-        abilities: {
-          for: parseInt(document.getElementById('g-stat-for').value, 10) || 10,
-          des: parseInt(document.getElementById('g-stat-des').value, 10) || 10,
-          cos: parseInt(document.getElementById('g-stat-cos').value, 10) || 10,
-          int: parseInt(document.getElementById('g-stat-int').value, 10) || 10,
-          sag: parseInt(document.getElementById('g-stat-sag').value, 10) || 10,
-          car: parseInt(document.getElementById('g-stat-car').value, 10) || 10
-        }
+        abilities,
+        saveProfs: tpl ? tpl.saveProfs : undefined,
+        spellAbility: tpl ? tpl.spellAbility : 'car',
+        slots: tpl ? tpl.slotsForLevel(level) : undefined,
+        classResources: tpl ? tpl.resourcesForLevel(level, mods) : []
       });
       const saved = await GrimorioDB.saveCharacter(char);
       await GrimorioDB.setActiveCharacterId(saved.id);
@@ -1071,18 +1109,22 @@
     }
 
     const role = getActiveRole();
+    if (role === 'player' && window.GrimorioIdentity && typeof GrimorioIdentity.ensurePlayerIdentity === 'function') {
+      await GrimorioIdentity.ensurePlayerIdentity();
+    }
     applyRoleSystemBars(role);
     const allowed = getRoutesForRole(role);
     const initialHash = (window.location.hash || '').replace('#', '');
     currentRoute = allowed.some(r => r.id === initialHash) ? initialHash : (role === 'master' ? 'dm-regia' : 'scheda');
     await navigate(currentRoute, { skipStack: true });
+    if (window.GrimorioIdentity) GrimorioIdentity.renderPlayerBadge();
     if (window.GrimorioLive && typeof GrimorioLive.mount === 'function') {
       GrimorioLive.mount();
     }
     window.addEventListener('grimorio:live-update', (ev) => {
       const t = ev.detail && ev.detail.topic;
-      if (t === 'combat' || t === 'map' || t === 'mapPing' || t === 'vitals' || t === 'characterChanged' || t === 'status' || t === 'presence' || t === 'rollRequests' || t === 'restRequests' || t === 'lootLog') {
-        if (currentRoute === 'sessione' || currentRoute === 'party' || currentRoute === 'scheda' || currentRoute === 'dm-regia' || currentRoute === 'combattimento') {
+      if (t === 'combat' || t === 'map' || t === 'mapPing' || t === 'vitals' || t === 'characterChanged' || t === 'status' || t === 'presence' || t === 'rollRequests' || t === 'restRequests' || t === 'lootLog' || t === 'signals' || t === 'endTurn' || t === 'poll' || t === 'shop' || t === 'timer' || t === 'quests' || t === 'handouts') {
+        if (currentRoute === 'sessione' || currentRoute === 'party' || currentRoute === 'scheda' || currentRoute === 'dm-regia' || currentRoute === 'combattimento' || currentRoute === 'diario') {
           navigate(currentRoute, { skipStack: true });
         }
       }

@@ -28,16 +28,19 @@ const MAX_PAYLOAD = 256 * 1024;
 const HEARTBEAT_MS = 25000;
 const ROOM_IDLE_MS = 6 * 60 * 60 * 1000;
 const ROOM_RE = /^GRM-[A-Z0-9]{4,8}$/;
+const PLR_RE = /^PLR-[A-Z0-9]{4,8}$/;
 
 const MASTER_ONLY_TYPES = new Set([
-  'combat:state', 'map:state', 'roll:request', 'loot:push', 'rest:reply', 'char:full-request', 'ambience:cue'
+  'combat:state', 'map:state', 'roll:request', 'loot:push', 'rest:reply', 'char:full-request', 'char:assign-sheets', 'ambience:cue',
+  'poll:open', 'poll:close', 'shop:open', 'shop:close', 'timer:sync', 'char:apply-effect', 'quest:sync', 'handout:push'
 ]);
 const KNOWN_TYPES = new Set([
   ...MASTER_ONLY_TYPES,
   'map:token-move', 'map:ping', 'roll:result', 'roll:announce', 'chat:message', 'loot:ack',
-  'rest:request', 'char:vitals', 'char:full', 'state:request'
+  'rest:request', 'char:vitals', 'char:full', 'char:request-my-sheets', 'combat:end-turn', 'table:signal', 'state:request',
+  'poll:vote', 'shop:buy', 'trade:offer', 'trade:reply'
 ]);
-const SNAPSHOT_TYPES = new Set(['combat:state', 'map:state']);
+const SNAPSHOT_TYPES = new Set(['combat:state', 'map:state', 'poll:open', 'shop:open', 'timer:sync', 'quest:sync']);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -55,14 +58,25 @@ const MIME = {
 
 // ---------------- Helpers ----------------
 function lanAddresses() {
-  const out = [];
+  const candidates = [];
   const ifaces = os.networkInterfaces();
+  const virtualRe = /vethernet|wsl|hyper-v|virtualbox|vmware|vbox|docker|tailscale|zerotier|hamachi|loopback|nordlynx|wireguard|tun|tap/i;
+  const wifiRe = /wi-?fi|wlan|wireless|airport|en0|eth0|ethernet/i;
   Object.keys(ifaces).forEach((name) => {
     (ifaces[name] || []).forEach((i) => {
-      if (i.family === 'IPv4' && !i.internal) out.push(i.address);
+      if (i.family !== 'IPv4' || i.internal) return;
+      if (i.address.startsWith('169.254.')) return; // link-local unusable
+      let score = 50;
+      if (virtualRe.test(name)) score -= 40;
+      if (wifiRe.test(name)) score += 30;
+      if (i.address.startsWith('192.168.')) score += 20;
+      else if (i.address.startsWith('10.')) score += 10;
+      else if (i.address.startsWith('172.')) score -= 5;
+      candidates.push({ address: i.address, name, score });
     });
   });
-  return out;
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates.map(c => c.address);
 }
 
 function uid(prefix) {
@@ -304,7 +318,13 @@ function hashKey(k) {
 }
 
 function peerInfo(c) {
-  return { clientId: c.clientId, role: c.role, name: c.name, characterId: c.characterId || null };
+  return {
+    clientId: c.clientId,
+    role: c.role,
+    name: c.name,
+    characterId: c.characterId || null,
+    playerCode: c.playerCode || null
+  };
 }
 
 function broadcastPresence(room) {
@@ -357,6 +377,8 @@ function handleHello(conn, msg) {
   conn.role = role;
   conn.name = cleanStr(msg.name, 40) || (role === 'master' ? 'Dungeon Master' : 'Giocatore');
   conn.characterId = role === 'player' ? (cleanStr(msg.characterId, 60) || null) : null;
+  const rawPlr = cleanStr(msg.playerCode, 20).toUpperCase();
+  conn.playerCode = (role === 'player' && PLR_RE.test(rawPlr)) ? rawPlr : null;
   conn.clientId = conn.clientId || uid('cl');
   room.clients.set(conn.clientId, conn);
   room.lastActivity = Date.now();
@@ -384,10 +406,22 @@ function handleMsg(conn, msg) {
     return;
   }
   let to = msg.to == null ? 'all' : cleanStr(msg.to, 80);
-  // Players may only address the whole table or the Master (whispers between players are routed via the Master)
+  // Personal character sheet delivery MUST NEVER be broadcast to all players!
+  if (type === 'char:assign-sheets' && (!to || to === 'all' || to === 'master')) {
+    conn.ws.send({ t: 'error', code: 'forbidden', message: 'Le schede personali devono essere inviate solo al singolo giocatore destinatario.' });
+    return;
+  }
+  // Players may address the whole table, the Master, or a specific peer ONLY for P2P trade offers/replies
   if (conn.role === 'player' && to !== 'all' && to !== 'master') {
     const target = room.clients.get(to);
-    if (!target || target.role !== 'master') to = 'master';
+    if (type === 'trade:offer' || type === 'trade:reply') {
+      if (!target || target === conn) {
+        conn.ws.send({ t: 'error', code: 'invalid-target', message: 'Compagno destinatario dello scambio non connesso.' });
+        return;
+      }
+    } else if (!target || target.role !== 'master') {
+      to = 'master';
+    }
   }
   const out = {
     t: 'msg',
@@ -399,7 +433,15 @@ function handleMsg(conn, msg) {
     payload: msg.payload == null ? {} : msg.payload
   };
   if (SNAPSHOT_TYPES.has(type) && to === 'all') {
-    room.snapshot[type] = out;
+    if (type === 'timer:sync' && msg.payload && msg.payload.active === false) {
+      delete room.snapshot['timer:sync'];
+    } else {
+      room.snapshot[type] = out;
+    }
+  } else if (type === 'poll:close' && to === 'all') {
+    delete room.snapshot['poll:open'];
+  } else if (type === 'shop:close' && to === 'all') {
+    delete room.snapshot['shop:open'];
   }
   room.lastActivity = Date.now();
   resolveTargets(room, conn, to).forEach(c => c.ws.send(out));

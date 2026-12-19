@@ -26,30 +26,49 @@
               '0,11','1,11','2,11','3,11','4,11','5,11','6,11','9,11','10,11','11,11','12,11','13,11','14,11','15,11',
               '0,1','0,2','0,3','0,4','0,5','0,6','0,7','0,8','0,9','0,10',
               '15,1','15,2','15,3','15,4','15,5','15,6','15,7','15,8','15,9','15,10',
-              '3,3','4,3','11,3','12,3','3,7','4,7','11,7','12,7','7,2','8,2']
+              '3,3','4,3','11,3','12,3','3,7','4,7','11,7','12,7','7,2','8,2'],
+      doors: { '7,11': { open: false }, '8,11': { open: false } },
+      difficult: []
     },
     clearing: {
       name: 'Radura nel Bosco',
       cols: 16, rows: 12, terrain: 'forest', fogEnabled: false,
-      walls: ['1,1','2,1','1,2','13,1','14,1','14,2','1,9','1,10','2,10','13,10','14,10','14,9','6,4','9,7','4,8','11,3']
+      walls: ['1,1','2,1','1,2','13,1','14,1','14,2','1,9','1,10','2,10','13,10','14,10','14,9','6,4','9,7','4,8','11,3'],
+      doors: {},
+      difficult: ['5,5','6,5','5,6','10,6','10,7']
     },
     dungeon: {
       name: 'Corridoio & Cripta',
       cols: 16, rows: 12, terrain: 'crypt', fogEnabled: true,
-      revealed: ['1,5','1,6','2,5','2,6','3,5','3,6','4,5','4,6'],
+      revealed: ['1,5','1,6','2,5','2,6','3,5','3,6','4,5','4,6','5,5','5,6'],
       walls: ['0,4','1,4','2,4','3,4','4,4','5,4','6,4','0,7','1,7','2,7','3,7','4,7','5,7','6,7',
-              '6,1','6,2','6,3','6,8','6,9','6,10','10,3','10,8','13,3','13,8']
+              '6,1','6,2','6,3','6,8','6,9','6,10','10,3','10,8','13,3','13,8'],
+      doors: { '6,5': { open: false }, '6,6': { open: false } },
+      difficult: ['8,5','8,6','9,5']
     },
     arena: {
       name: 'Arena Gladiatoria',
       cols: 16, rows: 12, terrain: 'sand', fogEnabled: false,
-      walls: ['4,3','4,8','11,3','11,8','7,5','8,6']
+      walls: ['4,3','4,8','11,3','11,8','7,5','8,6'],
+      doors: {},
+      difficult: ['7,4','8,4','7,7','8,7']
     }
   };
 
   function cellKey(x, y) { return `${x},${y}`; }
 
+  function clampSize(s) {
+    const n = parseInt(s, 10) || 1;
+    return Math.max(1, Math.min(3, n));
+  }
+
   function createDefaultState(overrides = {}) {
+    const cleanDoors = {};
+    if (overrides.doors && typeof overrides.doors === 'object' && !Array.isArray(overrides.doors)) {
+      Object.entries(overrides.doors).forEach(([k, v]) => {
+        if (v && typeof v === 'object') cleanDoors[k] = { open: !!v.open };
+      });
+    }
     return {
       name: overrides.name || 'Mappa Tattica',
       cols: Math.max(6, Math.min(30, parseInt(overrides.cols, 10) || 16)),
@@ -60,7 +79,9 @@
       fogEnabled: !!overrides.fogEnabled,
       revealed: Array.isArray(overrides.revealed) ? [...overrides.revealed] : [],
       walls: Array.isArray(overrides.walls) ? [...overrides.walls] : [],
-      tokens: Array.isArray(overrides.tokens) ? overrides.tokens.map(t => ({ ...t })) : [],
+      doors: cleanDoors,
+      difficult: Array.isArray(overrides.difficult) ? [...overrides.difficult] : [],
+      tokens: Array.isArray(overrides.tokens) ? overrides.tokens.map(t => ({ ...t, size: clampSize(t.size) })) : [],
       aoe: Array.isArray(overrides.aoe) ? overrides.aoe.map(a => ({ ...a })) : [],
       playerMoveLocked: !!overrides.playerMoveLocked,
       updatedAt: overrides.updatedAt || new Date().toISOString()
@@ -80,6 +101,8 @@
       fogEnabled: !!p.fogEnabled,
       revealed: Array.isArray(p.revealed) ? [...p.revealed] : [],
       walls: Array.isArray(p.walls) ? [...p.walls] : [],
+      doors: p.doors ? JSON.parse(JSON.stringify(p.doors)) : {},
+      difficult: Array.isArray(p.difficult) ? [...p.difficult] : [],
       tokens: keepTokens,
       aoe: [],
       playerMoveLocked: prevState ? !!prevState.playerMoveLocked : false
@@ -226,10 +249,32 @@
       ? st.walls.filter(k => revealedSet.has(k))
       : [...st.walls];
 
+    const visibleDifficult = st.fogEnabled
+      ? (st.difficult || []).filter(k => revealedSet.has(k))
+      : [...(st.difficult || [])];
+
+    const visibleDoors = {};
+    Object.entries(st.doors || {}).forEach(([k, v]) => {
+      if (!st.fogEnabled || revealedSet.has(k)) {
+        visibleDoors[k] = { open: !!(v && v.open) };
+      }
+    });
+
+    const isTokenVisible = (t) => {
+      if (!st.fogEnabled || t.role === 'ally') return true;
+      const sz = clampSize(t.size);
+      for (let dy = 0; dy < sz; dy++) {
+        for (let dx = 0; dx < sz; dx++) {
+          if (isCellVisible(t.x + dx, t.y + dy)) return true;
+        }
+      }
+      return false;
+    };
+
     const visibleTokens = [];
     st.tokens.forEach((t) => {
       if (t.hidden) return; // NEVER expose hidden combatants
-      if (st.fogEnabled && t.role !== 'ally' && !isCellVisible(t.x, t.y)) return; // NEVER expose enemies in fog
+      if (!isTokenVisible(t)) return; // NEVER expose enemies in fog
       const vis = t.hpVisibility || (t.role === 'ally' ? 'exact' : 'descriptor');
       const clean = {
         id: t.id,
@@ -239,7 +284,7 @@
         role: t.role,
         x: t.x,
         y: t.y,
-        size: t.size || 1,
+        size: clampSize(t.size),
         conditions: Array.isArray(t.conditions) ? [...t.conditions] : [],
         hpVisibility: vis
       };
@@ -265,6 +310,8 @@
       fogEnabled: st.fogEnabled,
       revealed: st.fogEnabled ? [...revealedSet] : [],
       walls: visibleWalls,
+      doors: visibleDoors,
+      difficult: visibleDifficult,
       tokens: visibleTokens,
       aoe: visibleAoe.map(a => ({ ...a })),
       playerMoveLocked: !!st.playerMoveLocked,
@@ -307,11 +354,16 @@
     const state = normalizeState(rawState);
     const mode = opts.mode === 'master' ? 'master' : 'player';
     const tool = opts.tool || 'move';
+    const zoom = Math.max(0.5, Math.min(2, parseFloat(opts.zoom) || 1));
     const terrain = TERRAINS[state.terrain] || TERRAINS.stone;
     const width = state.cols * CELL_PX;
     const height = state.rows * CELL_PX;
+    const dispW = Math.round(width * zoom);
+    const dispH = Math.round(height * zoom);
     const revealedSet = new Set(state.revealed || []);
     const wallSet = new Set(state.walls || []);
+    const diffSet = new Set(state.difficult || []);
+    const doorsMap = state.doors || {};
     const now = Date.now();
 
     // Grid lines
@@ -323,12 +375,37 @@
       gridLines += `<line x1="0" y1="${r * CELL_PX}" x2="${width}" y2="${r * CELL_PX}" stroke="${terrain.line}" stroke-width="1"/>`;
     }
 
+    // Difficult Terrain (amber diagonal hatched cells)
+    let difficultSvg = '';
+    diffSet.forEach((k) => {
+      const [dx, dy] = k.split(',').map(Number);
+      if (dx >= 0 && dx < state.cols && dy >= 0 && dy < state.rows) {
+        difficultSvg += `<rect x="${dx * CELL_PX + 1}" y="${dy * CELL_PX + 1}" width="${CELL_PX - 2}" height="${CELL_PX - 2}" fill="url(#bmap-diff-pat)" stroke="rgba(245,158,11,0.55)" stroke-width="1"/>`;
+      }
+    });
+
     // Walls
     let wallsSvg = '';
     wallSet.forEach((k) => {
       const [wx, wy] = k.split(',').map(Number);
       if (wx >= 0 && wx < state.cols && wy >= 0 && wy < state.rows) {
         wallsSvg += `<rect x="${wx * CELL_PX + 2}" y="${wy * CELL_PX + 2}" width="${CELL_PX - 4}" height="${CELL_PX - 4}" rx="5" fill="${terrain.wall}" stroke="rgba(0,0,0,0.45)" stroke-width="1.5"/>`;
+      }
+    });
+
+    // Doors (closed = thick amber/brown barrier, open = green passable doorway)
+    let doorsSvg = '';
+    Object.entries(doorsMap).forEach(([k, d]) => {
+      const [dx, dy] = k.split(',').map(Number);
+      if (dx >= 0 && dx < state.cols && dy >= 0 && dy < state.rows) {
+        const px = dx * CELL_PX;
+        const py = dy * CELL_PX;
+        const isOpen = !!(d && d.open);
+        if (isOpen) {
+          doorsSvg += `<g class="bmap-door" data-door-key="${esc(k)}" style="cursor:${mode === 'master' ? 'pointer' : 'default'};"><title>Porta Aperta${mode === 'master' ? ' (clicca per chiudere)' : ''}</title><rect x="${px + 3}" y="${py + 3}" width="${CELL_PX - 6}" height="${CELL_PX - 6}" rx="4" fill="rgba(34,197,94,0.16)" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="${px + 5}" y="${py + 5}" width="6" height="${CELL_PX - 10}" rx="2" fill="#22c55e"/></g>`;
+        } else {
+          doorsSvg += `<g class="bmap-door" data-door-key="${esc(k)}" style="cursor:${mode === 'master' ? 'pointer' : 'default'};"><title>Porta Chiusa${mode === 'master' ? ' (clicca per aprire)' : ''}</title><rect x="${px + 3}" y="${py + 3}" width="${CELL_PX - 6}" height="${CELL_PX - 6}" rx="4" fill="rgba(180,83,9,0.28)" stroke="#f59e0b" stroke-width="2"/><rect x="${px + 6}" y="${py + CELL_PX / 2 - 4}" width="${CELL_PX - 12}" height="8" rx="2" fill="#b45309" stroke="#fef3c7" stroke-width="1"/><circle cx="${px + CELL_PX - 12}" cy="${py + CELL_PX / 2}" r="2.2" fill="#fef08a"/></g>`;
+        }
       }
     });
 
@@ -369,35 +446,44 @@
       }
     }
 
-    // Tokens
+    // Tokens (supports size 1=Medium 1x1, 2=Large 2x2, 3=Huge 3x3)
     let tokensSvg = '';
     state.tokens.forEach((t) => {
-      const cx = (t.x + 0.5) * CELL_PX;
-      const cy = (t.y + 0.5) * CELL_PX;
-      const radius = CELL_PX * 0.39 * Math.min(2, t.size || 1);
+      const sz = clampSize(t.size);
+      const cx = (t.x + sz * 0.5) * CELL_PX;
+      const cy = (t.y + sz * 0.5) * CELL_PX;
+      const radius = CELL_PX * (sz === 1 ? 0.39 : sz * 0.44);
       const isMine = opts.myCharacterId && t.characterId === opts.myCharacterId;
       const isActive = opts.activeCombatantId && t.id === opts.activeCombatantId;
       const fill = t.role === 'ally' ? (isMine ? '#2563eb' : '#15803d') : '#991b1b';
       const stroke = isActive ? '#facc15' : (isMine ? '#93c5fd' : '#f8fafc');
       const opacity = t.hidden ? 0.55 : 1;
       const hpPct = (t.hp != null && t.maxHp) ? Math.max(0, Math.min(1, t.hp / Math.max(1, t.maxHp))) : null;
+      const footBox = sz > 1
+        ? `<rect x="${t.x * CELL_PX + 2}" y="${t.y * CELL_PX + 2}" width="${sz * CELL_PX - 4}" height="${sz * CELL_PX - 4}" rx="8" fill="${fill}" fill-opacity="0.14" stroke="${stroke}" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 3"/>`
+        : '';
       const condRing = (t.conditions && t.conditions.length)
         ? `<circle cx="${cx}" cy="${cy}" r="${radius + 3}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 2"/>`
         : '';
       const activeHalo = isActive
         ? `<circle cx="${cx}" cy="${cy}" r="${radius + 5}" fill="none" stroke="#facc15" stroke-width="2.5" opacity="0.9"/>`
         : '';
+      const barW = Math.round(30 * Math.min(2.2, sz * 0.85 + 0.15));
       const hpBar = hpPct != null
-        ? `<rect x="${cx - 15}" y="${cy + radius - 2}" width="30" height="4" rx="2" fill="rgba(0,0,0,0.75)"/><rect x="${cx - 15}" y="${cy + radius - 2}" width="${Math.round(30 * hpPct)}" height="4" rx="2" fill="${hpPct > 0.5 ? '#22c55e' : hpPct > 0.25 ? '#f59e0b' : '#ef4444'}"/>`
+        ? `<rect x="${cx - barW / 2}" y="${cy + radius - 3}" width="${barW}" height="4" rx="2" fill="rgba(0,0,0,0.75)"/><rect x="${cx - barW / 2}" y="${cy + radius - 3}" width="${Math.round(barW * hpPct)}" height="4" rx="2" fill="${hpPct > 0.5 ? '#22c55e' : hpPct > 0.25 ? '#f59e0b' : '#ef4444'}"/>`
         : '';
-      const titleTip = `${t.name}${t.hp != null ? ` (${t.hp}/${t.maxHp} PF)` : (t.hpStatus ? ` (${t.hpStatus})` : '')}${t.hidden ? ' [NASCOSTO]' : ''}`;
+      const sizeLabel = sz === 3 ? 'Enorme 3×3' : sz === 2 ? 'Grande 2×2' : 'Media 1×1';
+      const titleTip = `${t.name} [${sizeLabel}]${t.hp != null ? ` (${t.hp}/${t.maxHp} PF)` : (t.hpStatus ? ` (${t.hpStatus})` : '')}${t.hidden ? ' [NASCOSTO]' : ''}`;
+      const fontSize = sz === 3 ? 20 : sz === 2 ? 16 : 12;
       tokensSvg += `
         <g class="bmap-token" data-token-id="${esc(t.id)}" style="cursor:${tool === 'move' ? 'grab' : 'pointer'};opacity:${opacity};">
           <title>${esc(titleTip)}</title>
+          ${footBox}
           ${activeHalo}
           ${condRing}
           <circle cx="${cx}" cy="${cy}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.5 : 1.8}"/>
-          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff" font-family="Red Hat Mono, monospace" pointer-events="none">${esc(t.label || initialsOf(t.name))}</text>
+          <text x="${cx}" y="${cy + Math.round(fontSize * 0.35)}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="#ffffff" font-family="Red Hat Mono, monospace" pointer-events="none">${esc(t.label || initialsOf(t.name))}</text>
+          ${sz > 1 ? `<text x="${cx}" y="${cy - radius + 12}" text-anchor="middle" font-size="9" font-weight="700" fill="#fef08a" pointer-events="none">${sz}×${sz}</text>` : ''}
           ${hpBar}
         </g>`;
     });
@@ -422,11 +508,19 @@
 
     container.innerHTML = `
       <div class="bmap-stage-wrap">
-        <svg class="bmap-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Mappa tattica ${esc(state.name)}">
+        <svg class="bmap-svg" viewBox="0 0 ${width} ${height}" width="${dispW}" height="${dispH}" style="width:${dispW}px;height:${dispH}px;" role="img" aria-label="Mappa tattica ${esc(state.name)}">
+          <defs>
+            <pattern id="bmap-diff-pat" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="10" height="10" fill="rgba(245,158,11,0.16)"/>
+              <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(245,158,11,0.48)" stroke-width="2.2"/>
+            </pattern>
+          </defs>
           <rect x="0" y="0" width="${width}" height="${height}" fill="${terrain.bg}"/>
           ${bgImgSvg}
           ${gridLines}
+          ${difficultSvg}
           ${wallsSvg}
+          ${doorsSvg}
           ${aoeSvg}
           ${fogSvg}
           ${tokensSvg}
@@ -464,7 +558,25 @@
       } else if (tool === 'wall') {
         const idx = state.walls.indexOf(k);
         if (idx >= 0) state.walls.splice(idx, 1);
-        else state.walls.push(k);
+        else { state.walls.push(k); delete state.doors[k]; }
+        mutated = true;
+      } else if (tool === 'difficult') {
+        state.difficult = Array.isArray(state.difficult) ? state.difficult : [];
+        const idx = state.difficult.indexOf(k);
+        if (idx >= 0) state.difficult.splice(idx, 1);
+        else state.difficult.push(k);
+        mutated = true;
+      } else if (tool === 'door') {
+        state.doors = state.doors || {};
+        if (!state.doors[k]) {
+          state.doors[k] = { open: false };
+          const wi = state.walls.indexOf(k);
+          if (wi >= 0) state.walls.splice(wi, 1);
+        } else if (!state.doors[k].open) {
+          state.doors[k].open = true;
+        } else {
+          delete state.doors[k];
+        }
         mutated = true;
       }
       if (mutated && typeof opts.onChange === 'function') {
@@ -502,9 +614,20 @@
         drawRuler(cell, cell);
         return;
       }
-      if (mode === 'master' && (tool === 'fog-reveal' || tool === 'fog-hide' || tool === 'wall')) {
+      if (mode === 'master' && (tool === 'fog-reveal' || tool === 'fog-hide' || tool === 'wall' || tool === 'difficult' || tool === 'door')) {
         painting = true;
         applyBrush(cell);
+        return;
+      }
+      if (mode === 'master' && tool === 'size') {
+        const tokEl = ev.target.closest('.bmap-token');
+        const tok = tokEl ? state.tokens.find(t => t.id === tokEl.dataset.tokenId) : null;
+        if (tok) {
+          tok.size = (clampSize(tok.size) % 3) + 1;
+          tok.x = Math.min(tok.x, Math.max(0, state.cols - tok.size));
+          tok.y = Math.min(tok.y, Math.max(0, state.rows - tok.size));
+          if (typeof opts.onChange === 'function') opts.onChange(state);
+        }
         return;
       }
       if (mode === 'master' && tool === 'aoe') {
@@ -522,8 +645,22 @@
         return;
       }
       if (tool === 'move') {
+        // In move mode, Master clicking an existing door toggles open/closed in 1 click!
+        if (mode === 'master') {
+          const doorEl = ev.target.closest('.bmap-door');
+          if (doorEl && state.doors && state.doors[doorEl.dataset.doorKey]) {
+            state.doors[doorEl.dataset.doorKey].open = !state.doors[doorEl.dataset.doorKey].open;
+            if (typeof opts.onChange === 'function') opts.onChange(state);
+            return;
+          }
+        }
         const tokEl = ev.target.closest('.bmap-token');
-        const tok = tokEl ? state.tokens.find(t => t.id === tokEl.dataset.tokenId) : state.tokens.find(t => t.x === cell.x && t.y === cell.y);
+        const tok = tokEl
+          ? state.tokens.find(t => t.id === tokEl.dataset.tokenId)
+          : state.tokens.find(t => {
+              const sz = clampSize(t.size);
+              return cell.x >= t.x && cell.x < t.x + sz && cell.y >= t.y && cell.y < t.y + sz;
+            });
         if (!tok) return;
         if (mode === 'player') {
           if (state.playerMoveLocked) {
@@ -557,16 +694,42 @@
         const tok = state.tokens.find(t => t.id === draggingTokenId);
         draggingTokenId = null;
         if (!tok || (tok.x === cell.x && tok.y === cell.y)) return;
-        if (wallSet.has(cellKey(cell.x, cell.y)) && mode === 'player') return;
+        const k = cellKey(cell.x, cell.y);
+        const closedDoor = !!(state.doors && state.doors[k] && !state.doors[k].open);
+        if ((wallSet.has(k) || closedDoor) && mode === 'player') {
+          if (closedDoor && window.Grimorio) Grimorio.showToast('Porta Chiusa', 'Chiedi al Master di aprire la porta!', 'door_front', false);
+          return;
+        }
+        const sz = clampSize(tok.size);
+        const nx = Math.min(cell.x, Math.max(0, state.cols - sz));
+        const ny = Math.min(cell.y, Math.max(0, state.rows - sz));
         if (mode === 'master') {
-          tok.x = cell.x;
-          tok.y = cell.y;
+          tok.x = nx;
+          tok.y = ny;
           if (typeof opts.onChange === 'function') opts.onChange(state);
         } else if (typeof opts.onPlayerMove === 'function') {
-          opts.onPlayerMove(tok.id, cell.x, cell.y);
+          opts.onPlayerMove(tok.id, nx, ny);
         }
       }
     });
+  }
+
+  function setTokenSize(mapState, tokenId, size) {
+    const st = normalizeState(mapState);
+    const tok = st.tokens.find(t => t.id === tokenId);
+    if (!tok) return st;
+    tok.size = clampSize(size);
+    tok.x = Math.min(tok.x, Math.max(0, st.cols - tok.size));
+    tok.y = Math.min(tok.y, Math.max(0, st.rows - tok.size));
+    return st;
+  }
+
+  function toggleDoor(mapState, x, y) {
+    const st = normalizeState(mapState);
+    const k = cellKey(x, y);
+    if (!st.doors[k]) st.doors[k] = { open: false };
+    else st.doors[k].open = !st.doors[k].open;
+    return st;
   }
 
   window.GrimorioBattlemap = {
@@ -582,6 +745,8 @@
     saveState,
     syncTokensFromCombat,
     sanitizeForPlayers,
+    setTokenSize,
+    toggleDoor,
     addPing,
     render
   };

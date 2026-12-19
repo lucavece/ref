@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,11 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/demo-campaigns.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -45,6 +49,10 @@
           </div>
 
           <div class="header-actions">
+            <button type="button" onclick="handleLoadDemoPack()" class="btn btn-secondary" title="Carica 4 campagne di prova con 5 codici giocatore e 15 personaggi">
+              <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+              <span>4 Campagne Prova</span>
+            </button>
             <button type="button" onclick="handleImport()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
               <span>Importa JSON</span>
@@ -71,10 +79,16 @@
             <input id="archive-search" type="text" oninput="renderGrid()" placeholder="Cerca per nome, razza o classe..." class="input-field input-search">
           </div>
           <div class="row-wrap">
-            <select id="archive-class-filter" onchange="renderGrid()" class="input-field" style="width:auto;min-width:170px;" aria-label="Filtra per classe">
+            <select id="archive-campaign-filter" onchange="renderGrid()" class="input-field" style="width:auto;min-width:165px;" aria-label="Filtra per campagna">
+              <option value="">Tutte le campagne</option>
+            </select>
+            <select id="archive-owner-filter" onchange="renderGrid()" class="input-field" style="width:auto;min-width:165px;" aria-label="Filtra per codice giocatore">
+              <option value="">Tutti i giocatori</option>
+            </select>
+            <select id="archive-class-filter" onchange="renderGrid()" class="input-field" style="width:auto;min-width:150px;" aria-label="Filtra per classe">
               <option value="">Tutte le classi</option>
             </select>
-            <select id="archive-sort" onchange="renderGrid()" class="input-field" style="width:auto;min-width:170px;" aria-label="Ordina schede">
+            <select id="archive-sort" onchange="renderGrid()" class="input-field" style="width:auto;min-width:150px;" aria-label="Ordina schede">
               <option value="updated">Ultima modifica</option>
               <option value="name">Nome (A–Z)</option>
               <option value="level">Livello (decrescente)</option>
@@ -111,13 +125,22 @@
 
   <script>
     let characters = [];
+    let campaignsList = [];
     let activeId = null;
     let pendingDeleteId = null;
 
+    async function handleLoadDemoPack() {
+      if (!window.GrimorioDemoCampaigns) return;
+      const res = await GrimorioDemoCampaigns.loadAllIntoMasterDb();
+      Grimorio.showToast('Campagne di Prova Caricate', `${res.campaigns} campagne · ${res.players} giocatori · ${res.characters} PG pronti!`, 'auto_stories', false);
+      await loadArchive();
+    }
+
     async function loadArchive() {
-      [characters, activeId] = await Promise.all([
+      [characters, activeId, campaignsList] = await Promise.all([
         GrimorioDB.getAllCharacters(),
         GrimorioDB.getActiveCharacterId(),
+        GrimorioDB.getDmRecordsByType('campaign'),
         Grimorio.renderSidebar('archivio', { onCharacterChange: () => loadArchive() })
       ]);
 
@@ -128,7 +151,21 @@
       document.getElementById('print-archive-btn').disabled = characters.length === 0;
       document.getElementById('print-archive-btn').style.opacity = characters.length === 0 ? '0.5' : '';
 
-      // Populate class filter
+      // Populate campaign, owner & class filters
+      const campSel = document.getElementById('archive-campaign-filter');
+      const prevCamp = campSel.value;
+      campSel.innerHTML = '<option value="">Tutte le campagne</option>' +
+        (campaignsList || []).map(cp => `<option value="${Grimorio.escapeHtml(cp.id)}">${Grimorio.escapeHtml(cp.name)}</option>`).join('');
+      if ((campaignsList || []).some(cp => cp.id === prevCamp)) campSel.value = prevCamp;
+
+      const ownSel = document.getElementById('archive-owner-filter');
+      const prevOwn = ownSel.value;
+      const owners = new Map();
+      characters.forEach(c => { if (c.ownerCode) owners.set(c.ownerCode, c.ownerName || ''); });
+      ownSel.innerHTML = '<option value="">Tutti i giocatori</option>' +
+        [...owners.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([code, nm]) => `<option value="${Grimorio.escapeHtml(code)}">${Grimorio.escapeHtml(code)}${nm ? ` · ${Grimorio.escapeHtml(nm)}` : ''}</option>`).join('');
+      if (owners.has(prevOwn)) ownSel.value = prevOwn;
+
       const clsSelect = document.getElementById('archive-class-filter');
       const prevVal = clsSelect.value;
       const classes = [...new Set(characters.map(c => c.className).filter(Boolean))].sort();
@@ -151,14 +188,19 @@
 
       filtersBar.hidden = false;
       const q = (document.getElementById('archive-search').value || '').toLowerCase().trim();
+      const campFilter = document.getElementById('archive-campaign-filter').value;
+      const ownFilter = document.getElementById('archive-owner-filter').value;
       const clsFilter = document.getElementById('archive-class-filter').value;
       const sortMode = document.getElementById('archive-sort').value;
+      const campNames = new Map((campaignsList || []).map(cp => [cp.id, cp.name]));
 
       let list = characters.filter(c => {
-        const hay = `${c.name} ${c.race} ${c.className} ${c.subclass}`.toLowerCase();
+        const hay = `${c.name} ${c.race} ${c.className} ${c.subclass} ${c.ownerCode || ''} ${c.ownerName || ''}`.toLowerCase();
         const matchQ = !q || hay.includes(q);
+        const matchCamp = !campFilter || c.campaignId === campFilter;
+        const matchOwn = !ownFilter || c.ownerCode === ownFilter;
         const matchCls = !clsFilter || c.className === clsFilter;
-        return matchQ && matchCls;
+        return matchQ && matchCamp && matchOwn && matchCls;
       });
 
       if (sortMode === 'name') {
@@ -186,17 +228,17 @@
           <article class="card card-elevated card-between${isAct ? ' card-active-turn' : ''}" style="gap:16px;">
             <div class="stack-md">
               <header class="row-start-between">
-                <div class="row-md" style="min-width:0;">
-                  <img src="${Grimorio.characterPortraitSrc(c)}" alt="${Grimorio.escapeHtml(c.name)}" class="portrait">
-                  <div style="min-width:0;">
-                    <div class="row-wrap">
-                      <h2 class="t-headline-md c-surface">${Grimorio.escapeHtml(c.name)}</h2>
+                <div class="row-sm" style="min-width:0;flex:1;">
+                  <img src="${Grimorio.characterPortraitSrc(c)}" alt="${Grimorio.escapeHtml(c.name)}" class="portrait portrait-sm">
+                  <div style="min-width:0;flex:1;">
+                    <div class="row-wrap" style="gap:6px;">
+                      <h2 class="t-title-lg c-surface" style="overflow-wrap:anywhere;">${Grimorio.escapeHtml(c.name)}</h2>
                       ${isAct ? '<span class="pill pill-sm pill-primary t-label-sm">Attivo</span>' : ''}
                     </div>
                     <p class="t-body-sm c-muted">${Grimorio.escapeHtml(subtitle)}</p>
                   </div>
                 </div>
-                <span class="pill pill-sm pill-primary-soft t-mono-sm">Liv. ${c.level}</span>
+                <span class="pill pill-sm pill-primary-soft t-mono-sm" style="flex-shrink:0;">Liv. ${c.level}</span>
               </header>
 
               <div class="sub-panel stack-xs">
@@ -230,12 +272,20 @@
             </div>
 
             <footer class="stack-sm card-footer-line">
+              <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+                <span class="sheet-owner-pill${c.ownerCode ? '' : ' unassigned'}">${c.ownerCode ? `🔑 ${Grimorio.escapeHtml(c.ownerCode)}${c.ownerName ? ` · ${Grimorio.escapeHtml(c.ownerName)}` : ''}` : 'Non assegnata'}</span>
+                <span class="t-label-sm c-muted t-mono-sm">${Grimorio.escapeHtml(c.sheetUid || '')}</span>
+              </div>
+              ${c.campaignId && campNames.has(c.campaignId) ? `<div class="t-body-sm c-muted">🏰 <strong>${Grimorio.escapeHtml(campNames.get(c.campaignId))}</strong></div>` : ''}
               <div class="t-body-sm c-muted">Aggiornata: ${Grimorio.formatRelativeDate(c.updatedAt)}</div>
               <div class="row-between">
-                <button type="button" onclick="openCharacter('${c.id}')" class="btn btn-primary btn-sm">
-                  <span class="material-symbols-outlined" style="font-size:15px">open_in_new</span>
-                  <span>Apri Scheda</span>
-                </button>
+                <div class="row-xs">
+                  <button type="button" onclick="openCharacter('${c.id}')" class="btn btn-primary btn-sm">
+                    <span class="material-symbols-outlined" style="font-size:15px">open_in_new</span>
+                    <span>Apri</span>
+                  </button>
+                  <button type="button" onclick="GrimorioIdentity.openAssignOwnerModal('${c.id}', () => loadArchive())" class="btn btn-secondary btn-sm">🔑 Tessera</button>
+                </div>
                 <div class="row-xs">
                   <button type="button" onclick="duplicateCharacter('${c.id}')" class="icon-btn-sm" title="Duplica scheda" aria-label="Duplica ${Grimorio.escapeHtml(c.name)}">
                     <span class="material-symbols-outlined" style="font-size:17px">content_copy</span>

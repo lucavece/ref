@@ -52,9 +52,13 @@
           </div>
         </div>
         <div class="header-actions">
-          <button type="button" onclick="GrimorioViewIncantesimi.openSpellModal()" class="btn btn-primary">
+          <button type="button" onclick="GrimorioViewIncantesimi.openCompendium()" class="btn btn-primary">
+            <span class="material-symbols-outlined">menu_book</span>
+            <span>Compendio 5e</span>
+          </button>
+          <button type="button" onclick="GrimorioViewIncantesimi.openSpellModal()" class="btn btn-secondary">
             <span class="material-symbols-outlined">add</span>
-            <span>Nuovo</span>
+            <span>Custom</span>
           </button>
           <button type="button" onclick="GrimorioViewIncantesimi.openSlotsModal()" class="btn btn-secondary">
             <span class="material-symbols-outlined">tune</span>
@@ -379,8 +383,18 @@
     await Grimorio.triggerRest('Riposo Lungo', char, (u) => { char = u; render(); });
   }
 
+  function openCompendium() {
+    if (!char || !window.GrimorioCompendium) return;
+    GrimorioCompendium.openSpellPickerModal(char, async (spellObj) => {
+      char.spells.push(spellObj);
+      selectedSpellId = spellObj.id;
+      await persist();
+      render();
+    });
+  }
+
   window.GrimorioViewIncantesimi = {
     mount, selectSpell, onSearch, setFilter, changeSpellAbility, toggleSlot,
-    openSlotsModal, openSpellModal, deleteSpell, castSpell, handleRest
+    openSlotsModal, openSpellModal, openCompendium, deleteSpell, castSpell, handleRest
   };
 })();

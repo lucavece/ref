@@ -11,9 +11,13 @@
 
   async function persist() { char = await GrimorioDB.saveCharacter(char); }
 
+  let syncedQuests = [];
   async function mount(container) {
     rootEl = container;
-    char = await GrimorioDB.getActiveCharacter();
+    [char, syncedQuests] = await Promise.all([
+      GrimorioDB.getActiveCharacter(),
+      GrimorioDB.getPublicQuests ? GrimorioDB.getPublicQuests() : Promise.resolve([])
+    ]);
     selectedEntryId = char?.journal?.[0]?.id || null;
     render();
   }
@@ -68,6 +72,8 @@
         <article class="card card-between"><span class="t-label-sm c-muted">PNG &amp; FAZ.</span><span class="t-mono-lg c-surface">${npcs}</span></article>
         <article class="card card-between"><span class="t-label-sm c-muted">TOTALE VOCI</span><span class="t-mono-lg c-primary">${entries.length}</span></article>
       </section>
+
+      ${window.GrimorioLive ? GrimorioLive.renderPublicQuestsCard(syncedQuests) : ''}
 
       <section class="card filter-bar">
         <div class="search-wrap">

@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
@@ -17,8 +18,10 @@
   <script src="../grimorio-core/js/dm.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -318,10 +321,16 @@
                         const ds = m.deathSaves || { successes: 0, failures: 0 };
                         const dsTxt = m.vitals.hp <= 0 ? ` · TS Morte ✓${ds.successes}/✕${ds.failures}` : '';
                         const concTxt = (m.conditions || []).some(t => /conc/i.test(t)) ? ' · Concentrazione' : '';
-                        return `<span class="${stale ? 'freshness-stale' : 'freshness-ok'}">${Grimorio.escapeHtml(syncText)}</span><span class="c-muted">${Grimorio.escapeHtml(dsTxt + concTxt)}</span>`;
+                        const ownerBadge = m.ownerCode
+                          ? `<span class="sheet-owner-pill">🔑 ${Grimorio.escapeHtml(m.ownerCode)}${m.ownerName ? ` · ${Grimorio.escapeHtml(m.ownerName)}` : ''}</span>`
+                          : `<span class="sheet-owner-pill unassigned">Non assegnata</span>`;
+                        return `<div class="row-xs" style="flex-wrap:wrap;margin-bottom:4px;">${ownerBadge}<span class="t-label-sm c-muted t-mono-sm">${Grimorio.escapeHtml(m.sheetUid || '')}</span></div><span class="${stale ? 'freshness-stale' : 'freshness-ok'}">${Grimorio.escapeHtml(syncText)}</span><span class="c-muted">${Grimorio.escapeHtml(dsTxt + concTxt)}</span>`;
                       })()}
                     </div>
-                    <button type="button" onclick="openMemberSheet('${m.id}')" class="btn btn-primary btn-sm">Consulta Scheda</button>
+                    <div class="row-xs">
+                      <button type="button" onclick="GrimorioIdentity.openAssignOwnerModal('${m.id}', () => loadPage())" class="btn btn-secondary btn-sm">🔑 Tessera</button>
+                      <button type="button" onclick="openMemberSheet('${m.id}')" class="btn btn-primary btn-sm">Consulta Scheda</button>
+                    </div>
                   </footer>
                 </article>
               `;

@@ -1,0 +1,1008 @@
+{
+  "format": "grimorio-database",
+  "version": 2,
+  "exportedAt": "2026-12-18T19:00:00.000Z",
+  "activeCampaignId": "camp_nebbie_valcorvo",
+  "activeCharacterId": "pg_marc_dorian",
+  "characters": [
+    {
+      "id": "pg_marc_dorian",
+      "sheetUid": "SH-MR02-DORI",
+      "ownerCode": "PLR-MARC",
+      "ownerName": "Marco",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Dorian Corvonero",
+      "race": "Umano",
+      "className": "Paladino",
+      "subclass": "Giuramento di Vendetta",
+      "level": 5,
+      "background": "Nobile",
+      "alignment": "Legale Neutrale",
+      "xp": 6500,
+      "xpNext": 14000,
+      "hitDice": "5d10",
+      "hitDiceRemaining": 5,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 49,
+        "maxHp": 49,
+        "tempHp": 0,
+        "ac": 18,
+        "acNote": "Cotta di Maglia + Scudo",
+        "speed": "9 m",
+        "initBonus": 0
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 18,
+        "des": 10,
+        "cos": 14,
+        "int": 10,
+        "sag": 12,
+        "car": 16
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": false,
+        "sag": true,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "intimidire": 1,
+        "persuasione": 1,
+        "religione": 1,
+        "atletica": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_do1",
+          "name": "Spada Lunga d'Argento",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "1d8+4",
+          "range": "1,5 m",
+          "description": "Efficace contro licantropi e non morti."
+        },
+        {
+          "id": "a_do2",
+          "name": "Punizione Divina (Slot 1°)",
+          "type": "azione",
+          "attackBonus": "On hit",
+          "damageFormula": "+2d8",
+          "range": "1,5 m",
+          "description": "Danni radiosi (+1d8 vs non morti/immondi)."
+        },
+        {
+          "id": "a_do3",
+          "name": "Imposizione delle Mani",
+          "type": "azione",
+          "attackBonus": "",
+          "damageFormula": "25 PF riserva",
+          "range": "Contatto",
+          "description": "Cura PF o rimuove malattie/veleni."
+        }
+      ],
+      "spellcasting": {
+        "ability": "car",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_do1",
+          "name": "Marchio del Cacciatore",
+          "level": 1,
+          "school": "Divinazione",
+          "castingTime": "1 azione bonus",
+          "range": "27 m",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+1d6 danni arma contro il bersaglio."
+        },
+        {
+          "id": "sp_do2",
+          "name": "Scudo della Fede",
+          "level": 1,
+          "school": "Abiurazione",
+          "castingTime": "1 azione bonus",
+          "range": "18 m",
+          "duration": "10 minuti",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+2 CA al bersaglio."
+        },
+        {
+          "id": "sp_do3",
+          "name": "Passo Velato",
+          "level": 2,
+          "school": "Evocazione",
+          "castingTime": "1 azione bonus",
+          "range": "Personale",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Teletrasporto 9 m."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_do1",
+          "name": "Voto di Inimicizia",
+          "source": "Vendetta 3",
+          "description": "Azione bonus: vantaggio agli attacchi contro 1 bersaglio per 1 minuto."
+        },
+        {
+          "id": "f_do2",
+          "name": "Attacco Extra",
+          "source": "Paladino 5",
+          "description": "Due attacchi per azione."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_do1",
+          "name": "Spada Lunga Argentata",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1.5,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Stemma di Casa Corvonero"
+        },
+        {
+          "id": "i_do2",
+          "name": "Acqua Santa",
+          "category": "Consumabile",
+          "qty": 3,
+          "weight": 0.5,
+          "equipped": false,
+          "attuned": false,
+          "notes": "2d6 radiosi vs non morti"
+        }
+      ],
+      "coins": {
+        "mr": 5,
+        "ma": 30,
+        "mo": 165
+      },
+      "journal": [
+        {
+          "id": "j_pg_marc_dorian_1",
+          "title": "Indagine alla Magione del Conte",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Le nebbie non lasciano uscire nessuno dal borgo di Valcorvo dopo il tramonto.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Confrontare l'archivio parrocchiale con il testamento del Conte",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_marc_dorian_priv",
+          "title": "Segreto personale di Dorian Corvonero",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Il ritratto nella cripta porta il mio stesso cognome: devo scoprire cosa fece il mio avo.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_giul_seraphina",
+      "sheetUid": "SH-GL02-SERA",
+      "ownerCode": "PLR-GIUL",
+      "ownerName": "Giulia",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Seraphina Lucealba",
+      "race": "Aasimar",
+      "className": "Chierica",
+      "subclass": "Dominio della Vita",
+      "level": 5,
+      "background": "Eremita",
+      "alignment": "Neutrale Buono",
+      "xp": 6500,
+      "xpNext": 14000,
+      "hitDice": "5d8",
+      "hitDiceRemaining": 5,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 40,
+        "maxHp": 40,
+        "tempHp": 0,
+        "ac": 18,
+        "acNote": "Corazza di Scaglie + Scudo",
+        "speed": "9 m",
+        "initBonus": 1
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 12,
+        "des": 12,
+        "cos": 14,
+        "int": 10,
+        "sag": 18,
+        "car": 14
+      },
+      "saveProfs": {
+        "for": false,
+        "des": false,
+        "cos": false,
+        "int": false,
+        "sag": true,
+        "car": true
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "medicina": 1,
+        "religione": 1,
+        "intuizione": 1,
+        "persuasione": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_se1",
+          "name": "Dardo Tracciante",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "4d6",
+          "range": "36 m",
+          "description": "Slot 1° liv. — Radioso + vantaggio al prossimo attacco."
+        },
+        {
+          "id": "a_se2",
+          "name": "Cura Ferite (Vita)",
+          "type": "azione",
+          "attackBonus": "",
+          "damageFormula": "1d8+7",
+          "range": "Contatto",
+          "description": "Include bonus Discepolo della Vita (+3)."
+        },
+        {
+          "id": "a_se3",
+          "name": "Scacciare Non Morti",
+          "type": "azione",
+          "attackBonus": "CD 15 SAG",
+          "damageFormula": "Distrugge GS ≤ 1/2",
+          "range": "9 m",
+          "description": "Incanalare Divinità."
+        }
+      ],
+      "spellcasting": {
+        "ability": "sag",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true,
+            true
+          ],
+          "3": [
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_se1",
+          "name": "Luce",
+          "level": 0,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Illumina la nebbia di Valcorvo."
+        },
+        {
+          "id": "sp_se2",
+          "name": "Cura Ferite",
+          "level": 1,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "1d8+4 (+3 Vita)."
+        },
+        {
+          "id": "sp_se3",
+          "name": "Dardo Tracciante",
+          "level": 1,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "36 m",
+          "duration": "1 round",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "4d6 danni radiosi."
+        },
+        {
+          "id": "sp_se4",
+          "name": "Ristorare Inferiore",
+          "level": 2,
+          "school": "Abiurazione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "Istantanea",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Rimuove cecità, paralisi, veleno o malattia."
+        },
+        {
+          "id": "sp_se5",
+          "name": "Luce Diurna",
+          "level": 3,
+          "school": "Invocazione",
+          "castingTime": "1 azione",
+          "range": "18 m",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Sfera di luce intensa raggio 18 m."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_se1",
+          "name": "Discepolo della Vita",
+          "source": "Vita 1",
+          "description": "Incantesimi di cura ripristinano +2 + livello slot PF extra."
+        },
+        {
+          "id": "f_se2",
+          "name": "Preservare Vita",
+          "source": "Vita 2",
+          "description": "Incanalare Divinità: distribuisce 25 PF fino a metà max PF."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_se1",
+          "name": "Mazza d'Ottone Dorato",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 2,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Arma consacrata"
+        },
+        {
+          "id": "i_se2",
+          "name": "Simbolo Sacro dell'Alba",
+          "category": "Strumento",
+          "qty": 1,
+          "weight": 0.5,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Focus divino"
+        }
+      ],
+      "coins": {
+        "mr": 12,
+        "ma": 45,
+        "mo": 130
+      },
+      "journal": [
+        {
+          "id": "j_pg_giul_seraphina_1",
+          "title": "La Cappella Sconsacrata",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Le ossa di San Valerio sono state trafugate: senza reliquia la chiesa non ferma i vampiri.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Recuperare la reliquia di San Valerio dalla cripta",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_giul_seraphina_priv",
+          "title": "Segreto personale di Seraphina Lucealba",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Le mie visioni celesti si affievoliscono ogni notte che trascorro nella valle.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_elen_sylva",
+      "sheetUid": "SH-EL01-SYLV",
+      "ownerCode": "PLR-ELEN",
+      "ownerName": "Elena",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Sylva Fogliafresca",
+      "race": "Elfa dei Boschi",
+      "className": "Ranger",
+      "subclass": "Cacciatore",
+      "level": 5,
+      "background": "Forestiero",
+      "alignment": "Caotico Buono",
+      "xp": 6500,
+      "xpNext": 14000,
+      "hitDice": "5d10",
+      "hitDiceRemaining": 5,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 44,
+        "maxHp": 44,
+        "tempHp": 0,
+        "ac": 16,
+        "acNote": "Corazza di Cuoio Borchiato + DES",
+        "speed": "10,5 m",
+        "initBonus": 4
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 12,
+        "des": 18,
+        "cos": 14,
+        "int": 10,
+        "sag": 16,
+        "car": 10
+      },
+      "saveProfs": {
+        "for": true,
+        "des": true,
+        "cos": false,
+        "int": false,
+        "sag": false,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "percezione": 1,
+        "sopravvivenza": 1,
+        "natura": 1,
+        "furtivita": 1,
+        "atletica": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_sy1",
+          "name": "Arco Lungo (Tiro Scelto)",
+          "type": "azione",
+          "attackBonus": "+9",
+          "damageFormula": "1d8+4",
+          "range": "45/180 m",
+          "description": "Stile Tiro con l'Arco (+2 TxC). +1d8 Uccisore di Colossi se ferito."
+        },
+        {
+          "id": "a_sy2",
+          "name": "Spada Corta",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "1d6+4",
+          "range": "1,5 m",
+          "description": "Precisione."
+        }
+      ],
+      "spellcasting": {
+        "ability": "sag",
+        "slots": {
+          "1": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "2": [
+            true,
+            true
+          ]
+        }
+      },
+      "spells": [
+        {
+          "id": "sp_sy1",
+          "name": "Marchio del Cacciatore",
+          "level": 1,
+          "school": "Divinazione",
+          "castingTime": "1 azione bonus",
+          "range": "27 m",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+1d6 danni per attacco."
+        },
+        {
+          "id": "sp_sy2",
+          "name": "Bacche Benefiche",
+          "level": 1,
+          "school": "Trasmutazione",
+          "castingTime": "1 azione",
+          "range": "Contatto",
+          "duration": "24 ore",
+          "prepared": true,
+          "concentration": false,
+          "ritual": false,
+          "description": "Crea 10 bacche da 1 PF ciascuna."
+        },
+        {
+          "id": "sp_sy3",
+          "name": "Passare Senza Tracce",
+          "level": 2,
+          "school": "Abiurazione",
+          "castingTime": "1 azione",
+          "range": "Personale",
+          "duration": "1 ora",
+          "prepared": true,
+          "concentration": true,
+          "ritual": false,
+          "description": "+10 a Furtività per tutto il party."
+        }
+      ],
+      "features": [
+        {
+          "id": "f_sy1",
+          "name": "Uccisore di Colossi",
+          "source": "Cacciatore 3",
+          "description": "+1d8 danni 1/turno a bersagli sotto i PF massimi."
+        },
+        {
+          "id": "f_sy2",
+          "name": "Nemico Prescelto: Non Morti",
+          "source": "Ranger 1",
+          "description": "Vantaggio per seguire tracce e ricordare lore."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_sy1",
+          "name": "Arco Lungo di Tasso",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "20 frecce (6 argentate)"
+        },
+        {
+          "id": "i_sy2",
+          "name": "Mantello Elfico",
+          "category": "Oggetto Magico",
+          "qty": 1,
+          "weight": 0.5,
+          "equipped": true,
+          "attuned": true,
+          "notes": "Furtività potenziata"
+        }
+      ],
+      "coins": {
+        "mr": 25,
+        "ma": 40,
+        "mo": 95
+      },
+      "journal": [
+        {
+          "id": "j_pg_elen_sylva_1",
+          "title": "Tracce di Lupi nella Brughiera",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "I lupi obbediscono a un fischio che proviene dalla Torre Vecchia a est del lago.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Seguire le impronte fino alla Torre del Lago",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_elen_sylva_priv",
+          "title": "Segreto personale di Sylva Fogliafresca",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Ho riconosciuto lo stile delle frecce nere trovate sul sentiero: appartengono al mio vecchio mentore.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "pg_dave_corvus",
+      "sheetUid": "SH-DV02-CORV",
+      "ownerCode": "PLR-DAVE",
+      "ownerName": "Davide",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Corvus Lamaombra",
+      "race": "Halfling Piedelesto",
+      "className": "Monaco",
+      "subclass": "Via dell'Ombra",
+      "level": 5,
+      "background": "Monello",
+      "alignment": "Caotico Neutrale",
+      "xp": 6500,
+      "xpNext": 14000,
+      "hitDice": "5d8",
+      "hitDiceRemaining": 5,
+      "inspiration": false,
+      "portrait": "",
+      "vitals": {
+        "hp": 38,
+        "maxHp": 38,
+        "tempHp": 0,
+        "ac": 17,
+        "acNote": "Difesa Senza Armatura (DES+SAG)",
+        "speed": "10,5 m",
+        "initBonus": 4
+      },
+      "deathSaves": {
+        "successes": 0,
+        "failures": 0
+      },
+      "abilities": {
+        "for": 10,
+        "des": 18,
+        "cos": 14,
+        "int": 10,
+        "sag": 16,
+        "car": 12
+      },
+      "saveProfs": {
+        "for": true,
+        "des": true,
+        "cos": false,
+        "int": false,
+        "sag": false,
+        "car": false
+      },
+      "saveExtraBonus": 0,
+      "skills": {
+        "acrobazia": 1,
+        "furtivita": 1,
+        "rapidita_mano": 1,
+        "intuizione": 1
+      },
+      "conditions": [],
+      "actions": [
+        {
+          "id": "a_co1",
+          "name": "Spada Corta / Colpo Senz'Armi",
+          "type": "azione",
+          "attackBonus": "+7",
+          "damageFormula": "1d6+4",
+          "range": "1,5 m",
+          "description": "2 attacchi. Spendere 1 Ki per Colpo Stordente (CD 14 COS)."
+        },
+        {
+          "id": "a_co2",
+          "name": "Raffica di Colpi (1 Ki)",
+          "type": "bonus",
+          "attackBonus": "+7",
+          "damageFormula": "2×(1d6+4)",
+          "range": "1,5 m",
+          "description": "Due attacchi senz'armi rapidi."
+        },
+        {
+          "id": "a_co3",
+          "name": "Deviare Proiettili",
+          "type": "reazione",
+          "attackBonus": "",
+          "damageFormula": "-1d10-9 danni",
+          "range": "Personale",
+          "description": "Riduce danni da arma a distanza."
+        }
+      ],
+      "spellcasting": {
+        "ability": "int",
+        "slots": {}
+      },
+      "spells": [],
+      "features": [
+        {
+          "id": "f_co1",
+          "name": "Punti Ki (5)",
+          "source": "Monaco 5",
+          "description": "Recupero a riposo breve."
+        },
+        {
+          "id": "f_co2",
+          "name": "Arti dell'Ombra",
+          "source": "Ombra 3",
+          "description": "2 Ki: Oscurità, Passare Senza Tracce, Silenzio o Scurovisione."
+        }
+      ],
+      "inventory": [
+        {
+          "id": "i_co1",
+          "name": "Spada Corta Nera",
+          "category": "Arma",
+          "qty": 1,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "Arma da monaco"
+        },
+        {
+          "id": "i_co2",
+          "name": "Dardi da Lancio",
+          "category": "Arma",
+          "qty": 10,
+          "weight": 1,
+          "equipped": true,
+          "attuned": false,
+          "notes": "1d6+4"
+        }
+      ],
+      "coins": {
+        "mr": 40,
+        "ma": 55,
+        "mo": 110
+      },
+      "journal": [
+        {
+          "id": "j_pg_dave_corvus_1",
+          "title": "Tetti di Valcorvo",
+          "category": "sessione",
+          "badge": "Campagna",
+          "dateLabel": "2026-12-10",
+          "body": "Dall'alto del campanile ho visto luci verdi accendersi al cimitero esattamente a mezzanotte.",
+          "note": "Obiettivo attuale del party",
+          "clues": [
+            {
+              "text": "Infiltrarsi nel cimitero prima della prossima luna piena",
+              "done": false
+            }
+          ],
+          "isPrivate": false
+        },
+        {
+          "id": "j_pg_dave_corvus_priv",
+          "title": "Segreto personale di Corvus Lamaombra",
+          "category": "png",
+          "badge": "Privato",
+          "dateLabel": "2026-12-15",
+          "body": "Devo ancora un favore alla Gilda delle Ombre per avermi fatto entrare nella contea.",
+          "note": "Strettamente personale",
+          "clues": [],
+          "isPrivate": true
+        }
+      ],
+      "inbox": [],
+      "macros": [],
+      "lastSyncedAt": "2026-12-18T19:00:00.000Z",
+      "syncVersion": 3,
+      "createdAt": "2026-11-01T18:00:00.000Z",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    }
+  ],
+  "party": {
+    "id": "default",
+    "memberIds": [
+      "pg_marc_dorian",
+      "pg_giul_seraphina",
+      "pg_elen_sylva",
+      "pg_dave_corvus"
+    ],
+    "marchOrder": "Dorian → Seraphina → Sylva → Corvus",
+    "commonGold": 300,
+    "watches": [
+      {
+        "slot": "1° Turno",
+        "guard": "Dorian Corvonero"
+      },
+      {
+        "slot": "2° Turno",
+        "guard": "Seraphina Lucealba"
+      },
+      {
+        "slot": "3° Turno",
+        "guard": "Sylva Fogliafresca"
+      },
+      {
+        "slot": "4° Turno",
+        "guard": "Corvus Lamaombra"
+      }
+    ],
+    "sharedLoot": []
+  },
+  "dm": [
+    {
+      "id": "camp_nebbie_valcorvo",
+      "type": "campaign",
+      "name": "Le Nebbie di Valcorvo",
+      "dmName": "Dungeon Master",
+      "description": "Campagna gotico-investigativa di livello 5. Una nebbia innaturale isola la contea di Valcorvo: la reliquia di San Valerio è sparita e la corte del Conte si risveglia di notte.",
+      "memberIds": [
+        "pg_marc_dorian",
+        "pg_giul_seraphina",
+        "pg_elen_sylva",
+        "pg_dave_corvus"
+      ],
+      "sessions": [
+        {
+          "id": "s_c2_1",
+          "title": "Sessione 1 — Arrivo nella Nebbia",
+          "date": "2026-11-18",
+          "summary": "Le carrozze vengono assalite dai lupi; Dorian e Seraphina guidano i sopravvissuti alla locanda del Corvo."
+        },
+        {
+          "id": "s_c2_2",
+          "title": "Sessione 2 — La Reliquia Trafugata",
+          "date": "2026-12-02",
+          "summary": "Sylva segue le tracce fino al lago mentre Corvus scopre il passaggio segreto sotto il campanile."
+        },
+        {
+          "id": "s_c2_3",
+          "title": "Sessione 3 — Invito a Castello Valcorvo",
+          "date": "2026-12-16",
+          "summary": "Un messaggero pallido consegna al gruppo quattro sigilli neri per la cena di mezzanotte."
+        }
+      ],
+      "createdAt": "2026-11-05T18:00:00.000Z"
+    },
+    {
+      "id": "npc_c2_1",
+      "type": "npc",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Conte Vladislav Valcorvo",
+      "role": "Signore della Contea",
+      "location": "Castello Valcorvo",
+      "attitude": "Ostile",
+      "description": "Aristocratico raffinato e glaciale che regna sulla valle da tre secoli.",
+      "secret": "La sua bara di terra consacrata è nascosta sotto il lago, non nel castello."
+    },
+    {
+      "id": "npc_c2_2",
+      "type": "npc",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Padre Lorenzo",
+      "role": "Parroco del Borgo",
+      "location": "Chiesa di San Valerio",
+      "attitude": "Alleato",
+      "description": "Anziano custode degli archivi di Valcorvo.",
+      "secret": "Sa che un antenato di Dorian aiutò il Conte a sigillare la valle."
+    },
+    {
+      "id": "enc_c2_1",
+      "type": "encounter",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Agguato al Cimitero nella Nebbia",
+      "difficultyLabel": "Difficile",
+      "baseXp": 2500,
+      "adjustedXp": 5000,
+      "createdAt": "2026-12-18T19:00:00.000Z",
+      "monsters": [
+        {
+          "monsterId": "srd_progenie_vampirica",
+          "name": "Progenie Vampirica",
+          "qty": 1,
+          "cr": "5",
+          "xp": 1800,
+          "ac": 15,
+          "hp": 82
+        },
+        {
+          "monsterId": "srd_lupo_crudele",
+          "name": "Lupo Crudele",
+          "qty": 3,
+          "cr": "1",
+          "xp": 200,
+          "ac": 14,
+          "hp": 37
+        }
+      ]
+    },
+    {
+      "id": "dmn_c2_1",
+      "type": "dmNote",
+      "campaignId": "camp_nebbie_valcorvo",
+      "title": "SEGRETO — La Reliquia nel Campanile",
+      "category": "gancio",
+      "tags": "reliquia, segreto",
+      "status": "open",
+      "content": "Il sagrestano è stato ammaliato: ha nascosto le ossa di San Valerio nella cripta allagata.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "dmn_c2_2",
+      "type": "dmNote",
+      "campaignId": "camp_nebbie_valcorvo",
+      "title": "Cena al Castello: Punti Chiave",
+      "category": "sessione",
+      "tags": "castello, ruolo",
+      "status": "open",
+      "content": "Il Conte offrirà a Dorian il titolo di erede se consegnerà Seraphina.",
+      "updatedAt": "2026-12-18T19:00:00.000Z"
+    },
+    {
+      "id": "tbl_c2_1",
+      "type": "randomTable",
+      "campaignId": "camp_nebbie_valcorvo",
+      "name": "Presagi nella Nebbia (d6)",
+      "die": "1d6",
+      "entries": [
+        "Rintocco di campana fantasma",
+        "Stormo di corvi muti",
+        "Carrozza nera senza cocchiere",
+        "Bambino che canticchia una filastrocca",
+        "Ululato sincronizzato da 3 direzioni",
+        "Specchio d'acqua che riflette un altro volto"
+      ]
+    }
+  ]
+}

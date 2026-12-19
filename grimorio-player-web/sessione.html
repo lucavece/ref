@@ -10,14 +10,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
   <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
   <script src="../grimorio-core/js/db.js"></script>
   <script src="../grimorio-core/js/roles.js"></script>
   <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
   <script src="../grimorio-core/js/sync.js"></script>
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -57,6 +60,12 @@
   <script>
     let turnEconomy = { action: false, bonus: false, reaction: false, movement: false };
     let playerMapTool = 'move'; // 'move' | 'ruler' | 'ping'
+    let playerMapZoom = 1;
+
+    function setPlayerMapZoom(z) {
+      playerMapZoom = Math.max(0.75, Math.min(1.5, Math.round(z * 4) / 4));
+      renderSessionView();
+    }
 
     async function initSessionPage() {
       await Grimorio.renderSidebar('sessione', {
@@ -204,7 +213,25 @@
       ]);
 
       if (!char) {
-        Grimorio.renderNoCharacterState(root, () => renderSessionView());
+        const myCode = window.GrimorioIdentity ? GrimorioIdentity.getPlayerCode() : null;
+        const onlineNow = GrimorioRealtime.isConnected();
+        root.innerHTML = `
+          <div class="card empty-state stack-md" style="align-items:center;text-align:center;">
+            <div class="t-headline-md">Nessuna scheda personale collegata a <code>${Grimorio.escapeHtml(myCode || '—')}</code></div>
+            <p class="t-body-sm c-muted" style="max-width:460px;">
+              Entra nella stanza del Master per ricevere automaticamente le tue schede assegnate, oppure crea una nuova scheda personale.
+            </p>
+            <form onsubmit="quickJoinInline(event)" class="row-xs" style="width:100%;max-width:420px;">
+              <input id="inline-invite-inp" class="input-field t-mono-sm" placeholder="GRMLIVE:... / GRMPLR:... / GRM-ABCD" style="flex:1;">
+              <button type="submit" class="btn btn-primary btn-sm">Entra</button>
+            </form>
+            <div class="row-sm" style="flex-wrap:wrap;justify-content:center;gap:8px;">
+              ${onlineNow ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.requestMySheets()">Richiedi le Mie Schede al Master</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="Grimorio.openCreateCharacterModal(() => renderSessionView())">Crea Scheda Personale</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioIdentity.switchPlayerIdentity()">Cambia Codice (${Grimorio.escapeHtml(myCode || '')})</button>
+            </div>
+          </div>
+        `;
         return;
       }
 
@@ -258,11 +285,20 @@
               <span class="t-body-sm">Connesso alla stanza <strong class="t-mono-sm">${esc(sess.room)}</strong> (${sess.transport === 'local' ? 'stesso browser' : 'Wi-Fi / Live'})</span>
             </div>
             <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Chiedi Riposo Breve</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Lungo')">Chiedi Riposo Lungo</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openTradeModal()" title="Scambia oggetti o monete con un compagno connesso">
+                <span class="material-symbols-outlined" style="font-size:16px">swap_calls</span>
+                <span>Scambia</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.sendTableSignal('reaction')" title="Avvisa il Master che vuoi usare una Reazione">✋ Reazione!</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.sendTableSignal('question')" title="Segnala una domanda al Master">❓ Domanda</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Breve')">Riposo Breve</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.requestRest('Riposo Lungo')">Riposo Lungo</button>
             </div>
           </div>
         `}
+
+        <!-- Attività Live dal Master (Sondaggi / Mercante) -->
+        ${GrimorioLive.renderActiveActivitiesBlock(char)}
 
         ${curHp <= 0 ? `
           <div class="death-saves-live-card" role="alert">
@@ -289,7 +325,10 @@
         ${isMyTurn ? `
           <div class="turn-yours-banner" style="margin-bottom:16px;" role="status" aria-live="polite">
             <span>⚔️ È IL TUO TURNO, ${esc(char.name)}!</span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="resetEconomy()">Nuovo turno</button>
+            <div class="row-xs">
+              ${online ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.sendEndTurn()">Fine Turno ⏭</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="resetEconomy()">Reset Azioni</button>
+            </div>
           </div>
         ` : (isOnDeck ? `
           <div class="sub-panel row-between" style="margin-bottom:14px;border:1px solid var(--color-accent);" role="status">
@@ -442,6 +481,12 @@
           </div>
         ` : ''}
 
+        <!-- Risorse di Classe (Ki, Ira, Punti Stregoneria...) -->
+        <div style="margin-top:16px;">${Grimorio.renderClassResourcesCard(char, { compact: true })}</div>
+
+        <!-- Bacheca Missioni Condivise dal Master -->
+        <div style="margin-top:16px;">${GrimorioLive.renderPublicQuestsCard()}</div>
+
         <!-- Mappa Tattica Condivisa (Vista Filtrata Giocatore) -->
         ${liveSt.liveMap ? `
           <section class="card" style="padding:18px;margin-top:16px;" aria-label="Mappa tattica condivisa">
@@ -454,9 +499,30 @@
                 <button type="button" class="btn ${playerMapTool==='move'?'btn-primary':'btn-secondary'} btn-sm" onclick="setPlayerMapTool('move')">Sposta mio PG</button>
                 <button type="button" class="btn ${playerMapTool==='ruler'?'btn-primary':'btn-secondary'} btn-sm" onclick="setPlayerMapTool('ruler')">Righello</button>
                 <button type="button" class="btn ${playerMapTool==='ping'?'btn-primary':'btn-secondary'} btn-sm" onclick="setPlayerMapTool('ping')">Ping</button>
+                <div class="bmap-zoom-group">
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="setPlayerMapZoom(playerMapZoom - 0.25)" aria-label="Zoom out"><span class="material-symbols-outlined" style="font-size:15px">zoom_out</span></button>
+                  <button type="button" class="btn btn-secondary btn-xs t-mono-sm" onclick="setPlayerMapZoom(1)">${Math.round(playerMapZoom * 100)}%</button>
+                  <button type="button" class="btn btn-secondary btn-xs" onclick="setPlayerMapZoom(playerMapZoom + 0.25)" aria-label="Zoom in"><span class="material-symbols-outlined" style="font-size:15px">zoom_in</span></button>
+                </div>
               </div>
             </div>
             <div id="player-bmap-host"></div>
+          </section>
+        ` : ''}
+
+        <!-- Handout Illustrati Live -->
+        ${(liveSt.handouts || []).length ? `
+          <section class="card stack-sm" style="padding:16px;margin-top:16px;">
+            <h2 class="t-title-md">Handout Illustrati della Sessione (${liveSt.handouts.length})</h2>
+            <div class="shop-grid">
+              ${liveSt.handouts.map((h, hi) => `
+                <button type="button" class="sub-panel stack-xs" style="text-align:left;cursor:pointer;" onclick="GrimorioLive.openHandoutViewerModal(GrimorioLive.getState().handouts[${hi}])">
+                  ${h.imageDataUrl ? `<img src="${h.imageDataUrl}" alt="${esc(h.title)}" style="width:100%;height:110px;object-fit:cover;border-radius:6px;">` : ''}
+                  <strong class="t-body-md c-surface">${esc(h.title)}</strong>
+                  ${h.body ? `<div class="t-body-sm c-muted">${esc(h.body.slice(0, 80))}</div>` : ''}
+                </button>
+              `).join('')}
+            </div>
           </section>
         ` : ''}
 
@@ -476,12 +542,15 @@
         ` : ''}
       `;
 
+      Grimorio.bindClassResourcesCard(root, char, () => renderSessionView());
+
       if (liveSt.liveMap && window.GrimorioBattlemap) {
         const host = document.getElementById('player-bmap-host');
         if (host) {
           GrimorioBattlemap.render(host, liveSt.liveMap, {
             mode: 'player',
             tool: playerMapTool,
+            zoom: playerMapZoom,
             myCharacterId: char.id,
             activeCombatantId: activeCombatant ? activeCombatant.id : null,
             onPlayerMove: (tokId, x, y) => GrimorioLive.requestTokenMove(tokId, x, y),
