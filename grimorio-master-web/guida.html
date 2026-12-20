@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guida Interattiva — Grimorio Master</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../grimorio-core/css/grimorio.css">
+  <script src="js/app-config.js"></script>
+  <script src="../grimorio-core/js/identity.js"></script>
+  <script src="../grimorio-core/js/db.js"></script>
+  <script src="../grimorio-core/js/roles.js"></script>
+  <script src="../grimorio-core/js/vendor/qr-svg.js"></script>
+  <script src="../grimorio-core/js/sync.js"></script>
+  <script src="../grimorio-core/js/dm.js"></script>
+  <script src="../grimorio-core/js/realtime.js"></script>
+  <script src="../grimorio-core/js/battlemap.js"></script>
+  <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/grimorio.js"></script>
+  <script src="../grimorio-core/js/live.js"></script>
+  <script src="../grimorio-core/js/guide.js"></script>
+  <script src="../grimorio-core/js/icons.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-mount"></div>
+    <main class="main-area">
+      <div id="guide-root" class="page-container"></div>
+    </main>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await Grimorio.renderSidebar('guida', { allowedRoles: ['master'] });
+      GrimorioGuide.mount(document.getElementById('guide-root'));
+      window.addEventListener('grimorio:live-update', (ev) => {
+        if (ev.detail && (ev.detail.topic === 'status' || ev.detail.topic === 'presence')) {
+          GrimorioGuide.render();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

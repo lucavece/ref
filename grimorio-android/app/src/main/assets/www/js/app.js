@@ -10,7 +10,8 @@
     { id: 'sessione', label: 'Sessione', shortLabel: 'Sessione', icon: 'shield' },
     { id: 'diario', label: 'Diario Sessione', shortLabel: 'Diario', icon: 'history_edu' },
     { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
-    { id: 'archivio', label: 'Archivio Schede', shortLabel: 'Archivio', icon: 'folder_managed' }
+    { id: 'archivio', label: 'Archivio Schede', shortLabel: 'Archivio', icon: 'folder_managed' },
+    { id: 'guida', label: 'Guida Interattiva', shortLabel: 'Guida', icon: 'help' }
   ];
 
   const MASTER_ROUTES = [
@@ -23,6 +24,7 @@
     { id: 'dm-bestiario', label: 'Bestiario & PNG', shortLabel: 'Bestiario', icon: 'skull' },
     { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
     { id: 'archivio', label: 'Backup & Schede', shortLabel: 'Backup', icon: 'folder_managed' },
+    { id: 'guida', label: 'Guida Interattiva', shortLabel: 'Guida', icon: 'help' },
     { id: 'scheda', label: 'Scheda PG', shortLabel: 'Scheda', icon: 'person' }
   ];
 
@@ -43,8 +45,8 @@
 
   function getSecondaryRoutesForRole(role) {
     return role === 'master'
-      ? new Set(['dm-incontri', 'dm-campagna', 'dm-bestiario', 'sync', 'archivio', 'scheda'])
-      : new Set(['diario', 'sync', 'archivio']);
+      ? new Set(['dm-incontri', 'dm-campagna', 'dm-bestiario', 'sync', 'archivio', 'guida', 'scheda'])
+      : new Set(['diario', 'sync', 'archivio', 'guida']);
   }
 
   const ROUTES = ALL_ROUTES;
@@ -84,6 +86,7 @@
       party: window.GrimorioViewParty,
       archivio: window.GrimorioViewArchivio,
       sync: window.GrimorioViewSync,
+      guida: window.GrimorioViewGuida,
       'dm-regia': window.GrimorioViewDmRegia,
       'dm-campagna': window.GrimorioViewDmCampagna,
       'dm-bestiario': window.GrimorioViewDmBestiario,
@@ -136,6 +139,9 @@
           <button type="button" class="topbar-icon-btn" onclick="window.GrimorioLive && GrimorioLive.toggleDrawer()" aria-label="Feed e Chat" title="Feed Dadi e Chat">
             <span class="material-symbols-outlined">forum</span>
           </button>
+          <button type="button" data-topbar-guide="1" class="topbar-icon-btn guide-btn${currentRoute === 'guida' ? ' accent' : ''}" onclick="GrimorioApp.navigate('guida')" aria-label="Guida Interattiva" title="Guida Interattiva del Grimorio">
+            <span class="material-symbols-outlined${currentRoute === 'guida' ? ' icon-fill' : ''}">help</span>
+          </button>
           <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openMoreSheet()" aria-label="Menu e Temi" title="Menu, Temi e Stampa">
             <span class="material-symbols-outlined">tune</span>
           </button>
@@ -182,13 +188,19 @@
 
           <!-- Full brand + Role + Theme + Switcher for >=1024px Leather Sidebar -->
           <div class="rail-full-only stack-sm" style="flex-direction:column;">
-            <button type="button" class="brand-row" onclick="GrimorioApp.navigate('${isMaster ? 'dm-campagna' : 'archivio'}')" style="text-align:left;">
-              <div class="brand-mark"><span class="material-symbols-outlined icon-fill">${isMaster ? 'castle' : 'menu_book'}</span></div>
-              <div>
-                <div class="brand-title">Grimorio</div>
-                <div class="brand-subtitle">${isMaster ? 'Console Master' : 'Scheda Giocatore'}</div>
-              </div>
-            </button>
+            <div class="row-between" style="gap:6px;">
+              <button type="button" class="brand-row" onclick="GrimorioApp.navigate('${isMaster ? 'dm-campagna' : 'archivio'}')" style="text-align:left;margin-bottom:0;flex:1;min-width:0;">
+                <div class="brand-mark"><span class="material-symbols-outlined icon-fill">${isMaster ? 'castle' : 'menu_book'}</span></div>
+                <div style="min-width:0;">
+                  <div class="brand-title">Grimorio</div>
+                  <div class="brand-subtitle">${isMaster ? 'Console Master' : 'Scheda Giocatore'}</div>
+                </div>
+              </button>
+              <button type="button" data-rail-guide-pill="1" class="guide-quick-btn${currentRoute === 'guida' ? ' active' : ''}" onclick="GrimorioApp.navigate('guida')" title="Apri Guida Interattiva" aria-label="Apri Guida Interattiva">
+                <span class="material-symbols-outlined" style="font-size:15px">help</span>
+                <span>Guida</span>
+              </button>
+            </div>
 
             <button type="button" class="role-pill ${isMaster ? 'role-master' : 'role-player'}" style="width:100%;justify-content:space-between;" onclick="window.GrimorioRoles && GrimorioRoles.openRoleSettingsModal()">
               <span>${isMaster ? '👑 Master' : '⚔️ Giocatore'}</span>
@@ -234,6 +246,7 @@
         <div class="stack-sm" style="margin-top:14px;">
           <div class="rail-compact-only stack-sm" style="flex-direction:column;align-items:center;">
             <button type="button" class="topbar-icon-btn accent" onclick="GrimorioApp.openDiceSheet()" title="Vassoio Dadi"><span class="material-symbols-outlined icon-fill">casino</span></button>
+            <button type="button" class="topbar-icon-btn guide-btn" onclick="GrimorioApp.navigate('guida')" title="Guida Interattiva"><span class="material-symbols-outlined">help</span></button>
             <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openThemeSheet()" title="Cambia Stile"><span class="material-symbols-outlined">palette</span></button>
             <button type="button" class="topbar-icon-btn" onclick="GrimorioApp.openCreateCharacterModal()" title="Nuova Scheda"><span class="material-symbols-outlined">person_add</span></button>
           </div>
@@ -320,6 +333,17 @@
       const ic = btn.querySelector('.material-symbols-outlined');
       if (ic) ic.classList.toggle('icon-fill', on);
     });
+    const topGuide = document.querySelector('#topbar-mount [data-topbar-guide]');
+    if (topGuide) {
+      const on = currentRoute === 'guida';
+      topGuide.classList.toggle('accent', on);
+      const ic = topGuide.querySelector('.material-symbols-outlined');
+      if (ic) ic.classList.toggle('icon-fill', on);
+    }
+    const railGuide = document.querySelector('#nav-rail-mount [data-rail-guide-pill]');
+    if (railGuide) {
+      railGuide.classList.toggle('active', currentRoute === 'guida');
+    }
   }
 
   function animateSwap(el) {
@@ -652,6 +676,10 @@
             <span class="t-label-sm">Archivio</span>
           </button>
         `}
+        <button type="button" class="more-tile${currentRoute === 'guida' ? ' active' : ''}" onclick="GrimorioApp.navigate('guida')">
+          <span class="material-symbols-outlined icon-fill c-accent">help</span>
+          <span class="t-label-sm">Guida Interattiva</span>
+        </button>
         <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); GrimorioApp.openCreateCharacterModal()">
           <span class="material-symbols-outlined c-primary">person_add</span>
           <span class="t-label-sm">Nuova Scheda</span>

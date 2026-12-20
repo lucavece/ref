@@ -13,7 +13,8 @@ window.GRIMORIO_APP = {
     inventario: 'inventario.html',
     diario: 'diario.html',
     sync: 'sync.html',
-    archivio: 'archivio.html'
+    archivio: 'archivio.html',
+    guida: 'guida.html'
   },
   nav: [
     { id: 'scheda', href: 'index.html', icon: 'person', label: 'Il mio PG' },
@@ -22,6 +23,7 @@ window.GRIMORIO_APP = {
     { id: 'inventario', href: 'inventario.html', icon: 'backpack', label: 'Zaino & Monete' },
     { id: 'diario', href: 'diario.html', icon: 'history_edu', label: 'Diario & Handout' },
     { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync Offline' },
-    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'I miei PG' }
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'I miei PG' },
+    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida Interattiva' }
   ]
 };

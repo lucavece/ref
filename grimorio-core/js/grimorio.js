@@ -42,7 +42,8 @@
     { id: 'diario', href: 'diario.html', icon: 'history_edu', label: 'Diario' },
     { id: 'sessione', href: 'sessione.html', icon: 'shield', label: 'Sessione' },
     { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync' },
-    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Archivio' }
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Archivio' },
+    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida' }
   ];
 
   const MASTER_NAV_PAGES = [
@@ -53,7 +54,8 @@
     { id: 'combattimento', href: 'combattimento.html', icon: 'swords', label: 'Iniziativa' },
     { id: 'dm-note', href: 'dm-note.html', icon: 'edit_note', label: 'Note DM' },
     { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync' },
-    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Backup & Schede' }
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Backup & Schede' },
+    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida' }
   ];
 
   const APP_CFG = window.GRIMORIO_APP || {};
@@ -85,7 +87,8 @@
     'dm-incontri': ['master'],
     'dm-bestiario': ['master'],
     combattimento: ['master'],
-    'dm-note': ['master']
+    'dm-note': ['master'],
+    guida: ['player', 'master']
   };
 
   const NAV_PAGES = PLAYER_NAV_PAGES;
@@ -409,6 +412,10 @@
                   <div class="brand-title">${APP_CFG.appName ? escapeHtml(APP_CFG.appName) : 'Grimorio'}</div>
                   <div class="brand-subtitle">${isMaster ? 'Console Master' : 'Scheda Giocatore'}</div>
                 </div>
+              </a>
+              <a href="${pageHref('guida')}" class="guide-quick-btn${activePageId === 'guida' ? ' active' : ''}" title="Apri la Guida Interattiva completa" aria-label="Apri la Guida Interattiva">
+                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">help</span>
+                <span>Guida</span>
               </a>
             </div>
 

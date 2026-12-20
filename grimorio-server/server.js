@@ -111,7 +111,7 @@ a.card strong{display:block;font-size:1.3rem;margin-bottom:6px}code{background:#
 <a class="card" href="/grimorio-master-web/index.html"><strong>👑 Grimorio Master</strong>Regia, battaglia live, mappa tattica, richieste di tiro.</a>
 <a class="card" href="/grimorio-player-web/index.html"><strong>⚔️ Grimorio Player</strong>Il tuo personaggio e il tavolo live.</a>
 </div>
-<p><a style="color:#d9a441" href="/grimorio-web/index.html">Versione classica (ruolo commutabile)</a></p>
+<p><a style="color:#d9a441" href="/grimorio-master-web/guida.html">📖 Guida Interattiva (Master)</a> &nbsp;·&nbsp; <a style="color:#d9a441" href="/grimorio-player-web/guida.html">📖 Guida Interattiva (Player)</a> &nbsp;·&nbsp; <a style="color:#d9a441" href="/grimorio-web/index.html">Versione classica</a></p>
 </main></body></html>`;
 }
 
