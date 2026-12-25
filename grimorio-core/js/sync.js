@@ -417,7 +417,8 @@
     await validatePacket(packet, opts);
     const saved = await GrimorioDB.saveInboxPacket(packet);
     if (window.Grimorio) {
-      window.Grimorio.showToast('Pacchetto Ricevuto', `Nuovo pacchetto "${packet.type}" in Sync → In arrivo`, 'sync', false);
+      const niceType = packet.type === 'player-sync' ? 'Scheda del Giocatore' : packet.type === 'campaign-invite' ? 'Invito Campagna' : 'Aggiornamento dal Master';
+      window.Grimorio.showToast('Contenuto Ricevuto', `Nuovo pacchetto "${niceType}" in Scambio Offline → In arrivo`, 'sync', false);
     }
     return { type: 'packet', packet: saved };
   }
@@ -627,7 +628,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
         await navigator.clipboard.writeText(code);
-        if (window.Grimorio) window.Grimorio.showToast('Copiato', 'Codice GRM copiato negli appunti', 'content_copy', false);
+        if (window.Grimorio) window.Grimorio.showToast('Copiato', 'Codice offline copiato: puoi incollarlo su WhatsApp o nell\'altro dispositivo!', 'content_copy', false);
       } catch {}
     }
     return code;
@@ -644,15 +645,15 @@
       <div class="stack-md">
         ${subtitle ? `<p class="t-body-sm c-muted">${subtitle}</p>` : ''}
         <div class="qr-box">
-          ${qrSvg || '<div class="t-body-sm">Usa il codice o il file JSON per pacchetti grandi.</div>'}
-          ${chunks.length > 3 ? `<div class="t-body-sm c-muted" style="text-align:center;">Pacchetto grande (${chunks.length} QR): consigliato <strong>Copia codice</strong> o <strong>Esporta file .grimorio-pkt.json</strong>.</div>` : ''}
+          ${qrSvg || '<div class="t-body-sm">Contenuto grande: usa "Copia codice" o "Esporta file" per inviarlo facilmente.</div>'}
+          ${chunks.length > 3 ? `<div class="t-body-sm c-muted" style="text-align:center;">Contenuto lungo (${chunks.length} QR): è più veloce usare <strong>Copia codice</strong> (su WhatsApp/Telegram) o <strong>Esporta file</strong>.</div>` : ''}
           ${chunks.length > 1 ? `
             <div class="row-sm">
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._stepPresented(-1)">◀</button>
               <span class="t-label-sm">Parte ${idx + 1} di ${chunks.length}</span>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioSync._stepPresented(1)">▶</button>
             </div>
-          ` : `<div class="t-label-sm">QR Singolo (${chunks[0].length} caratteri)</div>`}
+          ` : `<div class="t-label-sm">Mostra questo QR all'altro dispositivo</div>`}
         </div>
         <div class="sync-code-box">${esc(encoded)}</div>
         <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
@@ -688,7 +689,7 @@
     if (!_presented) return;
     try {
       await navigator.clipboard.writeText(_presented.encoded);
-      if (window.Grimorio) window.Grimorio.showToast('Copiato', 'Codice GRM copiato negli appunti', 'content_copy', false);
+      if (window.Grimorio) window.Grimorio.showToast('Copiato', 'Codice offline copiato: puoi incollarlo su WhatsApp o nell\'altro dispositivo!', 'content_copy', false);
     } catch {
       if (window.Grimorio) window.Grimorio.showToast('Copia manuale', 'Seleziona il codice dal riquadro', 'info', false);
     }

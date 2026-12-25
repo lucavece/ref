@@ -126,7 +126,7 @@
             ` : '<p class="c-muted">Nessun personaggio attivo.</p>'}
           ` : `
             <div class="t-title-md">Pacchetti Master → Giocatori</div>
-            <p class="t-body-sm c-muted">Ogni pacchetto passa da <code>sanitizeForPlayers()</code> (zero segreti DM).</p>
+            <p class="t-body-sm c-muted">Ogni invio protegge automaticamente le tue note segrete e i mostri nascosti.</p>
             <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSync.genCampaignInvite()">Invita Giocatori</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSync.genPublicEncounter()">Pubblica Stato Incontro</button>
@@ -157,8 +157,8 @@
       bodyHtml = `
         <div class="card stack-md" style="padding:16px;">
           <div class="t-title-md">Ricevi Pacchetto</div>
-          <p class="t-body-sm c-muted">Incolla un codice <code>GRM1:</code> / <code>GRM0:</code> o importa un file <code>.grimorio-pkt.json</code>.</p>
-          <textarea id="android-sync-paste" rows="4" class="textarea-field" placeholder="Incolla codice GRM1:..."></textarea>
+          <p class="t-body-sm c-muted">Incolla il codice ricevuto (es. da WhatsApp) oppure importa un file di scambio.</p>
+          <textarea id="android-sync-paste" rows="4" class="textarea-field" placeholder="Incolla qui il codice ricevuto..."></textarea>
           <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSync.importPasted()">Decodifica Codice</button>
             <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
@@ -190,7 +190,7 @@
               const cname = (pkt.payload && pkt.payload.campaign && pkt.payload.campaign.name) || (pkt.payload && pkt.payload.campaignName) || '';
               info = `<div class="t-body-sm">Invito campagna: <strong>${Grimorio.escapeHtml(cname)}</strong></div>`;
             } else if (pkt.type === 'master-push') {
-              info = `<div class="t-body-sm">Aggiornamento Master (PE / Bottino / Handout / Incontro)</div>`;
+              info = `<div class="t-body-sm">Aggiornamento Master (PE / Bottino / Fogli / Incontro)</div>`;
             }
             return `
               <div class="card stack-xs" style="padding:14px;">

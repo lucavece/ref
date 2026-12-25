@@ -656,7 +656,7 @@
       char.portrait = await Grimorio.compressImageFile(file, 256);
       await persistNow(true);
       render();
-      Grimorio.showToast('Ritratto Aggiornato', 'Immagine salvata nel database', 'photo_camera', false);
+      Grimorio.showToast('Ritratto Aggiornato', 'Immagine salvata sulla scheda', 'photo_camera', false);
     } catch (err) { Grimorio.showToast('Ritratto', err.message, 'warning', false); }
   }
   async function removePortrait() { char.portrait = ''; await persistNow(true); render(); }

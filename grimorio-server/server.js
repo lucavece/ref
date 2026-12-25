@@ -95,23 +95,39 @@ function log(...args) {
 // ---------------- Static HTTP ----------------
 function landingPage() {
   const ips = lanAddresses();
+  const primaryUrl = ips[0] ? `http://${ips[0]}:${PORT}/grimorio-player-web/index.html` : '';
   const links = ips.map(ip => `<li><code>http://${ip}:${PORT}/</code></li>`).join('');
   return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grimorio Server</title>
-<style>body{font-family:Georgia,serif;background:#231710;color:#f3e7d3;margin:0;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}
-main{max-width:640px;width:100%}h1{font-size:2rem;margin:0 0 8px}p{opacity:.85}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:24px 0}
-a.card{display:block;padding:22px;border-radius:14px;background:#3a271a;color:#f3e7d3;text-decoration:none;border:1px solid #6b4a2f;min-height:44px}
-a.card:hover,a.card:focus-visible{background:#4a3221;outline:2px solid #d9a441}
-a.card strong{display:block;font-size:1.3rem;margin-bottom:6px}code{background:#00000040;padding:2px 6px;border-radius:6px}</style></head>
-<body><main><h1>Il Grimorio — Server del Tavolo</h1>
-<p>Server WebSocket attivo. Apri l'app adatta al tuo ruolo; gli altri dispositivi sulla stessa rete Wi-Fi possono usare:</p>
-<ul>${links || '<li>Nessun indirizzo LAN rilevato</li>'}</ul>
+<title>Il Grimorio — Tavolo Pronto</title>
+<style>body{font-family:Georgia,serif;background:#231710;color:#f3e7d3;margin:0;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box;line-height:1.5}
+main{max-width:680px;width:100%}h1{font-size:2rem;margin:0 0 8px}p{opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:20px 0}
+a.card{display:block;padding:22px;border-radius:14px;background:#3a271a;color:#f3e7d3;text-decoration:none;border:1.5px solid #8a623d;min-height:44px;transition:transform .15s,background .15s}
+a.card:hover,a.card:focus-visible{background:#4a3221;outline:2px solid #d9a441;transform:translateY(-2px)}
+a.card strong{display:block;font-size:1.3rem;margin-bottom:6px;color:#f7d794}
+.box{padding:14px 16px;border-radius:12px;background:#2f1f15;border:1px solid #5c3f27;margin:16px 0}
+code{background:#00000045;padding:3px 7px;border-radius:6px;font-size:.95rem}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.links a{color:#e7b85c;text-decoration:none;font-weight:bold}
+.links a:hover{text-decoration:underline}</style></head>
+<body><main>
+<h1>Il Grimorio — Il Tavolo è Pronto!</h1>
+<p>Scegli qui sotto chi sei in questa partita di Dungeons &amp; Dragons:</p>
 <div class="grid">
-<a class="card" href="/grimorio-master-web/index.html"><strong>👑 Grimorio Master</strong>Regia, battaglia live, mappa tattica, richieste di tiro.</a>
-<a class="card" href="/grimorio-player-web/index.html"><strong>⚔️ Grimorio Player</strong>Il tuo personaggio e il tavolo live.</a>
+  <a class="card" href="/grimorio-master-web/index.html"><strong>👑 Sono il Dungeon Master</strong>Apri la Regia del Tavolo, mostra il QR ai giocatori, gestisci campagne, mostri e mappa.</a>
+  <a class="card" href="/grimorio-player-web/index.html"><strong>⚔️ Sono un Giocatore</strong>Apri la scheda del tuo eroe, tira i dadi e collegati al tavolo del Master.</a>
 </div>
-<p><a style="color:#d9a441" href="/grimorio-master-web/guida.html">📖 Guida Interattiva (Master)</a> &nbsp;·&nbsp; <a style="color:#d9a441" href="/grimorio-player-web/guida.html">📖 Guida Interattiva (Player)</a> &nbsp;·&nbsp; <a style="color:#d9a441" href="/grimorio-web/index.html">Versione classica</a></p>
+<div class="box">
+  <strong>📱 Come far entrare gli altri telefoni e tablet (stesso Wi-Fi):</strong>
+  <p style="margin:6px 0 8px;">Una volta aperta la Regia del Master, premi <strong>"🎲 Apri il Tavolo"</strong> e mostra il QR Code. In alternativa, gli altri dispositivi possono scrivere nel browser questo indirizzo:</p>
+  <ul style="margin:0;padding-left:20px;">${links || '<li>Collega il PC al Wi-Fi di casa per vedere l\'indirizzo da condividere.</li>'}</ul>
+  ${primaryUrl ? `<p style="margin:8px 0 0;font-size:.92rem;opacity:.85;">Accesso diretto per i Giocatori: <code>${primaryUrl}</code></p>` : ''}
+</div>
+<div class="links">
+  <a href="/grimorio-master-web/guida.html">📖 Guida Semplice (Master)</a>
+  <a href="/grimorio-player-web/guida.html">📖 Guida Semplice (Giocatori)</a>
+  <a href="/grimorio-web/index.html">Versione classica</a>
+</div>
 </main></body></html>`;
 }
 
@@ -134,7 +150,8 @@ function serveStatic(req, res) {
     return;
   }
   if (urlPath === '/api/server-info') {
-    const ips = lanAddresses();
+    const isLoopbackOnly = HOST === '127.0.0.1' || HOST === 'localhost' || HOST === '::1';
+    const ips = isLoopbackOnly ? ['127.0.0.1'] : lanAddresses();
     const addr = server.address();
     const actualPort = (addr && typeof addr === 'object' && addr.port) ? addr.port : PORT;
     const primaryLanIp = ips[0] || null;

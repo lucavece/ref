@@ -40,7 +40,7 @@
               <h1 class="t-headline-lg c-surface">Archivio Schede</h1>
               <span class="pill pill-primary-soft t-mono-sm">${characters.length} ${characters.length === 1 ? 'scheda' : 'schede'}</span>
             </div>
-            <p class="t-body-sm c-muted">Database locale offline • Compatibile con backup JSON di Grimorio Web</p>
+            <p class="t-body-sm c-muted">Schede salvate su questo dispositivo • Compatibile con i backup di Grimorio Web</p>
           </div>
         </div>
 
@@ -53,11 +53,11 @@
           ` : ''}
           <button type="button" onclick="GrimorioViewArchivio.handleImport()" class="btn btn-secondary">
             <span class="material-symbols-outlined">upload_file</span>
-            <span>Importa</span>
+            <span>Carica Backup</span>
           </button>
           <button type="button" onclick="GrimorioViewArchivio.handleBackupDb(false)" class="btn btn-secondary" ${characters.length ? '' : 'disabled'}>
             <span class="material-symbols-outlined">download</span>
-            <span>Backup DB</span>
+            <span>Salva Backup</span>
           </button>
           ${isAndroid ? `
             <button type="button" onclick="GrimorioViewArchivio.handleBackupDb(true)" class="btn btn-secondary" ${characters.length ? '' : 'disabled'}>
@@ -241,7 +241,7 @@
         <h2 class="t-headline-md c-surface">Elimina Scheda</h2>
         <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeModal()"><span class="material-symbols-outlined">close</span></button>
       </div>
-      <p class="t-body-md c-muted">Vuoi eliminare definitivamente <strong>${Grimorio.escapeHtml(c.name)}</strong> dal database locale? Puoi prima esportarla in JSON.</p>
+      <p class="t-body-md c-muted">Vuoi eliminare definitivamente <strong>${Grimorio.escapeHtml(c.name)}</strong> da questo dispositivo? Puoi prima salvare un backup.</p>
       <div class="row-between" style="justify-content:flex-end;">
         <button type="button" class="btn btn-secondary" onclick="GrimorioApp.closeModal()">Annulla</button>
         <button type="button" class="btn btn-danger" onclick="GrimorioViewArchivio.confirmDelete('${c.id}')">

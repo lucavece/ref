@@ -18,6 +18,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -175,7 +176,7 @@
         badge.innerHTML = '<span class="material-symbols-outlined" style="font-size:13px">sync</span><span>Salvataggio...</span>';
       } else {
         badge.className = 'save-badge';
-        badge.innerHTML = '<span class="material-symbols-outlined" style="font-size:13px">check_circle</span><span>Salvato in DB</span>';
+        badge.innerHTML = '<span class="material-symbols-outlined" style="font-size:13px">check_circle</span><span>Salvato</span>';
       }
     }
 
@@ -239,7 +240,7 @@
       root.innerHTML = `
         <!-- Row 1: Character Identity Header -->
         <header class="card card-elevated page-header">
-          <div class="header-identity" style="flex:1;min-width:0;">
+          <div class="header-identity" style="flex:1 1 360px;min-width:0;">
             <div class="portrait-wrap">
               <img id="sheet-portrait-img" src="${Grimorio.characterPortraitSrc(char)}" alt="Ritratto di ${Grimorio.escapeHtml(char.name)}" class="portrait portrait-lg">
               ${editMode ? `
@@ -257,7 +258,7 @@
                   <span class="pill pill-primary-soft t-mono-sm">Livello ${char.level}</span>
                   <span id="save-status-badge" class="save-badge">
                     <span class="material-symbols-outlined" style="font-size:13px">check_circle</span>
-                    <span>Salvato in DB</span>
+                    <span>Salvato</span>
                   </span>
                 </div>
                 <p class="t-body-md c-muted">${Grimorio.escapeHtml(subParts.join(' • '))}</p>
@@ -568,12 +569,12 @@
 
           ${inbox.length ? `
             <div>
-              <div class="t-label-sm c-muted" style="margin-bottom:6px;">HANDOUT DAL MASTER (${inbox.length})</div>
+              <div class="t-label-sm c-muted" style="margin-bottom:6px;">FOGLI &amp; INDIZI DAL MASTER (${inbox.length})</div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
                 ${inbox.map(h => `
                   <div class="card" style="padding:10px;background:var(--color-surface-container-low);">
-                    <div class="t-title-sm">${Grimorio.escapeHtml(h.title || 'Handout')}</div>
-                    <div class="t-body-sm c-muted" style="white-space:pre-wrap;margin-top:4px;">${Grimorio.escapeHtml(h.text || '')}</div>
+                    <div class="t-title-sm">${Grimorio.escapeHtml(h.title || 'Foglio dal Master')}</div>
+                    <div class="t-body-sm c-muted" style="white-space:pre-wrap;margin-top:4px;">${Grimorio.escapeHtml(h.body || h.text || '')}</div>
                   </div>
                 `).join('')}
               </div>
@@ -597,7 +598,7 @@
       await GrimorioSync.presentPacket(
         `Invia ${char.name} al Master`,
         pkt,
-        `Pacchetto <strong>player-sync v${char.syncVersion}</strong> generato. Note private e diario privato sono esclusi automaticamente.`
+        `Scheda pronta per l'invio al Master (aggiornamento #${char.syncVersion}). Note private e diario privato restano esclusi.`
       );
       renderSheet();
     }
@@ -610,7 +611,7 @@
             <label class="row-xs t-label-sm c-muted">LIV. <input type="number" min="1" max="20" value="${char.level}" onchange="updateLevel(this.value)" class="inline-num-input"></label>
             <span id="save-status-badge" class="save-badge">
               <span class="material-symbols-outlined" style="font-size:13px">check_circle</span>
-              <span>Salvato in DB</span>
+              <span>Salvato</span>
             </span>
           </div>
           <div class="form-grid-4">
@@ -823,7 +824,7 @@
         char.portrait = await Grimorio.compressImageFile(file, 256);
         await persistNow(false);
         renderSheet();
-        Grimorio.showToast('Ritratto Aggiornato', 'Immagine salvata in IndexedDB', 'photo_camera', false);
+        Grimorio.showToast('Ritratto Aggiornato', 'Immagine salvata sulla scheda', 'photo_camera', false);
       } catch (err) {
         Grimorio.showToast('Ritratto', err.message, 'warning', false);
       }

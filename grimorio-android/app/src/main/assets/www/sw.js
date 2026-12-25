@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grimorio-android-v11';
+const CACHE_NAME = 'grimorio-android-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
   './js/realtime.js',
   './js/battlemap.js',
   './js/compendium.js',
+  './js/help.js',
   './js/rules.js',
   './js/live.js',
   './js/demo-campaigns.js',

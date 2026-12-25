@@ -19,6 +19,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/demo-campaigns.js"></script>
@@ -144,7 +145,7 @@
         xp,
         coins: (mo || ma || mr) ? { mo, ma, mr } : null,
         loot: itemName ? [{ name: itemName, qty: itemQty }] : [],
-        handout: (hoTitle || hoBody) ? { title: hoTitle || 'Handout del Master', body: hoBody } : null,
+        handout: (hoTitle || hoBody) ? { title: hoTitle || 'Foglio dal Master', body: hoBody } : null,
         condition,
         damage
       });
@@ -206,15 +207,15 @@
             <div class="stack-sm">
               <div class="row-sm">
                 <span class="live-dot ${online ? 'online' : connecting ? 'pending' : rtErr ? 'error' : 'offline'}"></span>
-                <span class="t-label-sm c-muted">${online ? `STANZA ATTIVA · ${sess.transport === 'local' ? 'STESSO BROWSER' : 'WEBSOCKET'}` : connecting ? 'CONNESSIONE AL SERVER IN CORSO...' : rtErr ? 'ERRORE CONNESSIONE' : 'NESSUNA STANZA ATTIVA'}</span>
+                <span class="t-label-sm c-muted">${online ? `TAVOLO ATTIVO · ${sess.transport === 'local' ? 'STESSO DISPOSITIVO' : 'WI-FI LIVE'}` : connecting ? 'CONNESSIONE IN CORSO...' : rtErr ? 'PROBLEMA DI CONNESSIONE' : 'TAVOLO NON ANCORA APERTO'}</span>
               </div>
               ${rtErr ? `<div class="sub-panel c-error t-body-sm" role="alert" style="border:1px solid var(--color-error);">${esc(rtErr)}</div>` : ''}
               ${connecting && sess ? `
                 <div class="t-headline-md">Connessione a <code>${esc(sess.room)}</code>...</div>
-                <p class="t-body-sm c-muted">Indirizzo: <code>${esc(sess.server || 'Stesso browser')}</code></p>
+                <p class="t-body-sm c-muted">Indirizzo: <code>${esc(sess.server || 'Stesso dispositivo')}</code></p>
                 <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.disconnectRoom()">Annulla</button>
-                  ${location.protocol !== 'file:' ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.quickHostRoom({ room: '${esc(sess.room)}', transport: 'local' })">Apri in Stesso Browser (senza server)</button>` : ''}
+                  ${location.protocol !== 'file:' ? `<button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.quickHostRoom({ room: '${esc(sess.room)}', transport: 'local' })">Usa Stesso Dispositivo (modalità prova)</button>` : ''}
                 </div>
               ` : online && sess ? `
                 <div class="t-display-sm c-primary t-mono-lg">${esc(sess.room)}</div>
@@ -231,11 +232,11 @@
                 </div>
               ` : `
                 <h2 class="t-headline-md">Apri il Tavolo Live in 1 clic</h2>
-                <p class="t-body-sm c-muted">${srvInfo && srvInfo.primaryLanIp ? `Server Wi-Fi rilevato su <code>${esc(srvInfo.primaryLanIp)}:${srvInfo.port}</code>. ` : ''}Genera subito QR e codice invito <code>GRMLIVE:</code> da far scansionare o incollare ai giocatori.</p>
+                <p class="t-body-sm c-muted">${srvInfo && srvInfo.primaryLanIp ? `Wi-Fi pronto su <code>${esc(srvInfo.primaryLanIp)}</code>. ` : ''}Genera subito il QR Code e il codice stanza da mostrare ai tuoi giocatori.</p>
                 <div class="row-sm" style="flex-wrap:wrap;gap:8px;">
-                  <button type="button" class="btn btn-primary" onclick="GrimorioLive.quickHostRoom()">🎲 Apri Tavolo Live</button>
+                  <button type="button" class="btn btn-primary" onclick="GrimorioLive.quickHostRoom()">🎲 Apri il Tavolo</button>
                   <button type="button" class="btn btn-secondary" onclick="GrimorioLive.openConnectModal()">Opzioni Stanza</button>
-                  <a href="sync.html" class="btn btn-secondary">Sync Offline</a>
+                  <a href="sync.html" class="btn btn-secondary">Scambio Offline</a>
                 </div>
               `}
             </div>
@@ -263,12 +264,12 @@
           </div>
         </section>
 
-        <!-- Attività Live del Tavolo (v6) -->
+        <!-- Strumenti della Sessione -->
         <section class="card" style="padding:16px;">
           <div class="row-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
             <div>
-              <h2 class="t-title-md">Attività &amp; Strumenti Live del Tavolo</h2>
-              <div class="t-body-sm c-muted">Coinvolgi i giocatori in tempo reale con votazioni, botteghe SRD, clessidre, tesori e handout illustrati.</div>
+              <h2 class="t-title-md">Strumenti per la Sessione dal Vivo</h2>
+              <div class="t-body-sm c-muted">Coinvolgi i giocatori in tempo reale con votazioni, botteghe del mercante, clessidre, tesori e fogli illustrati.</div>
             </div>
           </div>
           <div class="row-wrap" style="gap:8px;">
@@ -286,11 +287,11 @@
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioCompendium.openTreasureGeneratorModal()">
               <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">diamond</span>
-              <span>Genera Tesoro 5e</span>
+              <span>Genera Tesoro</span>
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openIllustratedHandoutModal()">
               <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">image</span>
-              <span>Handout Illustrato</span>
+              <span>Invia Foglio / Immagine</span>
             </button>
             <a href="dm-campagna.html#quests" class="btn btn-secondary btn-sm">
               <span class="material-symbols-outlined" style="font-size:17px" aria-hidden="true">assignment</span>
@@ -369,7 +370,7 @@
                   ${v.hp != null ? `
                     <div class="row-between">
                       <span class="t-mono-md">PF <strong>${v.hp}/${v.maxHp}</strong>${v.tempHp > 0 ? ` (+${v.tempHp})` : ''}</span>
-                      <span class="t-body-sm c-muted">PP ${v.passivePerception || 10}</span>
+                      <span class="t-body-sm c-muted" title="Percezione Passiva">Perc. Passiva ${v.passivePerception || 10}</span>
                     </div>
                     <div class="row-sm" style="flex-wrap:wrap;gap:4px;">
                       ${v.concentration ? '<span class="badge">🔮 Concentrazione</span>' : ''}
@@ -417,7 +418,7 @@
                 </div>
               `).join('')}
             </div>
-          ` : '<p class="t-body-sm c-muted">Nessuna scheda nel database Master. Crea o importa i personaggi per assegnare i loro codici personali.</p>'}
+          ` : '<p class="t-body-sm c-muted">Nessun personaggio ancora salvato. Crea un eroe o carica le 4 Campagne di Prova per iniziare subito!</p>'}
         </section>
 
         <!-- Richieste di Tiro & Distribuzione Live -->
@@ -497,9 +498,9 @@
             ` : ''}
           </section>
 
-          <!-- Distribuzione Live Bottino, PE, Handout, Effetti -->
+          <!-- Distribuzione Live Bottino, PE, Fogli, Effetti -->
           <section class="card" style="padding:18px;">
-            <h2 class="t-title-md" style="margin-bottom:10px;">Invia Bottino, PE &amp; Handout Live</h2>
+            <h2 class="t-title-md" style="margin-bottom:10px;">Invia Bottino, PE &amp; Fogli ai Giocatori</h2>
             <form onsubmit="submitLootPush(event)" class="stack-sm">
               <div>
                 <label class="t-label-sm c-muted" for="lp-to">DESTINATARIO</label>
@@ -528,8 +529,8 @@
                   <input id="lp-dmg" type="number" min="0" placeholder="0" class="input-field t-mono-sm">
                 </div>
               </div>
-              <input id="lp-ho-title" class="input-field" placeholder="Titolo Handout / Pergamena (opzionale)">
-              <textarea id="lp-ho-body" rows="2" class="input-field" placeholder="Testo handout o indizio narrativo..."></textarea>
+              <input id="lp-ho-title" class="input-field" placeholder="Titolo Foglio / Pergamena (opzionale)">
+              <textarea id="lp-ho-body" rows="2" class="input-field" placeholder="Testo indizio o messaggio per i giocatori..."></textarea>
               <button type="submit" class="btn btn-primary btn-full" ${online ? '' : 'disabled'}>Invia in Tempo Reale</button>
             </form>
 

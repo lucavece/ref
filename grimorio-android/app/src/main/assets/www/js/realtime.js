@@ -495,7 +495,7 @@
       kind: 'local',
       open() {
         if (typeof BroadcastChannel === 'undefined') {
-          setStatus('error', 'BroadcastChannel non supportato: usa un server.');
+          setStatus('error', 'Modalità stesso dispositivo non supportata da questo browser: usa il collegamento Wi-Fi.');
           return;
         }
         clientId = clientId || randomId('cl');
@@ -595,7 +595,7 @@
       const srv = session ? session.server : '';
       setStatus(
         'error',
-        `Impossibile raggiungere il server (${srv || 'WebSocket'}). Avvia "Avvia-Grimorio-Tavolo.bat" oppure usa la modalità Stesso Browser.`
+        `Impossibile collegarsi al tavolo del Master (${srv || 'Wi-Fi'}). Avvia "Avvia-Grimorio-Tavolo" sul PC del Master e controlla il Wi-Fi, oppure usa "Stesso dispositivo".`
       );
       return;
     }

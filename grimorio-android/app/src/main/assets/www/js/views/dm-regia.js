@@ -58,7 +58,7 @@
       xp,
       coins: mo > 0 ? { mo, ma: 0, mr: 0 } : null,
       loot: item ? [{ name: item, qty: 1 }] : [],
-      handout: (hoTitle || hoBody) ? { title: hoTitle || 'Handout', body: hoBody } : null,
+      handout: (hoTitle || hoBody) ? { title: hoTitle || 'Foglio dal Master', body: hoBody } : null,
       damage: dmg
     });
     if (sent) {
@@ -152,15 +152,15 @@
           `}
         </section>
 
-        <!-- Attività Live v6 -->
+        <!-- Strumenti della Sessione -->
         <section class="card stack-sm" style="padding:16px;">
-          <div class="t-title-md">Attività Live del Tavolo</div>
+          <div class="t-title-md">Strumenti della Sessione</div>
           <div class="row-wrap" style="gap:8px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openPollCreatorModal()">Sondaggio</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openShopCreatorModal()">Mercante</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openTimerModal()">Clessidra</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioCompendium.openTreasureGeneratorModal()">Tesoro 5e</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openIllustratedHandoutModal()">Handout IMG</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioCompendium.openTreasureGeneratorModal()">Tesoro</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioLive.openIllustratedHandoutModal()">Foglio / Immagine</button>
           </div>
         </section>
 
@@ -280,9 +280,9 @@
           `).join('')}
         </section>
 
-        <!-- Invia Bottino / PE / Handout Live -->
+        <!-- Invia Bottino / PE / Fogli Live -->
         <section class="card stack-sm" style="padding:16px;">
-          <div class="t-title-md">Invia Bottino, PE &amp; Handout</div>
+          <div class="t-title-md">Invia Bottino, PE &amp; Fogli</div>
           <form onsubmit="GrimorioViewDmRegia.submitLootPush(event)" class="stack-sm">
             <select id="adr-lp-to" class="input-field">${targetOptions}</select>
             <div class="row-xs">
@@ -291,8 +291,8 @@
               <input id="adr-lp-dmg" type="number" min="0" placeholder="Danno" class="input-field t-mono-sm" style="flex:1;">
             </div>
             <input id="adr-lp-item" class="input-field" placeholder="Oggetto (es. Pozione di Guarigione)">
-            <input id="adr-lp-ho-title" class="input-field" placeholder="Titolo Handout (opzionale)">
-            <textarea id="adr-lp-ho-body" rows="2" class="input-field" placeholder="Testo handout..."></textarea>
+            <input id="adr-lp-ho-title" class="input-field" placeholder="Titolo Foglio / Indizio (facoltativo)">
+            <textarea id="adr-lp-ho-body" rows="2" class="input-field" placeholder="Testo per i giocatori..."></textarea>
             <button type="submit" class="btn btn-primary btn-full" ${online ? '' : 'disabled'}>Invia Live</button>
           </form>
         </section>

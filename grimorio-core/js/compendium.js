@@ -588,14 +588,14 @@
           if (typeof onAdd === 'function') await onAdd(spellObj, srd);
           btn.className = 'btn btn-secondary btn-sm';
           btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">check</span><span>Aggiunto</span>';
-          Grimorio.showToast('Compendio Incantesimi', `${srd.name} aggiunto al Grimorio`, 'auto_awesome', false);
+          Grimorio.showToast('Catalogo Incantesimi', `${srd.name} aggiunto al tuo libro`, 'auto_awesome', false);
         });
       });
     };
 
-    openCompDialog('Compendio Incantesimi SRD 5e', `
+    openCompDialog('Catalogo Incantesimi D&D 5e', `
       <div class="stack-sm">
-        <p id="comp-spell-count" class="t-body-sm c-muted">${SPELLS_SRD.length} incantesimi offline</p>
+        <p id="comp-spell-count" class="t-body-sm c-muted">${SPELLS_SRD.length} incantesimi pronti all'uso anche senza Internet</p>
         <div class="form-grid-3" style="gap:8px;">
           <input id="comp-spell-q" type="search" class="input-field" placeholder="Cerca nome, danno, effetto...">
           <select id="comp-spell-lvl" class="input-field">
@@ -647,7 +647,7 @@
         return true;
       });
       const countEl = document.getElementById('comp-item-count');
-      if (countEl) countEl.textContent = `${filtered.length} / ${ITEMS_SRD.length} oggetti SRD`;
+      if (countEl) countEl.textContent = `${filtered.length} / ${ITEMS_SRD.length} oggetti disponibili`;
 
       if (!filtered.length) {
         listEl.innerHTML = `<div class="sub-panel t-body-sm c-muted" style="text-align:center;">Nessun oggetto corrisponde ai filtri.</div>`;
@@ -678,14 +678,14 @@
           if (!srd) return;
           const itemObj = toCharacterItem(srd, 1);
           if (typeof onAdd === 'function') await onAdd(itemObj, srd);
-          Grimorio.showToast('Compendio Oggetti', `${srd.name} aggiunto allo Zaino`, 'backpack', false);
+          Grimorio.showToast('Catalogo Oggetti', `${srd.name} aggiunto allo Zaino`, 'backpack', false);
         });
       });
     };
 
-    openCompDialog('Compendio Oggetti & Armeria SRD 5e', `
+    openCompDialog('Catalogo Armi, Armature e Oggetti D&D 5e', `
       <div class="stack-sm">
-        <p id="comp-item-count" class="t-body-sm c-muted">${ITEMS_SRD.length} oggetti offline</p>
+        <p id="comp-item-count" class="t-body-sm c-muted">${ITEMS_SRD.length} oggetti pronti all'uso anche senza Internet</p>
         <div class="form-grid-2" style="gap:8px;">
           <input id="comp-item-q" type="search" class="input-field" placeholder="Cerca spada, pozione, armatura, corda...">
           <select id="comp-item-cat" class="input-field">
@@ -727,14 +727,14 @@
       `;
     };
 
-    openCompDialog('Generatore Tesori & Bottini 5e', `
+    openCompDialog('Generatore di Tesori e Bottini', `
       <div class="stack-md">
-        <p class="t-body-sm c-muted">Estrai un tesoro bilanciato per fascia GS e invialo al Party Live.</p>
+        <p class="t-body-sm c-muted">Scegli il livello della sfida per generare monete, gemme e oggetti da premiare al gruppo.</p>
         <div class="row-wrap" style="gap:6px;">
-          <button type="button" class="chip-filter" data-tier="0-4">GS 0–4</button>
-          <button type="button" class="chip-filter" data-tier="5-10">GS 5–10</button>
-          <button type="button" class="chip-filter" data-tier="11-16">GS 11–16</button>
-          <button type="button" class="chip-filter" data-tier="17+">GS 17+</button>
+          <button type="button" class="chip-filter" data-tier="0-4">Sfida 0–4</button>
+          <button type="button" class="chip-filter" data-tier="5-10">Sfida 5–10</button>
+          <button type="button" class="chip-filter" data-tier="11-16">Sfida 11–16</button>
+          <button type="button" class="chip-filter" data-tier="17+">Sfida 17+</button>
         </div>
         <div id="treasure-gen-result" class="sub-panel stack-xs"></div>
         <div class="row-between" style="flex-wrap:wrap;gap:8px;">

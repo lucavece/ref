@@ -19,6 +19,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -41,7 +42,7 @@
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>
-      <p class="t-body-sm c-muted">Scegli quali schede salvate nel database fanno parte del gruppo.</p>
+      <p class="t-body-sm c-muted">Scegli quali personaggi fanno parte del gruppo.</p>
       <div id="members-checklist" class="stack-sm"></div>
       <div class="row-between" style="justify-content:flex-end;">
         <button type="button" onclick="closeModal('members-modal')" class="btn btn-secondary">Annulla</button>
@@ -339,9 +340,9 @@
         ` : `
           <section class="card empty-state stack-md" style="align-items:center;">
             <p class="t-body-lg c-surface">Nessun personaggio selezionato nel Party.</p>
-            <p class="t-body-md c-muted">Hai ${allCharacters.length} ${allCharacters.length === 1 ? 'scheda salvata' : 'schede salvate'} nel database: aggiungile al gruppo per monitorarle insieme.</p>
+            <p class="t-body-md c-muted">Hai ${allCharacters.length} ${allCharacters.length === 1 ? 'personaggio salvato' : 'personaggi salvati'}: aggiungili al gruppo per seguirli insieme.</p>
             <div class="row-wrap" style="justify-content:center;">
-              <button type="button" onclick="addAllCharactersToParty()" class="btn btn-primary btn-sm">Aggiungi tutti i PG dal DB</button>
+              <button type="button" onclick="addAllCharactersToParty()" class="btn btn-primary btn-sm">Aggiungi tutti gli Eroi</button>
               <button type="button" onclick="openMembersModal()" class="btn btn-secondary btn-sm">Scegli Membri</button>
             </div>
           </section>

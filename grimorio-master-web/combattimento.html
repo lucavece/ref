@@ -19,6 +19,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -51,7 +52,7 @@
             <option value="monster">Mostro dal Bestiario</option>
             <option value="enemy">Nemico / PNG personalizzato</option>
             <option value="ally">Alleato personalizzato</option>
-            <option value="db">Personaggio dal Database</option>
+            <option value="db">Eroe già salvato</option>
           </select>
         </div>
 
@@ -73,7 +74,7 @@
         </div>
 
         <div id="cb-db-wrap" class="stack-xs" hidden>
-          <label for="cb-db-select" class="t-label-sm c-muted">SELEZIONA SCHEDA DAL DB</label>
+          <label for="cb-db-select" class="t-label-sm c-muted">SCEGLI UN PERSONAGGIO</label>
           <select id="cb-db-select" class="input-field"></select>
         </div>
 
@@ -253,7 +254,7 @@
             ${allCharacters.length ? `
               <button type="button" onclick="importPartyIntoCombat()" class="btn btn-secondary btn-sm">
                 <span class="material-symbols-outlined" style="font-size:16px">group_add</span>
-                <span>Importa Party dal DB</span>
+                <span>Importa Gruppo</span>
               </button>
             ` : ''}
             <button type="button" onclick="sortByInitiative()" class="btn btn-secondary btn-sm" ${list.length > 1 ? '' : 'disabled style="opacity:0.5"'}>
@@ -404,9 +405,9 @@
             }).join('') : `
               <div class="card empty-state stack-md" style="align-items:center;">
                 <p class="t-body-lg c-surface">Nessun combattente nello scontro</p>
-                <p class="t-body-md c-muted">Importa i tuoi personaggi dal database o aggiungi nemici personalizzati per iniziare il combattimento.</p>
+                <p class="t-body-md c-muted">Importa i tuoi personaggi salvati o aggiungi nemici dal Bestiario per iniziare il combattimento.</p>
                 <div class="row-wrap" style="justify-content:center;">
-                  ${allCharacters.length ? '<button type="button" onclick="importPartyIntoCombat()" class="btn btn-primary btn-sm">Importa Party dal DB</button>' : ''}
+                  ${allCharacters.length ? '<button type="button" onclick="importPartyIntoCombat()" class="btn btn-primary btn-sm">Importa Gruppo</button>' : ''}
                   <button type="button" onclick="openCombatantModal()" class="btn btn-secondary btn-sm">+ Aggiungi Combattente</button>
                 </div>
               </div>
@@ -546,7 +547,7 @@
       const dbSel = document.getElementById('cb-db-select');
       dbSel.innerHTML = allCharacters.length
         ? allCharacters.map(c => `<option value="${c.id}">${Grimorio.escapeHtml(c.name)} (Liv. ${c.level} • CA ${c.vitals.ac})</option>`).join('')
-        : '<option value="">Nessuna scheda nel database</option>';
+        : '<option value="">Nessun personaggio salvato</option>';
       onCombatantSourceChange();
       document.getElementById('combatant-modal').hidden = false;
     }
@@ -882,7 +883,7 @@
       await GrimorioSync.presentPacket(
         'Stato Incontro Pubblicato',
         pkt,
-        'Pacchetto filtrato da <code>sanitizeForPlayers()</code>: combattenti nascosti esclusi e PF rispettano la visibilità impostata.'
+        'Stato incontro pronto: i nemici nascosti sono esclusi e i Punti Ferita rispettano le opzioni di visibilità.'
       );
     }
 

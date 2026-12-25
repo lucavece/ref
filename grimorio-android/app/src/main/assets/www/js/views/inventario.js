@@ -54,7 +54,7 @@
         <div class="header-actions">
           <button type="button" onclick="GrimorioViewInventario.openCompendium()" class="btn btn-primary">
             <span class="material-symbols-outlined">menu_book</span>
-            <span>Compendio 5e</span>
+            <span>Catalogo D&amp;D</span>
           </button>
           <button type="button" onclick="GrimorioViewInventario.openItemModal()" class="btn btn-secondary">
             <span class="material-symbols-outlined">add</span>

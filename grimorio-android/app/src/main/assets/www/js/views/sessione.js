@@ -28,8 +28,15 @@
   async function quickDeltaHp(delta) {
     const c = await GrimorioDB.getActiveCharacter();
     if (!c) return;
-    await Grimorio.applyHpChange(c, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
-    if (window.GrimorioLive) GrimorioLive.pushMyVitals(c);
+    const res = Grimorio.applyHpChange(c, { kind: delta < 0 ? 'damage' : 'heal', amount: Math.abs(delta) });
+    const saved = await GrimorioDB.saveCharacter(c);
+    if (window.GrimorioLive) GrimorioLive.pushMyVitals(saved);
+    if (res && res.concentrationDC && Grimorio.openConcentrationPrompt) {
+      Grimorio.openConcentrationPrompt(saved, res.concentrationDC, async (afterConc) => {
+        if (window.GrimorioLive) GrimorioLive.pushMyVitals(afterConc || saved);
+        await render(document.getElementById('view-root'));
+      });
+    }
     await render(document.getElementById('view-root'));
   }
 
@@ -151,7 +158,7 @@
           <div class="card stack-sm" style="padding:14px;border:1px solid var(--color-gold-border, var(--color-accent));">
             <div class="t-title-sm">Unisciti subito al Tavolo del Master</div>
             <form onsubmit="GrimorioViewSessione.quickJoinInline(event)" class="row-xs">
-              <input id="adr-inline-invite" class="input-field t-mono-sm" placeholder="GRMLIVE:... o GRM-ABCD" style="flex:1;" autocomplete="off">
+              <input id="adr-inline-invite" class="input-field t-mono-sm" placeholder="Incolla il codice stanza (es. GRM-ABCD)" style="flex:1;" autocomplete="off">
               <button type="submit" class="btn btn-primary btn-sm" style="min-height:44px;">Entra</button>
               <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="window.GrimorioLive && GrimorioLive.openQrScannerModal()" aria-label="Scansiona QR">📷</button>
             </form>
@@ -247,7 +254,7 @@
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.announceRoll('Percezione', ${Grimorio.rules.skillMod(char, 'percezione')})">Percezione ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'percezione'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.announceRoll('Furtività', ${Grimorio.rules.skillMod(char, 'furtivita')})">Furtività ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'furtivita'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.announceRoll('TS Costituzione', ${Grimorio.rules.saveMod(char, 'cos')})">TS COS ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'cos'))}</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openMacros()">⚙️ Macro (${macros.length})</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="GrimorioViewSessione.openMacros()">⚙️ Tiri Rapidi (${macros.length})</button>
           </div>
           ${macros.length ? `
             <div class="row-xs" style="flex-wrap:wrap;">
@@ -261,12 +268,16 @@
             ${actions.length ? `
               <div class="t-title-sm">⚔️ Armi &amp; Azioni 1-Tap</div>
               <div class="quick-combat-grid">
-                ${actions.slice(0, 6).map(a => `
+                ${actions.slice(0, 6).map(a => {
+                  const atk = String(a.attackBonus || a.hitBonus || '').trim();
+                  const atkLabel = atk ? (/^cd\b/i.test(atk) ? atk : `Colpire ${atk}`) : '';
+                  return `
                   <div class="quick-combat-item">
-                    <div style="min-width:0;"><strong class="t-body-sm">${Grimorio.escapeHtml(a.name)}</strong><div class="t-label-sm c-muted">${Grimorio.escapeHtml(a.hitBonus || a.damageFormula || '')}</div></div>
+                    <div style="min-width:0;"><strong class="t-body-sm">${Grimorio.escapeHtml(a.name)}</strong><div class="t-label-sm c-muted">${Grimorio.escapeHtml([atkLabel, a.damageFormula || ''].filter(Boolean).join(' · ') || 'Azione')}</div></div>
                     <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioViewSessione.runAction('${Grimorio.escapeHtml(a.id)}')">Tira</button>
                   </div>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             ` : ''}
             ${quickSpells.length ? `
@@ -322,10 +333,10 @@
 
         ${inbox.length ? `
           <div class="card non-table-only stack-sm" style="padding:16px;">
-            <div class="t-title-md">Handout dal Master (${inbox.length})</div>
+            <div class="t-title-md">Fogli &amp; Indizi dal Master (${inbox.length})</div>
             ${inbox.map(h => `
               <div class="card" style="padding:10px;background:var(--color-surface-container-low);">
-                <strong>${Grimorio.escapeHtml(h.title || 'Handout')}</strong>
+                <strong>${Grimorio.escapeHtml(h.title || 'Foglio dal Master')}</strong>
                 <div class="t-body-sm" style="white-space:pre-wrap;margin-top:4px;">${Grimorio.escapeHtml(h.body || h.text || '')}</div>
               </div>
             `).join('')}

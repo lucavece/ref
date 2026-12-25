@@ -19,6 +19,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/demo-campaigns.js"></script>
@@ -279,12 +280,12 @@
         xp: split.perCharacter,
         coins: gp > 0 ? { mo: gp } : null,
         loot: item ? [{ name: item, qty: 1 }] : [],
-        handout: (hTitle || hText) ? { title: hTitle || 'Handout del Master', body: hText } : null
+        handout: (hTitle || hText) ? { title: hTitle || 'Foglio dal Master', body: hText } : null
       });
       await GrimorioSync.presentPacket(
         'Pacchetto Distribuzione Pronto',
         pkt,
-        `${split.perCharacter > 0 ? `<strong>+${split.perCharacter} PE</strong> a testa (totale ${split.total} ÷ ${split.count}, resto ${split.remainder}). ` : ''}Filtrato da <code>sanitizeForPlayers()</code>.`
+        `${split.perCharacter > 0 ? `<strong>+${split.perCharacter} PE</strong> a testa (totale ${split.total} ÷ ${split.count}, resto ${split.remainder}). ` : ''}Le tue note segrete restano protette.`
       );
     }
 
@@ -376,9 +377,9 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="saveCampaignMeta()">Salva Modifiche</button>
           </div>
 
-          <!-- Distribuzione PE / Bottino / Handout -->
+          <!-- Distribuzione PE / Bottino / Fogli -->
           <form class="card stack-md" style="padding:18px;" onsubmit="distributeRewards(event)">
-            <h2 class="t-title-md">Distribuisci PE, Bottino &amp; Handout</h2>
+            <h2 class="t-title-md">Distribuisci PE, Bottino &amp; Fogli</h2>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div>
                 <label class="t-label-sm">PE Totali</label>
@@ -408,8 +409,8 @@
               <input id="dist-item" type="text" class="input-field" placeholder="es. Spada Lunga +1" />
             </div>
             <div>
-              <label class="t-label-sm">Handout (titolo + testo)</label>
-              <input id="dist-ho-title" type="text" class="input-field" placeholder="Titolo handout" style="margin-bottom:6px;" />
+              <label class="t-label-sm">Foglio / Indizio (titolo + testo)</label>
+              <input id="dist-ho-title" type="text" class="input-field" placeholder="Titolo foglio o indizio" style="margin-bottom:6px;" />
               <textarea id="dist-ho-text" rows="2" class="textarea-field" placeholder="Testo per i giocatori..."></textarea>
             </div>
             <button type="submit" class="btn btn-primary btn-sm">Genera Pacchetto Master → Giocatori</button>
@@ -552,7 +553,7 @@
                   <div class="sub-panel stack-xs">
                     <div class="row-between" style="gap:8px;">
                       <strong class="t-title-md">${Grimorio.escapeHtml(dc.name)}</strong>
-                      <span class="pill pill-sm ${alreadyInDb ? 'pill-success' : 'pill-neutral'} t-label-sm">${alreadyInDb ? 'In DB' : `Liv. ${dc.level}`}</span>
+                      <span class="pill pill-sm ${alreadyInDb ? 'pill-success' : 'pill-neutral'} t-label-sm">${alreadyInDb ? 'Caricato' : `Liv. ${dc.level}`}</span>
                     </div>
                     <p class="t-body-sm c-muted">${Grimorio.escapeHtml(dc.description)}</p>
                     <div class="row-wrap" style="gap:4px;">

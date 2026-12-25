@@ -18,6 +18,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -37,11 +38,11 @@
             </div>
             <div class="header-meta">
               <div class="header-title-row">
-                <h1 class="t-headline-lg c-surface">Archivio Schede</h1>
-                <span id="db-count-badge" class="pill pill-primary-soft t-mono-sm">0 schede in DB</span>
+                <h1 class="t-headline-lg c-surface">I miei Eroi &amp; Backup</h1>
+                <span id="db-count-badge" class="pill pill-primary-soft t-mono-sm">0 schede</span>
               </div>
               <p class="t-body-md c-muted">
-                Database locale IndexedDB • Crea, gestisci, duplica ed esporta le tue schede personaggio D&amp;D 5e
+                I tuoi personaggi salvati su questo dispositivo • Crea, duplica o salva una copia di sicurezza per spostarli altrove
               </p>
             </div>
           </div>
@@ -49,7 +50,7 @@
           <div class="header-actions">
             <button type="button" onclick="handleImport()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-              <span>Importa JSON</span>
+              <span>Carica Backup</span>
             </button>
             <button type="button" id="print-archive-btn" onclick="Grimorio.printPage('archivio')" class="btn btn-secondary" title="Stampa l'archivio schede con lo stile selezionato">
               <span class="material-symbols-outlined" aria-hidden="true">print</span>
@@ -57,7 +58,7 @@
             </button>
             <button type="button" id="backup-db-btn" onclick="handleBackupDb()" class="btn btn-secondary">
               <span class="material-symbols-outlined" aria-hidden="true">download</span>
-              <span>Backup DB</span>
+              <span>Salva Backup</span>
             </button>
             <button type="button" onclick="handleCreateNew()" class="btn btn-primary">
               <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
@@ -105,7 +106,7 @@
         <button type="button" onclick="closeDeleteModal()" class="btn btn-secondary">Annulla</button>
         <button type="button" id="confirm-delete-btn" class="btn btn-danger">
           <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-          <span>Elimina dal Database</span>
+          <span>Elimina Scheda</span>
         </button>
       </div>
     </div>
@@ -288,14 +289,14 @@
       const c = characters.find(x => x.id === id);
       if (c) {
         GrimorioDB.exportCharacterJson(c);
-        Grimorio.showToast('Esportazione JSON', `Scheda "${c.name}" scaricata`, 'download', false);
+        Grimorio.showToast('Scheda Esportata', `Scheda "${c.name}" scaricata come backup`, 'download', false);
       }
     }
 
     async function handleBackupDb() {
       if (!characters.length) return;
       await GrimorioDB.exportDatabaseJson();
-      Grimorio.showToast('Backup Database', `${characters.length} schede esportate in JSON`, 'download', false);
+      Grimorio.showToast('Backup Salvato', `${characters.length} schede salvate nel file di backup`, 'download', false);
     }
 
     function handleImport() {
@@ -307,7 +308,7 @@
       if (!c) return;
       pendingDeleteId = id;
       document.getElementById('delete-modal-desc').textContent =
-        `Vuoi eliminare definitivamente "${c.name}" dal database locale? Puoi prima esportarla in JSON come backup.`;
+        `Vuoi eliminare definitivamente "${c.name}" da questo dispositivo? Puoi prima salvarla come backup.`;
       document.getElementById('delete-modal').hidden = false;
     }
 
@@ -321,7 +322,7 @@
       const c = characters.find(x => x.id === pendingDeleteId);
       await GrimorioDB.deleteCharacter(pendingDeleteId);
       closeDeleteModal();
-      Grimorio.showToast('Scheda Eliminata', c ? c.name : 'Rimossa dal database', 'delete', false);
+      Grimorio.showToast('Scheda Eliminata', c ? c.name : 'Scheda rimossa', 'delete', false);
       await loadArchive();
     });
 

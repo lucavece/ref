@@ -19,6 +19,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -88,7 +89,7 @@
         controlsHtml = `
           <h2 class="t-title-md" style="margin-bottom:8px;">Invia la tua scheda al Master</h2>
           <p class="t-body-sm c-muted" style="margin-bottom:14px;">
-            Genera un pacchetto <code>player-sync</code> per il personaggio attivo. Le tue note private e le voci di diario segnate come private <strong>non</strong> vengono mai incluse.
+            Crea un QR Code o un codice da mandare al Master per aggiornare il tuo personaggio. Le tue note private e le voci di diario private <strong>non</strong> vengono mai incluse.
           </p>
           ${activeChar ? `
             <div class="row-sm" style="flex-wrap:wrap;gap:10px;margin-bottom:14px;">
@@ -109,7 +110,7 @@
         controlsHtml = `
           <h2 class="t-title-md" style="margin-bottom:8px;">Pacchetti Master → Giocatori</h2>
           <p class="t-body-sm c-muted" style="margin-bottom:14px;">
-            Campagna attiva: <strong>${Grimorio.escapeHtml(camp ? camp.name : '—')}</strong>. Tutti i pacchetti destinati ai giocatori sono filtrati automaticamente da <code>sanitizeForPlayers()</code> (zero segreti DM).
+            Campagna attiva: <strong>${Grimorio.escapeHtml(camp ? camp.name : '—')}</strong>. Ogni invio ai giocatori protegge automaticamente le tue note segrete e i mostri nascosti.
           </p>
           <div class="row-sm" style="flex-wrap:wrap;gap:10px;margin-bottom:16px;">
             <button type="button" class="btn btn-primary" onclick="generateCampaignInvite()">
@@ -123,7 +124,7 @@
           </div>
 
           <div class="card" style="padding:14px;background:var(--color-surface-container-low);margin-bottom:16px;">
-            <div class="t-label-sm c-muted" style="margin-bottom:8px;">INVIO RAPIDO PE / BOTTINO / HANDOUT</div>
+            <div class="t-label-sm c-muted" style="margin-bottom:8px;">INVIO RAPIDO PE / BOTTINO / FOGLI</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
               <div>
                 <label class="t-label-sm">Destinatario</label>
@@ -146,8 +147,8 @@
               </div>
             </div>
             <div style="margin-top:10px;">
-              <label class="t-label-sm">Handout / Messaggio ai giocatori (opzionale)</label>
-              <input id="push-handout-title" type="text" placeholder="Titolo handout (es. Lettera sigillata)" class="input-field" style="margin-bottom:6px;" />
+              <label class="t-label-sm">Foglio / Messaggio ai giocatori (facoltativo)</label>
+              <input id="push-handout-title" type="text" placeholder="Titolo foglio o lettera (es. Lettera sigillata)" class="input-field" style="margin-bottom:6px;" />
               <textarea id="push-handout-text" rows="2" placeholder="Testo visibile ai giocatori..." class="input-field"></textarea>
             </div>
             <div style="margin-top:10px;">
@@ -279,10 +280,10 @@
       el.innerHTML = `
         <h2 class="t-title-md" style="margin-bottom:8px;">Ricevi un pacchetto</h2>
         <p class="t-body-sm c-muted" style="margin-bottom:14px;">
-          Incolla un codice <code>GRM1:</code> / <code>GRM0:</code>, importa un file <code>.grimorio-pkt.json</code> oppure scansiona un QR.
+          Incolla un codice ricevuto (es. da WhatsApp), importa un file di scambio oppure inquadra un QR Code.
         </p>
-        <label class="t-label-sm" for="sync-paste-input">Codice pacchetto</label>
-        <textarea id="sync-paste-input" rows="4" class="input-field" placeholder="Incolla qui GRM1:... oppure una parte GRMP:..." style="margin-bottom:10px;"></textarea>
+        <label class="t-label-sm" for="sync-paste-input">Codice ricevuto</label>
+        <textarea id="sync-paste-input" rows="4" class="input-field" placeholder="Incolla qui il codice ricevuto dal Master o da un Giocatore..." style="margin-bottom:10px;"></textarea>
         <div class="row-sm" style="flex-wrap:wrap;gap:10px;">
           <button type="button" class="btn btn-primary" onclick="importPastedCode()">
             <span class="material-symbols-outlined" style="font-size:18px">download</span>
@@ -411,7 +412,7 @@
           const parts = [];
           if (p.xp) parts.push(`+${p.xp} PE`);
           if (p.coins || (p.loot && p.loot.length)) parts.push('Bottino');
-          if (p.handout) parts.push(`Handout: ${p.handout.title || 'Messaggio'}`);
+          if (p.handout) parts.push(`Foglio: ${p.handout.title || 'Messaggio'}`);
           if (p.publicEncounter) parts.push(`Stato incontro (${p.publicEncounter.encounterName || 'Scontro'})`);
           detailHtml = `<div class="t-body-sm">Aggiornamento Master: <strong>${Grimorio.escapeHtml(parts.join(' · ') || 'Dati sessione')}</strong></div>`;
         }

@@ -324,7 +324,7 @@
         <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="sub-panel">
-        <div class="t-label-sm c-primary" style="margin-bottom:6px;">EFFETTI D&amp;D 5E (SRD)</div>
+        <div class="t-label-sm c-primary" style="margin-bottom:6px;">EFFETTI NEL GIOCO (D&amp;D 5E)</div>
         <p class="t-body-md c-surface" style="line-height:1.55;">${escapeHtml(info.desc)}</p>
       </div>
       <button type="button" class="btn btn-primary btn-full" onclick="GrimorioApp.closeSheet()">Ho capito</button>
@@ -851,18 +851,22 @@
         <div class="empty-hero-icon">
           <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
         </div>
-        <h1 class="t-display-lg c-surface">Il tuo Grimorio è pronto</h1>
+        <h1 class="t-display-lg c-surface">Il tuo Grimorio è pronto!</h1>
         <p class="t-body-md c-muted" style="max-width:480px;">
-          Non ci sono ancora schede salvate nel database locale. Crea il tuo primo personaggio D&amp;D 5e oppure importa un backup JSON da Grimorio Web.
+          Non hai ancora nessun personaggio su questo dispositivo. Creiamo il tuo primo eroe D&amp;D 5e in 30 secondi oppure carica un backup salvato.
         </p>
         <div class="row-wrap" style="justify-content:center; margin-top:6px;">
           <button type="button" id="empty-create-btn" class="btn btn-primary">
             <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
-            <span>Crea la prima Scheda</span>
+            <span>Crea il tuo primo Eroe</span>
           </button>
           <button type="button" id="empty-import-btn" class="btn btn-secondary">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-            <span>Importa JSON</span>
+            <span>Carica Backup</span>
+          </button>
+          <button type="button" id="empty-guide-btn" class="btn btn-secondary" onclick="GrimorioApp.navigate('guida')">
+            <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            <span>Apri la Guida</span>
           </button>
         </div>
       </section>

@@ -19,6 +19,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -204,7 +205,7 @@
       const combat = await GrimorioDB.getCombatState();
       combat.encounterName = enc ? enc.name : draftName;
       combat.round = 1;
-      combat.turnIndex = 0;
+      combat.activeTurn = 0;
 
       const combatants = [];
       // Aggiungi i PG della campagna attiva (o del party)

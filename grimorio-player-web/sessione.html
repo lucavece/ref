@@ -18,6 +18,7 @@
   <script src="../grimorio-core/js/realtime.js"></script>
   <script src="../grimorio-core/js/battlemap.js"></script>
   <script src="../grimorio-core/js/compendium.js"></script>
+  <script src="../grimorio-core/js/help.js"></script>
   <script src="../grimorio-core/js/grimorio.js"></script>
   <script src="../grimorio-core/js/live.js"></script>
   <script src="../grimorio-core/js/icons.js"></script>
@@ -47,7 +48,7 @@
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="quickSendToMaster()">
               <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">upload</span>
-              <span>Sync Offline</span>
+              <span>Invia al Master</span>
             </button>
           </div>
         </header>
@@ -222,7 +223,7 @@
               Entra nella stanza del Master per ricevere automaticamente le tue schede assegnate, oppure crea una nuova scheda personale.
             </p>
             <form onsubmit="quickJoinInline(event)" class="row-xs" style="width:100%;max-width:420px;">
-              <input id="inline-invite-inp" class="input-field t-mono-sm" placeholder="GRMLIVE:... / GRMPLR:... / GRM-ABCD" style="flex:1;">
+              <input id="inline-invite-inp" class="input-field t-mono-sm" placeholder="Codice stanza o Tessera del Master (es. GRM-ABCD)" style="flex:1;">
               <button type="submit" class="btn btn-primary btn-sm">Entra</button>
             </form>
             <div class="row-sm" style="flex-wrap:wrap;justify-content:center;gap:8px;">
@@ -265,7 +266,7 @@
           <div class="v3-hub-banner" role="region" aria-label="Unisciti al tavolo live">
             <div style="flex:1;min-width:240px;">
               <strong>Unisciti subito al Tavolo del Master</strong>
-              <div class="t-body-sm c-muted">Incolla il codice <code>GRMLIVE:...</code> o <code>GRM-XXXX</code> del Master oppure scansiona il QR.</div>
+              <div class="t-body-sm c-muted">Incolla il codice stanza ricevuto dal Master oppure inquadra il QR sullo schermo del Master.</div>
               ${recentRooms.length ? `
                 <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
                   ${recentRooms.map((r, i) => `<button type="button" class="btn btn-secondary btn-sm" onclick="quickJoinRecent(${i})">⚡ ${esc(r.room)}</button>`).join('')}
@@ -273,7 +274,7 @@
               ` : ''}
             </div>
             <form onsubmit="quickJoinInline(event)" class="row-xs" style="flex:1;min-width:260px;max-width:460px;">
-              <input id="inline-invite-inp" class="input-field t-mono-sm" placeholder="GRMLIVE:... o GRM-ABCD" autocomplete="off" style="flex:1;">
+              <input id="inline-invite-inp" class="input-field t-mono-sm" placeholder="Incolla il codice del Master (es. GRM-ABCD)" autocomplete="off" style="flex:1;">
               <button type="submit" class="btn btn-primary btn-sm" style="min-height:42px;">Entra</button>
               <button type="button" class="btn btn-secondary btn-sm" style="min-height:42px;" onclick="GrimorioLive.openQrScannerModal()" title="Scansiona QR del Master">📷 QR</button>
             </form>
@@ -282,7 +283,7 @@
           <div class="sub-panel row-between" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
             <div class="row-sm">
               <span class="live-dot online"></span>
-              <span class="t-body-sm">Connesso alla stanza <strong class="t-mono-sm">${esc(sess.room)}</strong> (${sess.transport === 'local' ? 'stesso browser' : 'Wi-Fi / Live'})</span>
+              <span class="t-body-sm">Connesso alla stanza <strong class="t-mono-sm">${esc(sess.room)}</strong> (${sess.transport === 'local' ? 'stesso dispositivo' : 'Wi-Fi / Live'})</span>
             </div>
             <div class="row-sm" style="flex-wrap:wrap;gap:6px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="GrimorioLive.openTradeModal()" title="Scambia oggetti o monete con un compagno connesso">
@@ -392,7 +393,7 @@
               <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('Furtività', ${Grimorio.rules.skillMod(char, 'furtivita')})">Furtività ${Grimorio.rules.formatSigned(Grimorio.rules.skillMod(char, 'furtivita'))}</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Destrezza', ${Grimorio.rules.saveMod(char, 'des')})">TS DES ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'des'))}</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="announceRoll('TS Costituzione', ${Grimorio.rules.saveMod(char, 'cos')})">TS COS ${Grimorio.rules.formatSigned(Grimorio.rules.saveMod(char, 'cos'))}</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openMyMacros()">⚙️ Macro Dadi (${macros.length})</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openMyMacros()">⚙️ Tiri Rapidi (${macros.length})</button>
             </div>
             ${macros.length ? `
               <div class="row-sm" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
@@ -442,15 +443,19 @@
                   <a href="index.html" class="t-body-sm c-primary">Modifica</a>
                 </div>
                 <div class="quick-combat-grid">
-                  ${actions.slice(0, 8).map(a => `
+                  ${actions.slice(0, 8).map(a => {
+                    const atk = String(a.attackBonus || a.hitBonus || '').trim();
+                    const atkLabel = atk ? (/^cd\b/i.test(atk) ? atk : `Colpire ${atk}`) : '';
+                    return `
                     <div class="quick-combat-item">
                       <div style="min-width:0;">
                         <strong class="t-body-sm">${esc(a.name)}</strong>
-                        <div class="t-label-sm c-muted">${esc([a.hitBonus ? `TxC ${a.hitBonus}` : '', a.damageFormula || ''].filter(Boolean).join(' · ') || 'Azione')}</div>
+                        <div class="t-label-sm c-muted">${esc([atkLabel, a.damageFormula || ''].filter(Boolean).join(' · ') || 'Azione')}</div>
                       </div>
                       <button type="button" class="btn btn-primary btn-sm" onclick="runQuickAction('${esc(a.id)}')">Tira</button>
                     </div>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </div>
               </section>
             ` : ''}
@@ -510,10 +515,10 @@
           </section>
         ` : ''}
 
-        <!-- Handout Illustrati Live -->
+        <!-- Fogli e Immagini dal Master -->
         ${(liveSt.handouts || []).length ? `
           <section class="card stack-sm" style="padding:16px;margin-top:16px;">
-            <h2 class="t-title-md">Handout Illustrati della Sessione (${liveSt.handouts.length})</h2>
+            <h2 class="t-title-md">Fogli e Immagini della Sessione (${liveSt.handouts.length})</h2>
             <div class="shop-grid">
               ${liveSt.handouts.map((h, hi) => `
                 <button type="button" class="sub-panel stack-xs" style="text-align:left;cursor:pointer;" onclick="GrimorioLive.openHandoutViewerModal(GrimorioLive.getState().handouts[${hi}])">
@@ -526,14 +531,14 @@
           </section>
         ` : ''}
 
-        <!-- Handout ricevuti dal Master -->
+        <!-- Messaggi e Indizi ricevuti dal Master -->
         ${inbox.length ? `
           <div class="card non-table-only" style="padding:18px;margin-top:16px;">
-            <h2 class="t-title-md" style="margin-bottom:10px;">Handout &amp; Messaggi dal Master (${inbox.length})</h2>
+            <h2 class="t-title-md" style="margin-bottom:10px;">Fogli &amp; Indizi dal Master (${inbox.length})</h2>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
               ${inbox.map(h => `
                 <div class="card" style="padding:12px;background:var(--color-surface-container-low);">
-                  <div class="t-title-sm">${esc(h.title || 'Handout')}</div>
+                  <div class="t-title-sm">${esc(h.title || 'Foglio dal Master')}</div>
                   <div class="t-body-sm" style="margin-top:4px;white-space:pre-wrap;">${esc(h.body || h.text || '')}</div>
                 </div>
               `).join('')}

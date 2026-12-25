@@ -482,12 +482,12 @@
                 <span id="sidebar-sfx-icon" class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">${isSfxEnabled() ? 'volume_up' : 'volume_off'}</span>
                 <span id="sidebar-sfx-label">${isSfxEnabled() ? 'Audio' : 'Muto'}</span>
               </button>
-              <button type="button" onclick="Grimorio.openRollHistoryModal()" class="sidebar-btn-leather" title="Cronologia tiri di dado della sessione">
-                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">history</span>
-                <span>Registro</span>
+              <button type="button" onclick="window.GrimorioHelp ? GrimorioHelp.openGlossaryModal() : Grimorio.openShortcutsModal()" class="sidebar-btn-leather" title="Dizionario D&D Semplice (spiega CA, PF, CD, Slot...)">
+                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">menu_book</span>
+                <span>Dizionario</span>
               </button>
-              <button type="button" onclick="Grimorio.openShortcutsModal()" class="sidebar-btn-leather" style="padding:7px 6px;" title="Scorciatoie tastiera (?)" aria-label="Scorciatoie tastiera">
-                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">keyboard</span>
+              <button type="button" onclick="Grimorio.openRollHistoryModal()" class="sidebar-btn-leather" style="padding:7px 6px;" title="Registro dei tiri di dado della sessione" aria-label="Registro tiri di dado">
+                <span class="material-symbols-outlined" style="font-size:15px" aria-hidden="true">history</span>
               </button>
             </div>
 
@@ -525,6 +525,9 @@
     if (window.GrimorioLive && typeof window.GrimorioLive.mount === 'function') {
       try { window.GrimorioLive.mount(activePageId); } catch (err) { console.warn('GrimorioLive mount failed', err); }
     }
+    if (window.GrimorioHelp && typeof window.GrimorioHelp.mountPageTip === 'function') {
+      try { window.GrimorioHelp.mountPageTip(activePageId); } catch (err) { console.warn('GrimorioHelp mount failed', err); }
+    }
 
     await refreshSidebarSwitcher(options);
   }
@@ -556,8 +559,8 @@
             `).join('')}
           </select>`
         : `
-          <div class="t-label-sm c-muted">DATABASE SCHEDE</div>
-          <div class="t-body-sm c-muted">Nessuna scheda salvata</div>`;
+          <div class="t-label-sm c-muted">I TUOI PERSONAGGI</div>
+          <div class="t-body-sm c-muted">Nessun eroe ancora salvato</div>`;
 
       const selectEl = document.getElementById('sidebar-char-select');
       if (selectEl) {
@@ -599,8 +602,8 @@
       <div class="modal-panel modal-panel-lg" role="dialog" aria-modal="true" aria-labelledby="g-new-char-title">
         <div class="row-between">
           <div>
-            <h2 id="g-new-char-title" class="t-headline-md c-surface">Nuova Scheda Personaggio</h2>
-            <p class="t-body-sm c-muted">Compila i dati di partenza: potrai modificare tutto in qualsiasi momento.</p>
+            <h2 id="g-new-char-title" class="t-headline-md c-surface">Crea il tuo Personaggio</h2>
+            <p class="t-body-sm c-muted">3 passi veloci: scegli Razza e Classe e pensiamo noi ai calcoli. Potrai cambiare tutto quando vuoi.</p>
           </div>
           <button type="button" onclick="Grimorio.closeCreateCharacterModal()" aria-label="Chiudi">
             <span class="material-symbols-outlined">close</span>
@@ -608,15 +611,19 @@
         </div>
 
         <form id="g-new-char-form" class="stack-md">
+          <div class="row-xs">
+            <span class="wizard-step-badge">1</span>
+            <span class="t-label-sm c-primary">CHI È IL TUO EROE</span>
+          </div>
           <div class="row-md">
             <img id="g-new-portrait-preview" alt="Anteprima ritratto" class="portrait">
             <div class="stack-xs" style="flex:1;">
               <label for="g-new-name" class="t-label-sm c-muted">NOME PERSONAGGIO *</label>
-              <input id="g-new-name" type="text" required placeholder="Es. Lyra Ventoargento" class="input-field">
+              <input id="g-new-name" type="text" required placeholder="Es. Lyra Ventoargento, Thorin..." class="input-field">
               <div class="row-sm" style="margin-top:4px;">
                 <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
                   <span class="material-symbols-outlined" style="font-size:15px">upload</span>
-                  <span>Carica Ritratto</span>
+                  <span>Scegli Ritratto</span>
                   <input id="g-new-portrait-file" type="file" accept="image/*" hidden>
                 </label>
                 <button type="button" id="g-new-portrait-clear" class="t-body-sm c-muted" hidden>Rimuovi</button>
@@ -626,8 +633,8 @@
 
           <div class="sub-panel stack-xs" style="border-color:var(--color-gold-border);">
             <div class="row-between" style="flex-wrap:wrap;gap:6px;">
-              <span class="t-label-sm c-primary">WIZARD RAPIDO D&amp;D 5E (AUTOCOMPILAZIONE)</span>
-              <button type="button" id="g-wiz-apply-btn" class="chip-filter">Applica Template Classe/Razza</button>
+              <span class="row-xs"><span class="wizard-step-badge">2</span><span class="t-label-sm c-primary">RAZZA E CLASSE (CALCOLO AUTOMATICO)</span></span>
+              <button type="button" id="g-wiz-apply-btn" class="chip-filter">Compila tutto per me</button>
             </div>
             <div class="form-grid-2">
               <div class="stack-xs">
@@ -650,15 +657,15 @@
                 </datalist>
               </div>
               <div class="stack-xs">
-                <label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE</label>
-                <input id="g-new-subclass" type="text" placeholder="Opzionale (es. Evocazione)" class="input-field">
+                <label for="g-new-subclass" class="t-label-sm c-muted">SOTTOCLASSE (FACOLTATIVA)</label>
+                <input id="g-new-subclass" type="text" placeholder="Es. Invocazione, Campione..." class="input-field">
               </div>
               <div class="stack-xs">
-                <label for="g-new-alignment" class="t-label-sm c-muted">ALLINEAMENTO</label>
+                <label for="g-new-alignment" class="t-label-sm c-muted">CARATTERE / ALLINEAMENTO</label>
                 <input id="g-new-alignment" type="text" placeholder="Es. Neutrale Buono" class="input-field">
               </div>
             </div>
-            <div id="g-wiz-hint" class="t-body-sm c-muted">Scegli una Classe o Razza 5e per precompilare Dado Vita, PF, CA, Tiri Salvezza, Slot e Risorse di Classe!</div>
+            <div id="g-wiz-hint" class="t-body-sm c-muted">Scegli una Classe o una Razza: calcoliamo subito Punti Ferita, Classe Armatura, Tiri Salvezza, Slot Magia e Risorse di Classe!</div>
           </div>
 
           <div class="form-grid-4">
@@ -667,11 +674,11 @@
               <input id="g-new-level" type="number" min="1" max="20" value="1" class="input-field t-mono-md">
             </div>
             <div class="stack-xs">
-              <label for="g-new-hp" class="t-label-sm c-muted">PF MAX</label>
+              <label for="g-new-hp" class="t-label-sm c-muted">PUNTI FERITA MAX</label>
               <input id="g-new-hp" type="number" min="1" max="999" value="10" class="input-field t-mono-md">
             </div>
             <div class="stack-xs">
-              <label for="g-new-ac" class="t-label-sm c-muted">CA</label>
+              <label for="g-new-ac" class="t-label-sm c-muted">CLASSE ARMATURA</label>
               <input id="g-new-ac" type="number" min="1" max="40" value="10" class="input-field t-mono-md">
             </div>
             <div class="stack-xs">
@@ -687,17 +694,17 @@
 
           <div class="sub-panel stack-sm">
             <div class="row-between" style="flex-wrap:wrap;gap:6px;">
-              <span class="t-label-sm c-primary">CARATTERISTICHE INIZIALI</span>
+              <span class="row-xs"><span class="wizard-step-badge">3</span><span class="t-label-sm c-primary">CARATTERISTICHE INIZIALI</span></span>
               <div class="row-xs" style="flex-wrap:wrap;">
-                <button type="button" onclick="Grimorio._applyOptimalStandardArray()" class="chip-filter">Standard Array 5e</button>
-                <button type="button" onclick="Grimorio._applyCreateStats([10,10,10,10,10,10])" class="chip-filter">Base 10</button>
-                <button type="button" onclick="Grimorio._rollCreateStats()" class="chip-filter">Tira 4d6</button>
+                <button type="button" onclick="Grimorio._applyOptimalStandardArray()" class="chip-filter" title="Assegna automaticamente 15, 14, 13, 12, 10, 8 alle caratteristiche migliori per la tua classe">Punteggi Consigliati</button>
+                <button type="button" onclick="Grimorio._applyCreateStats([10,10,10,10,10,10])" class="chip-filter">Tutti 10</button>
+                <button type="button" onclick="Grimorio._rollCreateStats()" class="chip-filter" title="Tira 4 dadi da 6 per caratteristica e scarta il più basso">Tira i Dadi (4d6)</button>
               </div>
             </div>
             <div class="form-grid-6">
               ${ABILITIES_META.map(a => `
                 <div class="stack-xs" style="text-align:center;">
-                  <label for="g-stat-${a.key}" class="t-label-sm c-muted">${a.short}</label>
+                  <label for="g-stat-${a.key}" class="t-label-sm c-muted" title="${a.name}">${a.short}</label>
                   <input id="g-stat-${a.key}" type="number" min="1" max="30" value="10" class="input-field t-mono-md" style="text-align:center;padding:6px 4px;">
                 </div>
               `).join('')}
@@ -706,11 +713,11 @@
 
           <div id="g-new-owner-wrap" class="form-grid-2" hidden>
             <div class="stack-xs">
-              <label for="g-new-owner-code" class="t-label-sm c-muted">CODICE GIOCATORE (OPZ. MASTER)</label>
+              <label for="g-new-owner-code" class="t-label-sm c-muted">CODICE GIOCATORE (FACOLTATIVO)</label>
               <input id="g-new-owner-code" type="text" placeholder="Es. PLR-MARC" class="input-field t-mono-sm">
             </div>
             <div class="stack-xs">
-              <label for="g-new-owner-name" class="t-label-sm c-muted">NOME GIOCATORE (OPZ.)</label>
+              <label for="g-new-owner-name" class="t-label-sm c-muted">NOME GIOCATORE (FACOLTATIVO)</label>
               <input id="g-new-owner-name" type="text" placeholder="Es. Marco" class="input-field">
             </div>
           </div>
@@ -719,7 +726,7 @@
             <button type="button" onclick="Grimorio.closeCreateCharacterModal()" class="btn btn-secondary">Annulla</button>
             <button type="submit" class="btn btn-primary">
               <span class="material-symbols-outlined" aria-hidden="true">save</span>
-              <span>Crea e Salva nel Database</span>
+              <span>Crea Personaggio</span>
             </button>
           </div>
         </form>
@@ -951,19 +958,23 @@
         <div class="empty-hero-icon">
           <span class="material-symbols-outlined icon-fill" aria-hidden="true">menu_book</span>
         </div>
-        <h1 class="t-display-lg c-surface">Il tuo Grimorio è pronto</h1>
+        <h1 class="t-display-lg c-surface">Il tuo Grimorio è pronto!</h1>
         <p class="t-body-lg c-muted" style="max-width:540px;">
-          Non ci sono ancora schede salvate nel database locale. Crea il tuo primo personaggio D&amp;D 5e oppure importa una scheda in formato JSON.
+          Non hai ancora nessun personaggio su questo dispositivo. Creiamo il tuo primo eroe D&amp;D 5e in 30 secondi oppure carica un backup già salvato.
         </p>
         <div class="row-wrap" style="justify-content:center; margin-top:8px;">
           <button type="button" id="empty-create-btn" class="btn btn-primary">
             <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
-            <span>Crea la tua prima Scheda</span>
+            <span>Crea il tuo primo Eroe</span>
           </button>
           <button type="button" id="empty-import-btn" class="btn btn-secondary">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-            <span>Importa JSON</span>
+            <span>Carica Backup</span>
           </button>
+          <a href="${pageHref('guida')}" class="btn btn-secondary">
+            <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            <span>Apri la Guida</span>
+          </a>
         </div>
       </section>
     `;
@@ -1259,7 +1270,7 @@
         <button type="button" onclick="Grimorio.closeUtilityModal()" aria-label="Chiudi"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="sub-panel">
-        <div class="t-label-sm c-primary" style="margin-bottom:6px;">EFFETTI D&amp;D 5E (SRD)</div>
+        <div class="t-label-sm c-primary" style="margin-bottom:6px;">EFFETTI NEL GIOCO (D&amp;D 5E)</div>
         <p class="t-body-md c-surface" style="line-height:1.55;">${escapeHtml(info.desc)}</p>
       </div>
       <div class="row-between" style="justify-content:flex-end;">
@@ -1621,8 +1632,8 @@
     if (!card) return;
     const saveAndNotify = async () => {
       const saved = await GrimorioDB.saveCharacter(character);
-      if (window.GrimorioLive && typeof GrimorioLive.publishVitals === 'function') {
-        GrimorioLive.publishVitals(saved);
+      if (window.GrimorioLive && typeof GrimorioLive.pushMyVitals === 'function') {
+        GrimorioLive.pushMyVitals(saved);
       }
       if (typeof onChanged === 'function') onChanged(saved);
     };

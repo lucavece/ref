@@ -400,7 +400,7 @@
             <option value="monster" ${defaultSource === 'monster' ? 'selected' : ''}>Mostro dal Bestiario</option>
             <option value="enemy" ${defaultSource === 'enemy' ? 'selected' : ''}>Nemico / PNG personalizzato</option>
             <option value="ally" ${defaultSource === 'ally' ? 'selected' : ''}>Alleato personalizzato</option>
-            <option value="db" ${defaultSource === 'db' ? 'selected' : ''}>Personaggio dal Database</option>
+            <option value="db" ${defaultSource === 'db' ? 'selected' : ''}>Eroe già salvato</option>
           </select>
         </div>
         <div id="cb-monster-wrap" class="stack-sm" ${defaultSource === 'monster' ? '' : 'hidden'}>
@@ -417,7 +417,7 @@
           </div>
         </div>
         <div id="cb-db-wrap" class="stack-xs" ${defaultSource === 'db' ? '' : 'hidden'}>
-          <label class="t-label-sm c-muted">SCHEDA DAL DB</label>
+          <label class="t-label-sm c-muted">SCEGLI UN PERSONAGGIO</label>
           <select id="cb-db-select" class="input-field">
             ${allCharacters.length ? allCharacters.map(c => `<option value="${c.id}">${Grimorio.escapeHtml(c.name)} (Liv. ${c.level} • CA ${c.vitals.ac})</option>`).join('') : '<option value="">Nessuna scheda</option>'}
           </select>
@@ -780,7 +780,7 @@
     await GrimorioSync.presentPacket(
       'Stato Incontro Pubblico',
       pkt,
-      'Filtrato da sanitizeForPlayers(): combattenti nascosti esclusi.'
+      'Stato incontro pronto: i nemici nascosti sono esclusi.'
     );
   }
 

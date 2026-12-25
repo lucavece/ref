@@ -108,7 +108,19 @@
       },
       spells: Array.isArray(overrides.spells) ? overrides.spells : [],
       coins: { mo: 0, ma: 0, mr: 0, ...(overrides.coins || {}) },
-      inventory: Array.isArray(overrides.inventory) ? overrides.inventory : [],
+      inventory: Array.isArray(overrides.inventory)
+        ? overrides.inventory.map(it => {
+            if (!it || typeof it !== 'object') return it;
+            const catRaw = String(it.category || 'zaino').toLowerCase();
+            const catMap = { arma: 'combattimento', armatura: 'combattimento', scudo: 'combattimento', pozione: 'consumabile' };
+            const unitWeight = it.unitWeight != null ? parseFloat(it.unitWeight) : (it.weight != null ? parseFloat(it.weight) : 0);
+            return {
+              ...it,
+              category: catMap[catRaw] || catRaw || 'zaino',
+              unitWeight: Number.isNaN(unitWeight) ? 0 : unitWeight
+            };
+          })
+        : [],
       features: Array.isArray(overrides.features) ? overrides.features : [],
       classResources: Array.isArray(overrides.classResources)
         ? overrides.classResources.map(r => {
@@ -160,7 +172,7 @@
       maxHp: raw.vitals?.maxHp ?? raw.maxHp ?? 10,
       hp: raw.vitals?.hp ?? raw.hp,
       ac: raw.vitals?.ac ?? raw.ac ?? 10,
-      acDesc: raw.vitals?.acDesc,
+      acDesc: raw.vitals?.acDesc || raw.vitals?.acNote,
       initBonus: raw.vitals?.initBonus,
       speed: raw.vitals?.speed,
       abilities: raw.abilities,

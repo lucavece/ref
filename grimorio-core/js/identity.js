@@ -199,42 +199,42 @@
           <div class="empty-hero-icon" style="margin:0 auto;">
             <span class="material-symbols-outlined icon-fill" aria-hidden="true">badge</span>
           </div>
-          <h1 id="pg-gate-title" class="t-display-sm c-surface">Codice Personale Giocatore</h1>
+          <h1 id="pg-gate-title" class="t-display-sm c-surface">Benvenuto al Tavolo!</h1>
           <p class="t-body-sm c-muted" style="max-width:440px;margin:0 auto;">
-            Inserisci il tuo <strong>Codice Personale (<code>PLR-XXXX</code>)</strong> o la <strong>Tessera del Master</strong> per accedere esclusivamente alle tue schede personaggio.
+            Il tuo <strong>Codice Personale</strong> serve solo a mostrarti esclusivamente i tuoi personaggi, tenendo privati quelli degli altri giocatori.
           </p>
 
           <form id="pg-gate-form" class="stack-sm" style="text-align:left;width:100%;margin-top:8px;">
             <div>
-              <label class="t-label-sm c-muted" for="pg-gate-code">CODICE PERSONALE O TESSERA MASTER</label>
+              <label class="t-label-sm c-muted" for="pg-gate-code">HAI GIÀ UN CODICE O UNA TESSERA DEL MASTER?</label>
               <div class="row-xs" style="align-items:stretch;">
-                <input id="pg-gate-code" class="input-field t-mono-md" value="${esc(curId ? curId.code : '')}" placeholder="PLR-7K4M oppure GRMPLR:..." required autocomplete="off" style="flex:1;">
-                <button type="button" id="pg-gate-scan" class="btn btn-secondary btn-sm" style="min-height:40px;padding:0 12px;" title="Scansiona Tessera QR">
+                <input id="pg-gate-code" class="input-field t-mono-md" value="${esc(curId ? curId.code : '')}" placeholder="Scrivi es. PLR-7K4M oppure incolla la Tessera" required autocomplete="off" style="flex:1;">
+                <button type="button" id="pg-gate-scan" class="btn btn-secondary btn-sm" style="min-height:40px;padding:0 12px;" title="Inquadra la Tessera QR del Master">
                   <span class="material-symbols-outlined" style="font-size:18px" aria-hidden="true">qr_code_scanner</span>
                   <span>QR</span>
                 </button>
               </div>
             </div>
             <div>
-              <label class="t-label-sm c-muted" for="pg-gate-name">TUO NOME AL TAVOLO (OPZIONALE)</label>
+              <label class="t-label-sm c-muted" for="pg-gate-name">COME TI CHIAMI AL TAVOLO? (FACOLTATIVO)</label>
               <input id="pg-gate-name" class="input-field" value="${esc(curId ? curId.name : '')}" placeholder="es. Marco, Giulia..." maxlength="40">
             </div>
             ${unownedCount > 0 ? `
               <label class="sub-panel row-xs" style="cursor:pointer;">
                 <input id="pg-gate-claim" type="checkbox" checked style="width:18px;height:18px;">
-                <span class="t-body-sm">Collega a questo codice le <strong>${unownedCount}</strong> schede locali senza proprietario presenti su questo dispositivo.</span>
+                <span class="t-body-sm">Collega al mio codice le <strong>${unownedCount}</strong> schede già presenti su questo dispositivo.</span>
               </label>
             ` : ''}
-            <button type="submit" class="btn btn-primary btn-full" style="min-height:48px;">Accedi alle Mie Schede</button>
+            <button type="submit" class="btn btn-primary btn-full" style="min-height:48px;">Entra nei Miei Personaggi</button>
           </form>
 
           <div class="row-sm" style="justify-content:center;flex-wrap:wrap;gap:8px;margin-top:4px;">
             <button type="button" id="pg-gate-gen" class="btn btn-secondary btn-sm">
-              Genera Nuovo Codice (${esc(suggested)})
+              È la mia prima volta — Crea un codice per me (${esc(suggested)})
             </button>
             ${opts.allowCancel && curId ? `<button type="button" id="pg-gate-cancel" class="btn btn-secondary btn-sm">Annulla</button>` : ''}
           </div>
-          <p class="t-body-sm c-muted" style="opacity:0.85;">Le schede degli altri giocatori del party restano private e non visibili.</p>
+          <p class="t-body-sm c-muted" style="opacity:0.85;">Potrai cambiarlo in qualsiasi momento dal menu laterale.</p>
         </div>
       `;
       document.body.appendChild(backdrop);
@@ -286,7 +286,7 @@
 
       document.getElementById('pg-gate-cancel')?.addEventListener('click', () => {
         backdrop.remove();
-        resolve(curId);
+        resolve(null);
       });
     });
   }
@@ -344,11 +344,12 @@
       <div class="stack-md">
         <div class="sub-panel row-between">
           <div>
-            <div class="t-label-sm c-muted">SCHEDA UNIVOCA</div>
+            <div class="t-label-sm c-muted">PERSONAGGIO ASSEGNATO</div>
             <div class="t-title-md">${esc(char.name)}</div>
           </div>
-          <span class="badge t-mono-sm">${esc(char.sheetUid || 'SH-0000')}</span>
+          <span class="badge t-mono-sm" title="Codice identificativo univoco di questa scheda">${esc(char.sheetUid || 'SH-0000')}</span>
         </div>
+        <p class="t-body-sm c-muted">Consegna questo QR o questo codice al giocatore: quando entra al tavolo riceverà <strong>solo i propri personaggi</strong>.</p>
 
         <form id="assign-owner-form" class="stack-sm">
           ${existingPlayers.size ? `
@@ -479,6 +480,7 @@
     ensurePlayerIdentity,
     openPlayerGateOverlay,
     switchPlayerIdentity,
+    openPlayerIdentityModal: switchPlayerIdentity,
     renderPlayerBadge,
     openAssignOwnerModal
   };

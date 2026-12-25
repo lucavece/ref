@@ -1335,6 +1335,7 @@ ul {
 @media (min-width: 768px) {
   .page-header {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
   }
 }
@@ -1343,6 +1344,7 @@ ul {
   display: flex;
   align-items: flex-start;
   gap: var(--gutter-md);
+  flex: 1 1 320px;
   min-width: 0;
 }
 
@@ -4400,4 +4402,149 @@ body.table-mode .main-content {
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+/* ==========================================================================
+   User-Friendly v7 — Contextual Help Banner, D&D Glossary & QuickStart Guide
+   ========================================================================== */
+.help-tip-slot {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto 10px auto;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.help-tip-banner {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold-border, var(--color-outline-variant));
+  background:
+    var(--parchment-grain),
+    radial-gradient(ellipse at 50% 0%, var(--color-parchment-top) 0%, var(--color-parchment-mid) 100%);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-tip-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--color-primary) 15%, var(--color-surface-container));
+  color: var(--color-primary);
+}
+
+.help-tip-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.help-tip-collapsed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.help-tip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-gold-border, var(--color-outline-variant));
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.help-tip-pill-main {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-gold-border));
+}
+
+.help-tip-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-surface-container);
+}
+
+.guide-quickstart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.guide-card-highlight {
+  border-color: var(--color-primary);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+
+.guide-num-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+
+.guide-scenario-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.guide-scenario-btn:hover,
+.guide-scenario-btn.active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.guide-scenario-answer {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface-container-low));
+}
+
+.glossary-card {
+  padding: 11px 13px;
+}
+
+.wizard-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--btn-primary-text, #fff);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
 }

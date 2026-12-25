@@ -4,28 +4,28 @@
 
 (function () {
   const PLAYER_ROUTES = [
-    { id: 'scheda', label: 'Il mio PG', shortLabel: 'Scheda', icon: 'person' },
-    { id: 'incantesimi', label: 'Magia', shortLabel: 'Magia', icon: 'auto_awesome' },
-    { id: 'inventario', label: 'Zaino', shortLabel: 'Zaino', icon: 'backpack' },
-    { id: 'sessione', label: 'Sessione', shortLabel: 'Sessione', icon: 'shield' },
-    { id: 'diario', label: 'Diario Sessione', shortLabel: 'Diario', icon: 'history_edu' },
-    { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
-    { id: 'archivio', label: 'Archivio Schede', shortLabel: 'Archivio', icon: 'folder_managed' },
-    { id: 'guida', label: 'Guida Interattiva', shortLabel: 'Guida', icon: 'help' }
+    { id: 'scheda', label: 'Il mio Eroe', shortLabel: 'Eroe', icon: 'person' },
+    { id: 'incantesimi', label: 'Incantesimi', shortLabel: 'Magia', icon: 'auto_awesome' },
+    { id: 'inventario', label: 'Zaino & Monete', shortLabel: 'Zaino', icon: 'backpack' },
+    { id: 'sessione', label: 'Tavolo Live', shortLabel: 'Tavolo', icon: 'shield' },
+    { id: 'diario', label: 'Diario & Indizi', shortLabel: 'Diario', icon: 'history_edu' },
+    { id: 'sync', label: 'Scambio Offline', shortLabel: 'Offline', icon: 'sync' },
+    { id: 'archivio', label: 'I miei Eroi', shortLabel: 'Archivio', icon: 'folder_managed' },
+    { id: 'guida', label: 'Guida Semplice', shortLabel: 'Guida', icon: 'help' }
   ];
 
   const MASTER_ROUTES = [
-    { id: 'dm-regia', label: 'Regia Live', shortLabel: 'Regia', icon: 'podcasts' },
-    { id: 'party', label: 'Party', shortLabel: 'Party', icon: 'groups' },
+    { id: 'dm-regia', label: 'Regia del Tavolo', shortLabel: 'Regia', icon: 'podcasts' },
+    { id: 'party', label: 'Gruppo (Party)', shortLabel: 'Party', icon: 'groups' },
     { id: 'combattimento', label: 'Battaglia & Mappa', shortLabel: 'Battaglia', icon: 'swords' },
-    { id: 'dm-note', label: 'Note DM', shortLabel: 'Note', icon: 'edit_note' },
-    { id: 'dm-incontri', label: 'Incontri 5e', shortLabel: 'Incontri', icon: 'calculate' },
+    { id: 'dm-note', label: 'Note Segrete DM', shortLabel: 'Note', icon: 'edit_note' },
+    { id: 'dm-incontri', label: 'Prepara Scontri', shortLabel: 'Scontri', icon: 'calculate' },
     { id: 'dm-campagna', label: 'Campagna', shortLabel: 'Campagna', icon: 'castle' },
-    { id: 'dm-bestiario', label: 'Bestiario & PNG', shortLabel: 'Bestiario', icon: 'skull' },
-    { id: 'sync', label: 'Sincronizzazione', shortLabel: 'Sync', icon: 'sync' },
-    { id: 'archivio', label: 'Backup & Schede', shortLabel: 'Backup', icon: 'folder_managed' },
-    { id: 'guida', label: 'Guida Interattiva', shortLabel: 'Guida', icon: 'help' },
-    { id: 'scheda', label: 'Scheda PG', shortLabel: 'Scheda', icon: 'person' }
+    { id: 'dm-bestiario', label: 'Mostri & PNG', shortLabel: 'Mostri', icon: 'skull' },
+    { id: 'sync', label: 'Scambio Offline', shortLabel: 'Offline', icon: 'sync' },
+    { id: 'archivio', label: 'Archivio & Backup', shortLabel: 'Backup', icon: 'folder_managed' },
+    { id: 'guida', label: 'Guida Semplice', shortLabel: 'Guida', icon: 'help' },
+    { id: 'scheda', label: 'Scheda Eroe', shortLabel: 'Scheda', icon: 'person' }
   ];
 
   const ALL_ROUTES = [
@@ -388,6 +388,9 @@
       root.classList.remove('view-enter');
       if (typeof mod.mount === 'function') await mod.mount(root);
       else await mod.render(root);
+      if (window.GrimorioHelp && typeof GrimorioHelp.mountPageTip === 'function') {
+        try { GrimorioHelp.mountPageTip(currentRoute, root); } catch { /* ignore */ }
+      }
       requestAnimationFrame(() => root.classList.add('view-enter'));
     }
   }
@@ -678,15 +681,19 @@
         `}
         <button type="button" class="more-tile${currentRoute === 'guida' ? ' active' : ''}" onclick="GrimorioApp.navigate('guida')">
           <span class="material-symbols-outlined icon-fill c-accent">help</span>
-          <span class="t-label-sm">Guida Interattiva</span>
+          <span class="t-label-sm">Guida Semplice</span>
+        </button>
+        <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); window.GrimorioHelp && GrimorioHelp.openGlossaryModal()">
+          <span class="material-symbols-outlined c-primary">menu_book</span>
+          <span class="t-label-sm">Dizionario D&amp;D</span>
         </button>
         <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); GrimorioApp.openCreateCharacterModal()">
           <span class="material-symbols-outlined c-primary">person_add</span>
-          <span class="t-label-sm">Nuova Scheda</span>
+          <span class="t-label-sm">Nuovo Eroe</span>
         </button>
         <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); Grimorio.triggerJsonImport(() => GrimorioApp.refreshCurrentView())">
           <span class="material-symbols-outlined c-primary">upload_file</span>
-          <span class="t-label-sm">Importa JSON</span>
+          <span class="t-label-sm">Carica Backup</span>
         </button>
         <button type="button" class="more-tile" onclick="GrimorioApp.closeSheet(); Grimorio.printPage('${currentRoute}')">
           <span class="material-symbols-outlined c-primary">print</span>
@@ -772,7 +779,7 @@
       <div class="row-between">
         <div>
           <h2 class="t-headline-md c-surface">Personaggio Attivo</h2>
-          <p class="t-body-sm c-muted">${chars.length} ${chars.length === 1 ? 'scheda salvata' : 'schede salvate'} nel database</p>
+          <p class="t-body-sm c-muted">${chars.length} ${chars.length === 1 ? 'personaggio salvato' : 'personaggi salvati'} su questo dispositivo</p>
         </div>
         <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeSheet()" aria-label="Chiudi">
           <span class="material-symbols-outlined">close</span>
@@ -806,7 +813,7 @@
         </button>
         <button type="button" class="btn btn-secondary" style="flex:1;" onclick="GrimorioApp.closeSheet(); Grimorio.triggerJsonImport(() => GrimorioApp.refreshCurrentView())">
           <span class="material-symbols-outlined">upload_file</span>
-          <span>Importa JSON</span>
+          <span>Carica Backup</span>
         </button>
       </div>
     `);
@@ -915,8 +922,8 @@
     openModal(`
       <div class="row-between">
         <div>
-          <h2 class="t-headline-md c-surface">Nuova Scheda Personaggio</h2>
-          <p class="t-body-sm c-muted">Compila i dati di partenza: potrai modificare tutto in qualsiasi momento.</p>
+          <h2 class="t-headline-md c-surface">Crea il tuo Personaggio</h2>
+          <p class="t-body-sm c-muted">Scegli Razza e Classe e calcoliamo noi i numeri. Potrai cambiare tutto quando vuoi.</p>
         </div>
         <button type="button" class="icon-btn-sm" onclick="GrimorioApp.closeModal()" aria-label="Chiudi">
           <span class="material-symbols-outlined">close</span>
@@ -942,8 +949,8 @@
 
         <div class="sub-panel stack-xs">
           <div class="row-between" style="flex-wrap:wrap;gap:6px;">
-            <span class="t-label-sm c-primary">WIZARD 5E RAPIDO</span>
-            <button type="button" id="g-wiz-apply-btn" class="chip-filter">Applica Template Classe</button>
+            <span class="t-label-sm c-primary">RAZZA E CLASSE (CALCOLO AUTOMATICO)</span>
+            <button type="button" id="g-wiz-apply-btn" class="chip-filter">Compila tutto per me</button>
           </div>
           <div class="form-grid-2">
             <div class="stack-xs"><label for="g-new-race" class="t-label-sm c-muted">RAZZA / SPECIE</label><input id="g-new-race" list="g-race-presets" type="text" placeholder="Es. Elfo, Umano, Nano..." class="input-field"><datalist id="g-race-presets"><option value="Umano"></option><option value="Elfo"></option><option value="Nano"></option><option value="Halfling"></option><option value="Dragonide"></option><option value="Gnomo"></option><option value="Mezzelfo"></option><option value="Mezzorco"></option><option value="Tiefling"></option></datalist></div>
@@ -967,8 +974,8 @@
           <div class="row-between" style="flex-wrap:wrap;gap:6px;">
             <span class="t-label-sm c-primary">CARATTERISTICHE INIZIALI</span>
             <div class="row-xs">
-              <button type="button" onclick="GrimorioApp._applyCreateStats([15,14,13,12,10,8])" class="chip-filter">Standard</button>
-              <button type="button" onclick="GrimorioApp._applyCreateStats([10,10,10,10,10,10])" class="chip-filter">Base 10</button>
+              <button type="button" onclick="GrimorioApp._applyCreateStats([15,14,13,12,10,8])" class="chip-filter">Consigliati</button>
+              <button type="button" onclick="GrimorioApp._applyCreateStats([10,10,10,10,10,10])" class="chip-filter">Tutti 10</button>
               <button type="button" onclick="GrimorioApp._rollCreateStats()" class="chip-filter">Tira 4d6</button>
             </div>
           </div>

@@ -17,13 +17,13 @@ window.GRIMORIO_APP = {
     guida: 'guida.html'
   },
   nav: [
-    { id: 'scheda', href: 'index.html', icon: 'person', label: 'Il mio PG' },
+    { id: 'scheda', href: 'index.html', icon: 'person', label: 'Il mio Eroe' },
     { id: 'sessione', href: 'sessione.html', icon: 'shield', label: 'Tavolo Live' },
-    { id: 'incantesimi', href: 'incantesimi.html', icon: 'auto_awesome', label: 'Magia & Slot' },
+    { id: 'incantesimi', href: 'incantesimi.html', icon: 'auto_awesome', label: 'Incantesimi' },
     { id: 'inventario', href: 'inventario.html', icon: 'backpack', label: 'Zaino & Monete' },
-    { id: 'diario', href: 'diario.html', icon: 'history_edu', label: 'Diario & Handout' },
-    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync Offline' },
-    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'I miei PG' },
-    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida Interattiva' }
+    { id: 'diario', href: 'diario.html', icon: 'history_edu', label: 'Diario & Indizi' },
+    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Scambio Offline' },
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'I miei Eroi' },
+    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida Semplice' }
   ]
 };

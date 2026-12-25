@@ -199,8 +199,8 @@
         if (location.protocol === 'file:') {
           if (window.Grimorio) {
             Grimorio.showToast(
-              'Server LAN non avviato',
-              'Avvia "grimorio-server/Avvia-Grimorio-Tavolo.bat" per aprire un tavolo Live da PC.',
+              'Avvia prima il Tavolo su PC',
+              'Fai doppio clic su "Avvia-Grimorio-Tavolo" nella cartella grimorio-server, poi premi "Apri il Tavolo".',
               'wifi_off',
               false
             );
@@ -357,8 +357,8 @@
     const qrSvg = qrPayload && window.GrimorioQR ? GrimorioQR.toSvg(qrPayload, 200) : '';
     const hasAndroidServer = isMaster() && !!(window.AndroidBridge && typeof AndroidBridge.startLanServer === 'function');
     const lanHint = (srvInfo && srvInfo.primaryLanIp)
-      ? `Wi-Fi pronto: ${srvInfo.primaryLanIp}:${srvInfo.port}`
-      : (hasAndroidServer ? 'Server Wi-Fi integrato su questo dispositivo Android' : (defServer ? 'Server pronto' : 'Modalità stesso browser (nessun server)'));
+      ? `Pronto sul Wi-Fi di casa (${srvInfo.primaryLanIp})`
+      : (hasAndroidServer ? 'Pronto sul Wi-Fi di questo dispositivo Android (nessun PC richiesto)' : (defServer ? 'Pronto per collegare i dispositivi' : 'Modalità prova sullo stesso dispositivo'));
 
     const html = `
       <div class="stack-md">
@@ -412,19 +412,19 @@
         ` : (isMaster() ? `
           ${location.protocol === 'file:' && !srvInfo ? `
             <div class="sub-panel stack-xs" style="border:1px solid var(--color-warning, #b45309);">
-              <strong class="t-body-sm">Modalità file locale (<code>file://</code>) rilevata</strong>
-              <p class="t-body-sm c-muted">Per aprire un tavolo live su PC, fai doppio clic su <code>grimorio-server/Avvia-Grimorio-Tavolo.bat</code> (oppure esegui <code>node grimorio-server/server.js</code>), poi clicca qui sotto. Senza server puoi sempre usare <strong>Sync Offline (QR / GRM1:)</strong>.</p>
+              <strong class="t-body-sm">Per collegare telefoni e tablet dal PC serve un passo veloce</strong>
+              <p class="t-body-sm c-muted">Fai doppio clic su <code>Avvia-Grimorio-Tavolo</code> nella cartella del progetto e usa la finestra che si apre. Se invece giocate senza Wi-Fi, puoi usare subito <strong>Scambio Offline (QR)</strong>.</p>
             </div>
           ` : ''}
           <div class="sub-panel stack-sm">
-            <div class="t-title-md">Apri un Tavolo Condiviso in 1 clic</div>
-            <p class="t-body-sm c-muted">${esc(lanHint)}. Verranno generati automaticamente QR e codice invito <code>GRMLIVE:</code> per i tuoi giocatori.</p>
+            <div class="t-title-md">Apri il Tavolo in 1 clic</div>
+            <p class="t-body-sm c-muted">${esc(lanHint)}. Creeremo subito un QR Code e un codice stanza da mostrare ai tuoi giocatori.</p>
             <button type="button" id="live-quick-host-btn" class="btn btn-primary btn-full" style="min-height:48px;">
-              🎲 Apri Tavolo Live (${esc(suggestedRoom)})
+              🎲 Apri il Tavolo (${esc(suggestedRoom)})
             </button>
           </div>
           <details class="sub-panel">
-            <summary class="t-label-sm c-muted" style="cursor:pointer;">OPZIONI AVANZATE (CODICE / SERVER PERSONALIZZATO)</summary>
+            <summary class="t-label-sm c-muted" style="cursor:pointer;">OPZIONI AVANZATE (PER ESPERTI)</summary>
             <form id="live-connect-form" class="stack-sm" style="margin-top:10px;">
               <div class="row-xs">
                 <input id="live-room-inp" class="input-field t-mono-md" value="${esc(suggestedRoom)}" placeholder="GRM-ABCD" maxlength="12" required style="text-transform:uppercase;">
@@ -432,20 +432,21 @@
               </div>
               <input id="live-name-inp" class="input-field" value="${esc(defName)}" maxlength="40" placeholder="Nome Master" required>
               <select id="live-transport-sel" class="input-field">
-                <option value="ws" ${(defServer || hasAndroidServer) ? 'selected' : ''}>Wi-Fi / Server WebSocket</option>
-                <option value="local" ${!(defServer || hasAndroidServer) ? 'selected' : ''}>Stesso browser (test senza server)</option>
+                <option value="ws" ${(defServer || hasAndroidServer) ? 'selected' : ''}>Wi-Fi del tavolo (più dispositivi)</option>
+                <option value="local" ${!(defServer || hasAndroidServer) ? 'selected' : ''}>Stesso dispositivo (modalità prova)</option>
               </select>
               <div id="live-server-wrap" ${!(defServer || hasAndroidServer) ? 'style="display:none;"' : ''}>
-                <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="ws://192.168.1.20:8765/ws">
+                <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="Indirizzo tavolo Wi-Fi">
               </div>
               <button type="submit" class="btn btn-secondary btn-full">Avvia con impostazioni manuali</button>
             </form>
           </details>
         ` : `
           <form id="live-player-join-form" class="stack-sm">
+            <p class="t-body-sm c-muted">Inquadra il QR sullo schermo del Master oppure incolla il codice stanza ricevuto.</p>
             <div>
-              <label class="t-label-sm c-muted" for="live-invite-inp">CODICE INVITO O CODICE STANZA</label>
-              <input id="live-invite-inp" class="input-field t-mono-sm" placeholder="Incolla GRMLIVE:... oppure GRM-ABCD" autocomplete="off" required>
+              <label class="t-label-sm c-muted" for="live-invite-inp">CODICE STANZA DEL MASTER</label>
+              <input id="live-invite-inp" class="input-field t-mono-sm" placeholder="Incolla il codice del Master (es. GRM-ABCD)" autocomplete="off" required>
             </div>
             <div>
               <label class="t-label-sm c-muted" for="live-player-name">NOME AL TAVOLO</label>
@@ -469,16 +470,16 @@
             </div>
           ` : ''}
           <details class="sub-panel">
-            <summary class="t-label-sm c-muted" style="cursor:pointer;">IMPOSTAZIONI AVANZATE</summary>
+            <summary class="t-label-sm c-muted" style="cursor:pointer;">OPZIONI AVANZATE (PER ESPERTI)</summary>
             <form id="live-connect-form" class="stack-sm" style="margin-top:10px;">
               <input id="live-room-inp" class="input-field t-mono-md" value="${esc(suggestedRoom)}" placeholder="GRM-ABCD" maxlength="12" required style="text-transform:uppercase;">
               <input id="live-name-inp" class="input-field" value="${esc(defName)}" maxlength="40" required>
               <select id="live-transport-sel" class="input-field">
-                <option value="ws" ${defServer ? 'selected' : ''}>Wi-Fi / Server WebSocket</option>
-                <option value="local" ${!defServer ? 'selected' : ''}>Stesso browser (senza server)</option>
+                <option value="ws" ${defServer ? 'selected' : ''}>Wi-Fi del tavolo (più dispositivi)</option>
+                <option value="local" ${!defServer ? 'selected' : ''}>Stesso dispositivo (modalità prova)</option>
               </select>
               <div id="live-server-wrap" ${!defServer ? 'style="display:none;"' : ''}>
-                <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="ws://192.168.1.20:8765/ws">
+                <input id="live-server-inp" class="input-field t-mono-sm" value="${esc(defServer || 'ws://localhost:8765/ws')}" placeholder="Indirizzo tavolo Wi-Fi">
               </div>
               <button type="submit" class="btn btn-secondary btn-full">Connetti manualmente</button>
             </form>
@@ -780,8 +781,8 @@
     }
     if (Array.isArray(loot) && loot.length) { payload.loot = loot; parts.push(loot.map(i => i.name).join(', ')); }
     if (handout && (handout.title || handout.body)) {
-      payload.handout = { title: handout.title || 'Handout', body: handout.body || '' };
-      parts.push(`Handout: ${payload.handout.title}`);
+      payload.handout = { title: handout.title || 'Foglio / Indizio', body: handout.body || '' };
+      parts.push(`Indizio: ${payload.handout.title}`);
     }
     if (condition) { payload.condition = condition; parts.push(`Condizione: ${condition}`); }
     if (damage > 0) { payload.damage = parseInt(damage, 10); parts.push(`Danno: ${payload.damage}`); }
@@ -955,7 +956,7 @@
     if (Array.isArray(payload.loot) && payload.loot.length) {
       payload.loot.forEach(i => items.push(`<li><strong>Oggetto:</strong> ${esc(i.name)} ×${i.qty || 1}</li>`));
     }
-    if (payload.handout) items.push(`<li><strong>Handout:</strong> ${esc(payload.handout.title)}<div class="t-body-sm c-muted" style="margin-top:4px;white-space:pre-wrap;">${esc(payload.handout.body || '')}</div></li>`);
+    if (payload.handout) items.push(`<li><strong>Foglio / Indizio:</strong> ${esc(payload.handout.title)}<div class="t-body-sm c-muted" style="margin-top:4px;white-space:pre-wrap;">${esc(payload.handout.body || '')}</div></li>`);
     if (payload.condition) items.push(`<li><strong>Condizione applicata:</strong> ${esc(payload.condition)}</li>`);
     if (payload.damage > 0) items.push(`<li class="c-error"><strong>Danno subito:</strong> ${payload.damage} PF</li>`);
 
@@ -1704,7 +1705,7 @@
         if (state.handouts.length > 15) state.handouts.pop();
         playCueTones([392, 523]);
         openHandoutViewerModal(entry);
-        pushToFeed({ kind: 'loot', sender: 'Handout', title: entry.title, text: entry.body.slice(0, 90) || 'Pergamena illustrata' });
+        pushToFeed({ kind: 'loot', sender: 'Indizio', title: entry.title, text: entry.body.slice(0, 90) || 'Pergamena illustrata' });
         dispatchUpdate('handouts', state.handouts);
       });
 
@@ -1817,7 +1818,7 @@
       `,
       world: `
         <table class="dm-ref-table">
-          <thead><tr><th>Situazione / Servizio</th><th>Regola / Costo SRD 5e</th></tr></thead>
+          <thead><tr><th>Situazione / Servizio</th><th>Regola / Costo D&amp;D 5e</th></tr></thead>
           <tbody>
             <tr><td><strong>Caduta</strong></td><td>1d6 contundenti ogni 3 m (10 ft), max 20d6; atterra prono</td></tr>
             <tr><td><strong>Soffocamento</strong></td><td>Trattiene fiato (1 + mod COS) min (min 30s); poi sopravvive mod COS round</td></tr>
@@ -1875,13 +1876,13 @@
     const list = getDiceMacros(character.id);
     const html = `
       <div class="stack-md">
-        <p class="t-body-sm c-muted">Crea formule rapide per <strong>${esc(character.name)}</strong> (es. <em>Attacco Furtivo 3d6</em>, <em>Punizione Divina 2d8 radianti</em>).</p>
+        <p class="t-body-sm c-muted">Salva i dadi che tiri più spesso con <strong>${esc(character.name)}</strong> (es. <em>Attacco Furtivo 3d6</em>, <em>Punizione Divina 2d8</em>) per lanciarli con un clic.</p>
         <form id="macro-add-form" class="stack-xs">
           <div class="row-xs">
-            <input id="macro-name-inp" class="input-field" placeholder="Nome (es. Attacco Furtivo)" required style="flex:1;">
-            <input id="macro-expr-inp" class="input-field t-mono-sm" placeholder="3d6" required style="width:120px;">
+            <input id="macro-name-inp" class="input-field" placeholder="Nome tiro (es. Attacco Furtivo)" required style="flex:1;">
+            <input id="macro-expr-inp" class="input-field t-mono-sm" placeholder="es. 3d6" required style="width:120px;">
           </div>
-          <button type="submit" class="btn btn-primary btn-sm">Aggiungi Macro</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salva Tiro Rapido</button>
         </form>
         <div class="stack-xs">
           ${list.length ? list.map(m => `
@@ -1892,11 +1893,11 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-del-macro="${esc(m.id)}">✕</button>
               </div>
             </div>
-          `).join('') : '<div class="t-body-sm c-muted">Nessuna macro salvata.</div>'}
+          `).join('') : '<div class="t-body-sm c-muted">Nessun tiro rapido salvato.</div>'}
         </div>
       </div>
     `;
-    openDialog('Macro Dadi Rapide', html);
+    openDialog('Tiri Rapidi Personalizzati', html);
     document.getElementById('macro-add-form')?.addEventListener('submit', (ev) => {
       ev.preventDefault();
       saveDiceMacro(character.id, document.getElementById('macro-name-inp').value, document.getElementById('macro-expr-inp').value);
@@ -1916,10 +1917,19 @@
     if (!char || !window.Grimorio) return null;
     const act = (char.actions || []).find(a => a.id === actionId);
     if (!act) return null;
-    const hitMatch = String(act.hitBonus || '').match(/([+-]?\d+)/);
+    const atkRaw = String(act.attackBonus || act.hitBonus || '').trim();
+    const isSaveDc = /^cd\b/i.test(atkRaw);
+    if (isSaveDc) {
+      if (act.damageFormula) {
+        return Grimorio.rollDiceExpression(`${act.name} (${atkRaw})`, act.damageFormula);
+      }
+      Grimorio.showToast(act.name, `${atkRaw}${act.description ? ` — ${act.description}` : ''}`, 'auto_awesome', false);
+      return { ok: true, dc: atkRaw };
+    }
+    const hitMatch = atkRaw.match(/([+-]?\d+)/);
     if (hitMatch) {
       const bonus = parseInt(hitMatch[1], 10) || 0;
-      const hitRes = Grimorio.rollD20(`${act.name} (TxC)`, bonus);
+      const hitRes = Grimorio.rollD20(`${act.name} (Colpire)`, bonus);
       if (act.damageFormula) {
         setTimeout(() => Grimorio.rollDiceExpression(`${act.name} (Danno)`, act.damageFormula), 220);
       }
@@ -2367,18 +2377,18 @@
       <form id="live-shop-form" class="stack-md">
         <div class="form-grid-2">
           <div class="stack-xs">
-            <label for="ls-preset" class="t-label-sm c-muted">BOTTEGA PRESET SRD 5E</label>
+            <label for="ls-preset" class="t-label-sm c-muted">TIPO DI BOTTEGA</label>
             <select id="ls-preset" class="input-field">
               ${presets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
             </select>
           </div>
           <div class="stack-xs">
-            <label for="ls-mult" class="t-label-sm c-muted">LISTINO PREZZI</label>
+            <label for="ls-mult" class="t-label-sm c-muted">PREZZI DEL MERCANTE</label>
             <select id="ls-mult" class="input-field">
-              <option value="0.8">Sconto Amici (0.8×)</option>
-              <option value="1" selected>Prezzi Standard SRD (1×)</option>
-              <option value="1.25">Città Costosa (1.25×)</option>
-              <option value="1.5">Mercato Nero / Scarso (1.5×)</option>
+              <option value="0.8">Sconto Amici (−20%)</option>
+              <option value="1" selected>Prezzi Standard D&amp;D</option>
+              <option value="1.25">Città Costosa (+25%)</option>
+              <option value="1.5">Mercato Nero / Scarso (+50%)</option>
             </select>
           </div>
         </div>
@@ -2740,7 +2750,7 @@
   function openIllustratedHandoutModal() {
     let pendingImg = '';
     const peers = (window.GrimorioRealtime ? GrimorioRealtime.getPeers() : []).filter(p => p.role === 'player');
-    openDialog('Invia Handout Illustrato', `
+    openDialog('Invia Foglio, Lettera o Immagine', `
       <form id="live-handout-form" class="stack-md">
         <div class="form-grid-2">
           <div class="stack-xs">
@@ -2750,29 +2760,29 @@
           <div class="stack-xs">
             <label for="lho-to" class="t-label-sm c-muted">DESTINATARIO</label>
             <select id="lho-to" class="input-field">
-              <option value="all">Tutto il Party</option>
+              <option value="all">Tutto il Gruppo</option>
               ${peers.map(p => `<option value="${esc(p.clientId)}">⚔️ ${esc(p.name)}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="stack-xs">
-          <label for="lho-body" class="t-label-sm c-muted">TESTO HANDOUT</label>
-          <textarea id="lho-body" rows="3" class="textarea-field" placeholder="Testo visibile ai giocatori..."></textarea>
+          <label for="lho-body" class="t-label-sm c-muted">TESTO PER I GIOCATORI</label>
+          <textarea id="lho-body" rows="3" class="textarea-field" placeholder="Scrivi il messaggio o la descrizione dell'indizio..."></textarea>
         </div>
         <div class="sub-panel stack-xs">
           <div class="row-between">
             <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
               <span class="material-symbols-outlined" style="font-size:16px">image</span>
-              <span>Allega Immagine (compressa ≤ 120 KB)</span>
+              <span>Allega un'Immagine (mappa, ritratto...)</span>
               <input id="lho-file" type="file" accept="image/*" hidden>
             </label>
             <span id="lho-img-status" class="t-body-sm c-muted">Nessuna immagine</span>
           </div>
-          <img id="lho-preview" alt="Anteprima handout" hidden style="max-height:180px;border-radius:8px;object-fit:contain;">
+          <img id="lho-preview" alt="Anteprima immagine" hidden style="max-height:180px;border-radius:8px;object-fit:contain;">
         </div>
         <div class="row-between" style="justify-content:flex-end;">
           <button type="button" class="btn btn-secondary" onclick="GrimorioLive.closeDialog()">Annulla</button>
-          <button type="submit" class="btn btn-primary">Invia Handout Live</button>
+          <button type="submit" class="btn btn-primary">Invia ai Giocatori</button>
         </div>
       </form>
     `);
@@ -2803,14 +2813,14 @@
         GrimorioRealtime.send('handout:push', entry, to);
       }
       closeDialog();
-      Grimorio.showToast('Handout Inviato', `"${title}" recapitato live!`, 'image', false);
-      pushToFeed({ kind: 'loot', sender: 'Handout', title, text: body.slice(0, 80) || 'Immagine inviata' });
+      Grimorio.showToast('Foglio Inviato', `"${title}" recapitato ai giocatori!`, 'image', false);
+      pushToFeed({ kind: 'loot', sender: 'Indizio', title, text: body.slice(0, 80) || 'Immagine inviata' });
     });
   }
 
   function openHandoutViewerModal(entry) {
     if (!entry) return;
-    openDialog(entry.title || 'Handout del Master', `
+    openDialog(entry.title || 'Foglio dal Master', `
       <div class="stack-md">
         ${entry.imageDataUrl ? `<img src="${entry.imageDataUrl}" alt="${esc(entry.title)}" style="width:100%;max-height:52vh;object-fit:contain;border-radius:10px;border:1px solid var(--color-gold-border);background:rgba(0,0,0,.15);">` : ''}
         ${entry.body ? `<div class="sub-panel t-body-md c-surface" style="white-space:pre-wrap;">${esc(entry.body)}</div>` : ''}
@@ -2827,10 +2837,10 @@
         ch.journal.unshift({
           id: GrimorioDB.uid('jr'),
           category: 'missione',
-          badge: 'Handout DM',
+          badge: 'Indizio DM',
           title: entry.title,
           dateLabel: new Date().toLocaleDateString('it-IT'),
-          body: entry.body || 'Handout illustrato ricevuto dal Master.',
+          body: entry.body || 'Foglio illustrato ricevuto dal Master.',
           clues: [],
           note: ''
         });
@@ -2919,6 +2929,7 @@
     replyRest,
     requestFullSheet,
     pushMyVitals,
+    publishVitals: pushMyVitals,
     requestRest,
     requestTokenMove,
     sendMapPing,

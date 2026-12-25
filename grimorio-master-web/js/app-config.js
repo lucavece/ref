@@ -24,16 +24,16 @@ window.GRIMORIO_APP = {
     guida: 'guida.html'
   },
   nav: [
-    { id: 'regia', href: 'index.html', icon: 'podcasts', label: 'Regia Live' },
+    { id: 'regia', href: 'index.html', icon: 'podcasts', label: 'Regia del Tavolo' },
     { id: 'dm-campagna', href: 'dm-campagna.html', icon: 'castle', label: 'Campagna' },
-    { id: 'party', href: 'party.html', icon: 'groups', label: 'Party Live' },
+    { id: 'party', href: 'party.html', icon: 'groups', label: 'Gruppo (Party)' },
     { id: 'combattimento', href: 'combattimento.html', icon: 'swords', label: 'Battaglia & Mappa' },
-    { id: 'dm-incontri', href: 'dm-incontri.html', icon: 'calculate', label: 'Incontri 5e' },
-    { id: 'dm-bestiario', href: 'dm-bestiario.html', icon: 'skull', label: 'Bestiario & PNG' },
-    { id: 'dm-note', href: 'dm-note.html', icon: 'edit_note', label: 'Note DM' },
-    { id: 'scheda', href: 'scheda.html', icon: 'person', label: 'Schede PG' },
-    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Sync Offline' },
-    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Backup & Schede' },
-    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida Interattiva' }
+    { id: 'dm-incontri', href: 'dm-incontri.html', icon: 'calculate', label: 'Prepara Scontri' },
+    { id: 'dm-bestiario', href: 'dm-bestiario.html', icon: 'skull', label: 'Mostri & PNG' },
+    { id: 'dm-note', href: 'dm-note.html', icon: 'edit_note', label: 'Note Segrete DM' },
+    { id: 'scheda', href: 'scheda.html', icon: 'person', label: 'Schede Eroi' },
+    { id: 'sync', href: 'sync.html', icon: 'sync', label: 'Scambio Offline' },
+    { id: 'archivio', href: 'archivio.html', icon: 'folder_managed', label: 'Archivio & Backup' },
+    { id: 'guida', href: 'guida.html', icon: 'help', label: 'Guida Semplice' }
   ]
 };

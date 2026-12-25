@@ -105,12 +105,12 @@
       xp: split.perCharacter,
       coins: gp > 0 ? { mo: gp } : null,
       loot: item ? [{ name: item, qty: 1 }] : [],
-      handout: (hTitle || hText) ? { title: hTitle || 'Handout', body: hText } : null
+      handout: (hTitle || hText) ? { title: hTitle || 'Foglio dal Master', body: hText } : null
     });
     await GrimorioSync.presentPacket(
       'Pacchetto Distribuzione',
       pkt,
-      `${split.perCharacter > 0 ? `+${split.perCharacter} PE a testa (totale ${split.total} ÷ ${split.count}). ` : ''}Filtrato da sanitizeForPlayers().`
+      `${split.perCharacter > 0 ? `+${split.perCharacter} PE a testa (totale ${split.total} ÷ ${split.count}). ` : ''}Le tue note segrete restano protette.`
     );
   }
 
@@ -179,7 +179,7 @@
         </form>
 
         <form class="card stack-sm" style="padding:16px;" onsubmit="GrimorioViewDmCampagna.distribute(event)">
-          <div class="t-title-md">Distribuisci PE, Bottino &amp; Handout</div>
+          <div class="t-title-md">Distribuisci PE, Bottino &amp; Fogli</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div><label class="t-label-sm">PE Totali</label><input id="ad-xp" type="number" min="0" value="0" class="input-field" /></div>
             <div><label class="t-label-sm">Dividi tra PG</label><input id="ad-split" type="number" min="1" value="${Math.max(1, chars.length)}" class="input-field" /></div>
@@ -195,8 +195,8 @@
             <div><label class="t-label-sm">Oro (mo)</label><input id="ad-gp" type="number" min="0" value="0" class="input-field" /></div>
           </div>
           <input id="ad-item" class="input-field" placeholder="Oggetto bottino (opzionale)" />
-          <input id="ad-ho-title" class="input-field" placeholder="Titolo Handout (opzionale)" />
-          <textarea id="ad-ho-text" rows="2" class="textarea-field" placeholder="Testo handout per i giocatori..."></textarea>
+          <input id="ad-ho-title" class="input-field" placeholder="Titolo foglio o indizio (facoltativo)" />
+          <textarea id="ad-ho-text" rows="2" class="textarea-field" placeholder="Testo per i giocatori..."></textarea>
           <button type="submit" class="btn btn-primary btn-sm">Genera Pacchetto Master → Giocatori</button>
         </form>
 
